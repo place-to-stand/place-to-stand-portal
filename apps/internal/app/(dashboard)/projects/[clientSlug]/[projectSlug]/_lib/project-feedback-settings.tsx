@@ -129,6 +129,8 @@ export function ProjectFeedbackSettings({
                 <FormDescription>
                   Send feedback in the user menu files reports here. One project
                   at a time: switching it on here turns it off on the last one.
+                  Pick an internal project: clients see the titles of tasks on
+                  their own projects.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

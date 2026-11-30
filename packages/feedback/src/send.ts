@@ -34,6 +34,28 @@ export type FeedbackDraft = {
 
 export type SendResult = { ok: true; id: string } | { ok: false; error: string }
 
+/** Query keys that tend to carry secrets (sign-in links, signed files). */
+const SECRET_PARAM =
+  /token|code|key|secret|password|passwd|auth|session|sig|signature|credential|otp|nonce|state/i
+
+/**
+ * The page's address with anything that may be a secret taken out: the
+ * fragment (OAuth tokens ride there) and query values whose names suggest
+ * one. The visitor never sees the address go, so it must be safe to keep.
+ */
+export function pageUrlToSend(href: string): string {
+  try {
+    const url = new URL(href)
+    url.hash = ''
+    for (const key of [...url.searchParams.keys()]) {
+      if (SECRET_PARAM.test(key)) url.searchParams.set(key, 'removed')
+    }
+    return url.toString()
+  } catch {
+    return ''
+  }
+}
+
 /** Posts one report to the portal and says what it answered. */
 export async function sendFeedback(
   endpoint: string,
@@ -51,7 +73,7 @@ export async function sendFeedback(
   set('email', draft.email.trim())
   set('website', draft.website)
   set('elapsedMs', String(Math.round(draft.elapsedMs)))
-  set('pageUrl', window.location.href)
+  set('pageUrl', pageUrlToSend(window.location.href))
   set('pageTitle', document.title)
   set('viewport', `${window.innerWidth}x${window.innerHeight}`)
   set('language', navigator.language)

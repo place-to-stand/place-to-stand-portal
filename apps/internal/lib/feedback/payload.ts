@@ -71,9 +71,10 @@ export const feedbackPayloadSchema = z.object({
   language: optionalText(FEEDBACK_LIMITS.short),
   timezone: optionalText(FEEDBACK_LIMITS.short),
   posthogSessionId: optionalText(FEEDBACK_LIMITS.short),
-  posthogReplayUrl: optionalText(FEEDBACK_LIMITS.url).refine(
-    value => value === null || isPostHogReplayUrl(value),
-    'Not a PostHog replay link.'
+  // A link that isn't PostHog's (a site proxying PostHog through its own
+  // domain) is dropped, not refused: the report still matters.
+  posthogReplayUrl: optionalText(FEEDBACK_LIMITS.url).transform(value =>
+    value !== null && isPostHogReplayUrl(value) ? value : null
   ),
   /** The hidden trap field: any text in it means a form filler. */
   website: optionalText(FEEDBACK_LIMITS.url),

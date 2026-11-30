@@ -64,6 +64,12 @@ export async function updateProjectFeedbackSettings(
   }: { enabled: boolean; origins: string[]; forPortal: boolean }
 ): Promise<{ id: string; name: string; companyId: string | null } | null> {
   return db.transaction(async tx => {
+    const [live] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
+      .for('update')
+    if (!live) return null
     // One project takes the portal's feedback: picking this one frees the last.
     if (forPortal) {
       await tx

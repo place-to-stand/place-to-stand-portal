@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { drawMarks, type Mark } from './annotate'
+import type { Mark } from './annotate'
 import {
   canCaptureScreen,
   capturePage,
   captureScreen,
   nextFrame,
 } from './capture'
+import { compose, penFor } from './compose'
 import { Editor } from './editor'
 import { screenshotFile } from './encode'
+import { Layer } from './layer'
 import { Panel, type PanelValues } from './panel'
 import { postHogSessionReplay, sendFeedback } from './send'
 import { ShadowHost } from './shadow-host'
@@ -25,46 +27,6 @@ const EMPTY: PanelValues = {
   name: '',
   email: '',
   website: '',
-}
-
-/** The screenshot with its marks, at full size or shrunk for the preview. */
-function compose(
-  base: HTMLCanvasElement,
-  marks: Mark[],
-  pen: string,
-  width?: number
-) {
-  const factor = width ? Math.min(1, width / base.width) : 1
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(base.width * factor)
-  canvas.height = Math.round(base.height * factor)
-  const context = canvas.getContext('2d')
-  if (!context) return canvas
-  const unit = Math.max(1, base.width / Math.max(1, window.innerWidth))
-  // Marks are in the original's pixels: draw at full size, then shrink.
-  const full = factor === 1 ? canvas : document.createElement('canvas')
-  full.width = base.width
-  full.height = base.height
-  const fullContext = full.getContext('2d')
-  if (!fullContext) return canvas
-  drawMarks(fullContext, base, base, marks, { unit, pen })
-  if (full !== canvas)
-    context.drawImage(full, 0, 0, canvas.width, canvas.height)
-  return canvas
-}
-
-/** The markup pen: the site's theme colour, else red for the light or dark panel. */
-function penFor(
-  theme: FeedbackWidgetProps['theme'],
-  colorScheme: FeedbackWidgetProps['colorScheme']
-): string {
-  if (theme?.pen) return theme.pen
-  const dark =
-    colorScheme === 'dark' ||
-    (colorScheme !== 'light' &&
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches)
-  return dark ? '#fb7185' : '#e11d48'
 }
 
 /**
@@ -103,13 +65,17 @@ export function FeedbackWidget({
     hostRef.current = host
   }, [])
 
-  const preview = useMemo(
-    () =>
-      base
-        ? compose(base, marks, pen, 760).toDataURL('image/jpeg', 0.85)
-        : null,
-    [base, marks, pen]
-  )
+  const preview = useMemo(() => {
+    if (!base) return null
+    try {
+      return compose(base, marks, pen, 760).toDataURL('image/jpeg', 0.85)
+    } catch {
+      // A canvas the browser won't read back (some images taint it).
+      return null
+    }
+  }, [base, marks, pen])
+  /** Where focus was before the panel opened, to hand it back on close. */
+  const returnFocus = useRef<HTMLElement | null>(null)
 
   const setOpen = useCallback(
     (next: boolean) => {
@@ -119,6 +85,10 @@ export function FeedbackWidget({
   )
 
   const start = useCallback(async () => {
+    returnFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
     setError(null)
     setMarks([])
     setPhase('capturing')
@@ -144,6 +114,8 @@ export function FeedbackWidget({
     setMarks([])
     setError(null)
     setOpen(false)
+    returnFocus.current?.focus()
+    returnFocus.current = null
   }, [setOpen])
 
   // Opened by the site (its own menu item).
@@ -157,6 +129,14 @@ export function FeedbackWidget({
       setMarks([])
     }
   }, [openProp, phase, start])
+
+  /** Focus back in the panel once the editor has gone. */
+  const backToPanel = () =>
+    requestAnimationFrame(() =>
+      hostRef.current?.shadowRoot
+        ?.querySelector<HTMLElement>('[data-autofocus]')
+        ?.focus()
+    )
 
   const retakeFromScreen = async () => {
     setHidden(true)
@@ -173,14 +153,34 @@ export function FeedbackWidget({
   const send = async () => {
     setSending(true)
     setError(null)
-    const file = base ? await screenshotFile(compose(base, marks, pen)) : null
+    let file: File | null = null
+    if (base) {
+      try {
+        file = await screenshotFile(compose(base, marks, pen))
+      } catch {
+        file = null
+      }
+      if (!file) {
+        setSending(false)
+        setError(
+          'The screenshot can’t be sent from this page. Remove it, or retake it from your screen.'
+        )
+        return
+      }
+    }
+    let replay: ReturnType<typeof sessionReplay> = null
+    try {
+      replay = sessionReplay()
+    } catch {
+      replay = null
+    }
     const result = await sendFeedback(endpoint, projectKey, {
       ...values,
       name: reporter?.name ?? values.name,
       email: reporter?.email ?? values.email,
       screenshot: file,
       elapsedMs: performance.now() - openedAt.current,
-      replay: sessionReplay(),
+      replay,
     })
     setSending(false)
     if (!result.ok) {
@@ -220,63 +220,84 @@ export function FeedbackWidget({
           </button>
         ) : null}
 
-        {phase === 'form' || phase === 'capturing' || phase === 'editing' ? (
-          <Panel
-            side={side}
-            values={values}
-            onChange={setValues}
-            askWho={askWho}
-            screenshotUrl={preview}
-            capturing={phase === 'capturing'}
-            canCaptureScreen={canCaptureScreen()}
-            sending={sending}
-            error={error}
-            onMarkUp={() => setPhase('editing')}
-            onRemoveScreenshot={() => {
-              setBase(null)
-              setMarks([])
-            }}
-            onCaptureScreen={() => void retakeFromScreen()}
-            onSend={() => void send()}
-            onClose={close}
-          />
-        ) : null}
+        {phase !== 'closed' ? (
+          <Layer onEscape={() => phase !== 'editing' && close()}>
+            {phase === 'form' ||
+            phase === 'capturing' ||
+            phase === 'editing' ? (
+              <Panel
+                side={side}
+                values={values}
+                onChange={setValues}
+                askWho={askWho}
+                screenshotUrl={preview}
+                capturing={phase === 'capturing'}
+                canCaptureScreen={canCaptureScreen()}
+                sending={sending}
+                error={error}
+                onMarkUp={() => setPhase('editing')}
+                onRemoveScreenshot={() => {
+                  setBase(null)
+                  setMarks([])
+                }}
+                onCaptureScreen={() => void retakeFromScreen()}
+                onSend={() => void send()}
+                onClose={close}
+              />
+            ) : null}
 
-        {phase === 'editing' && base ? (
-          <Editor
-            image={base}
-            marks={marks}
-            pen={pen}
-            onDone={next => {
-              setMarks(next)
-              setPhase('form')
-            }}
-            onCancel={() => setPhase('form')}
-          />
-        ) : null}
+            {phase === 'editing' && base ? (
+              <Editor
+                image={base}
+                marks={marks}
+                pen={pen}
+                onDone={next => {
+                  setMarks(next)
+                  setPhase('form')
+                  backToPanel()
+                }}
+                onCancel={() => {
+                  setPhase('form')
+                  backToPanel()
+                }}
+              />
+            ) : null}
 
-        {phase === 'sent' ? (
-          <div className='panel' data-side={side} role='status'>
-            <div className='head'>
-              <h2 className='title'>Thanks, we got it.</h2>
-              <button
-                type='button'
-                className='icon-button'
-                aria-label='Close'
-                onClick={close}
+            {phase === 'sent' ? (
+              <div
+                className='panel'
+                data-side={side}
+                role='dialog'
+                aria-label='Feedback sent'
               >
-                ✕
-              </button>
-            </div>
-            <p className='hint'>
-              It goes straight to the team building this site.
-            </p>
-            <div className='actions'>
-              <button type='button' className='primary' onClick={close}>
-                Close
-              </button>
-            </div>
-          </div>
+                <div className='head'>
+                  <h2 className='title'>Thanks, we got it.</h2>
+                  <button
+                    type='button'
+                    className='icon-button'
+                    aria-label='Close'
+                    onClick={close}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <p className='hint'>
+                  It goes straight to the team building this site.
+                </p>
+                <div className='actions'>
+                  <button
+                    type='button'
+                    className='primary'
+                    // oxlint-disable-next-line jsx-a11y-js/no-autofocus -- the panel just changed under the person; this is where they are
+                    autoFocus
+                    onClick={close}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </Layer>
         ) : null}
       </div>
     </ShadowHost>

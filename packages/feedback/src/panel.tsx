@@ -65,6 +65,7 @@ export function Panel({
     <form
       className='panel'
       data-side={side}
+      role='dialog'
       aria-label='Send feedback'
       onSubmit={event => {
         event.preventDefault()
@@ -105,6 +106,9 @@ export function Panel({
           id={`${id}-message`}
           className='textarea'
           required
+          // oxlint-disable-next-line jsx-a11y-js/no-autofocus -- the panel opened on request; typing starts here
+          autoFocus
+          data-autofocus
           maxLength={5000}
           placeholder={current.placeholder}
           value={values.message}

@@ -33,14 +33,27 @@ test('bad values are refused', () => {
     { message: 'x'.repeat(5001) },
     { email: 'nope' },
     { pageUrl: 'javascript:alert(1)' },
-    { posthogReplayUrl: 'https://posthog.com.evil.test/replay/1' },
-    { posthogReplayUrl: 'http://us.posthog.com/replay/1' },
   ]) {
     assert.equal(
       feedbackPayloadSchema.safeParse({ ...base, ...bad }).success,
       false,
       JSON.stringify(bad)
     )
+  }
+})
+
+test('a replay link that is not PostHog over https is dropped', () => {
+  const base = { key: KEY, type: 'bug', message: 'Hi' }
+  for (const link of [
+    'https://posthog.com.evil.test/replay/1',
+    'http://us.posthog.com/replay/1',
+    'https://t.shop.example/replay/1',
+  ]) {
+    const parsed = feedbackPayloadSchema.parse({
+      ...base,
+      posthogReplayUrl: link,
+    })
+    assert.equal(parsed.posthogReplayUrl, null, link)
   }
 })
 

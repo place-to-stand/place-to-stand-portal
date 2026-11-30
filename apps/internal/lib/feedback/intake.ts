@@ -7,6 +7,7 @@ import { clientIpFromHeaders, consumeRateLimit } from '@pts/db/rate-limit'
 import { getCurrentStaff } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { detectContactSpam } from '@/lib/form-submissions/spam'
+import { isScreenshotSizeAllowed } from '@/lib/feedback/image-size'
 import { insertFeedbackReport } from '@/lib/queries/feedback'
 import { getFeedbackIntakeProject } from '@/lib/queries/feedback-settings'
 import {
@@ -172,6 +173,9 @@ export async function takeFeedbackReport(
         'The screenshot must be a PNG, JPEG or WebP image.',
         allowOrigin
       )
+    }
+    if (!isScreenshotSizeAllowed(bytes, type)) {
+      return refuse(400, 'The screenshot is too big to show.', allowOrigin)
     }
     screenshot = { bytes, type }
   }

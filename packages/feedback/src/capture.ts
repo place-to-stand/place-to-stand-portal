@@ -18,9 +18,12 @@ export async function capturePage(
     height,
     scale: Math.min(window.devicePixelRatio || 1, 2),
     filter: node => node !== exclude,
-    // Shift the copy so the part on screen sits in the frame.
-    style: { transform: `translate(${-scrollX}px, ${-scrollY}px)` },
+    // Shift the copy so the part on screen sits in the frame. A margin, not
+    // a transform: a transform on <html> would carry fixed headers with it.
+    style: { marginLeft: `${-scrollX}px`, marginTop: `${-scrollY}px` },
     timeout: 8000,
+    // Lists and panels scrolled inside the page show where they are.
+    features: { restoreScrollPosition: true },
   })
 }
 

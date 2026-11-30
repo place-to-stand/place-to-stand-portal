@@ -59,6 +59,12 @@ export const WIDGET_CSS = `
 }
 .root *, .root *::before, .root *::after { box-sizing: border-box; }
 .root[data-hidden] { visibility: hidden; }
+.layer {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: transparent; color: inherit; overflow: visible;
+}
+.layer::backdrop { background: transparent; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.55; }

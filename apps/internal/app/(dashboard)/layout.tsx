@@ -28,7 +28,13 @@ export default async function DashboardLayout({
   // Started now so it runs alongside the reads below.
   const staffWithPhotosPromise = listStaffWithPhotos()
   const businessPromise = getBusinessIdentity()
-  const feedbackProjectPromise = fetchPortalFeedbackProjectId()
+  // Send feedback is extra: a failed read hides it, never the page.
+  const feedbackProjectPromise = fetchPortalFeedbackProjectId().catch(
+    (error: unknown) => {
+      console.error('Failed to read the portal feedback project', error)
+      return null
+    }
+  )
   // Server-fetched unacknowledged count; refreshed via
   // revalidatePath('/', 'layout') from the submissions actions. Submissions
   // are admin-only, so SALES users get no badge.

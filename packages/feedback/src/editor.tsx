@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+} from 'react'
 
 import { drawMarks, isTiny, type Mark, type Tool } from './annotate'
 
@@ -60,17 +63,23 @@ export function Editor({
     }
   }, [draft, image, marks, pen, unit])
 
+  const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !noteAt) onCancel()
-      if ((event.metaKey || event.ctrlKey) && event.key === 'z') {
-        event.preventDefault()
-        setMarks(current => current.slice(0, -1))
-      }
+    dialogRef.current?.focus()
+  }, [])
+
+  // Keys are read on the dialog, not the window: the site never sees them.
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.target instanceof HTMLInputElement) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      onCancel()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [noteAt, onCancel])
+    if ((event.metaKey || event.ctrlKey) && event.key === 'z') {
+      event.preventDefault()
+      setMarks(current => current.slice(0, -1))
+    }
+  }
 
   const toImage = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -125,7 +134,16 @@ export function Editor({
   }
 
   return (
-    <div className='editor' role='dialog' aria-label='Mark up the screenshot'>
+    // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-element-interactions -- a dialog closes on Escape
+    <div
+      ref={dialogRef}
+      className='editor'
+      role='dialog'
+      aria-modal='true'
+      aria-label='Mark up the screenshot'
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+    >
       <div className='toolbar'>
         {TOOLS.map(item => (
           <button
@@ -204,6 +222,9 @@ export function Editor({
               onKeyDown={event => {
                 if (event.key === 'Enter') commitNote()
                 if (event.key === 'Escape') {
+                  // Drops the note, not the whole markup.
+                  event.preventDefault()
+                  event.stopPropagation()
                   setNoteAt(null)
                   setNoteText('')
                 }
