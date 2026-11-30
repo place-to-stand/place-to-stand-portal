@@ -28,8 +28,8 @@ that removes it.
   the `@placetostand/ui` look.
 - **Session replay:** reads PostHog from `window.posthog`; pass
   `sessionReplay` to supply it another way.
-- **Who gets it:** the panel and the thank-you say reports go to Place To
-  Stand; `recipient` changes the name.
+- **Who gets it:** the panel's title names Place To Stand;
+  `recipient` changes the name.
 - **After sending:** `onSent(id)`, and `sentLink(id)` to show a link on the
   thank-you.
 - **Allowed websites:** the portal refuses reports from any website not listed

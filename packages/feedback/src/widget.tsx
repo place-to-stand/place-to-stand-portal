@@ -313,12 +313,7 @@ export function FeedbackWidget({
                   ) : null}
 
                   {view === 'sent' ? (
-                    <SentNote
-                      side={side}
-                      link={link}
-                      recipient={recipient}
-                      onClose={close}
-                    />
+                    <SentNote side={side} link={link} onClose={close} />
                   ) : null}
                 </PopupContainerProvider>
               </TooltipProvider>

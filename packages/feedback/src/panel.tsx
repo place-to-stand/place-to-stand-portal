@@ -70,7 +70,7 @@ export function Panel({
   canCaptureScreen: boolean
   /** "2 errors, 1 failed request", or null when there is nothing to send. */
   consoleSummary: string | null
-  /** Who gets the report, named under the buttons. */
+  /** Who gets the report, named in the title. */
   recipient: string
   onCaptureScreen: () => void
   onSend: () => void
@@ -94,7 +94,7 @@ export function Panel({
     >
       <div className='-my-1 flex items-center justify-between gap-2'>
         <h2 id={`${id}-title`} className='text-sm font-semibold'>
-          Send feedback
+          Send feedback to {recipient}
         </h2>
         <RowActionButton
           type='button'
@@ -272,9 +272,6 @@ export function Panel({
           {locked ? 'Sending…' : state.error ? 'Try again' : 'Send'}
         </Button>
       </div>
-      <p className='text-muted-foreground -mt-1 text-sm'>
-        Sent to {recipient}, who build this site.
-      </p>
     </form>
   )
 }
