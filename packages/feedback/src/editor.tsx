@@ -222,6 +222,7 @@ export function Editor({
         // A click around the screenshot closes it when nothing changed, and
         // asks to save or discard when something did.
         if (!(event.target as HTMLElement).hasAttribute('data-backdrop')) return
+        if (closing.current) return
         if (dirty) setLeaving(true)
         else close(false)
       }}
