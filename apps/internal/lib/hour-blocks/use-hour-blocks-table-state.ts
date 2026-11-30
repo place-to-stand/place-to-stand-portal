@@ -116,8 +116,6 @@ export function useHourBlocksTableState({
           ids: [block.id],
           restoredLink: 'hour-block',
           title: 'Hour block archived',
-          description:
-            'The hour block is hidden from active tracking but remains in history.',
           link: toastLink('hour-block', block.id, { archived: true }),
         })
         if (result.warning) {

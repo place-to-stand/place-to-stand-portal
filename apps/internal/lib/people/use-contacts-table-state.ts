@@ -140,7 +140,6 @@ export function useContactsTableState({
           name: contact.name || contact.email || undefined,
           restoredLink: 'contact',
           title: 'Person archived',
-          description: `${contact.name || contact.email} has been archived.`,
           link: toastLink('contact', contact.id, { archived: true }),
         })
         clearIfSelected(contact.id)

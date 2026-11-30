@@ -57,6 +57,12 @@ export type ToastOptions = {
   variant?: ToastVariant
   duration?: number
   link?: ToastLink
+  /**
+   * The record's name for the link, when `description` says something else
+   * (an archive's consequence). Without it, a success's string description
+   * is the name.
+   */
+  linkName?: string
   action?: ToastAction
 }
 
@@ -73,6 +79,7 @@ export function toast(options: ToastOptions): string {
     description: options.description,
     title: options.title,
     link: options.link,
+    linkName: options.linkName,
     action: options.action,
     id,
   }

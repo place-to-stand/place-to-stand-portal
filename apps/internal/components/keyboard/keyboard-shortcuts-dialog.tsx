@@ -38,6 +38,11 @@ export function useKeyboardShortcuts() {
   return context
 }
 
+/** A sheet, dialog or menu that is open (closed menus stay in the page). */
+const OPEN_OVERLAY_SELECTOR = ['dialog', 'alertdialog', 'menu']
+  .map(role => `[role="${role}"]:not([data-closed]):not([hidden])`)
+  .join(', ')
+
 /**
  * Owns the shortcuts dialog and its `?` key, for the whole dashboard, and ↓
  * with nothing focused, which starts at the page's first row or card.
@@ -62,7 +67,7 @@ export function KeyboardShortcutsProvider({
       // Only from the page itself: not inside a sheet, a dialog or a menu.
       if (
         event.target === document.body &&
-        !document.querySelector('[role="dialog"], [role="menu"]') &&
+        !document.querySelector(OPEN_OVERLAY_SELECTOR) &&
         matchesShortcut(event, SHORTCUTS.nextRow) &&
         focusFirstListItem(document)
       ) {

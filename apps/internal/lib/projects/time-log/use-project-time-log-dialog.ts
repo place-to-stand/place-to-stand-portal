@@ -376,7 +376,6 @@ export function useProjectTimeLogDialog(
         entity: 'timeLog',
         ids: archivedId ? [archivedId] : [],
         title: 'Time log archived',
-        description: 'The log no longer counts toward the burndown total.',
         link: toastLink('project', projectId),
         onRestored: () => {
           void queryClient.invalidateQueries({ queryKey: baseQueryKey })

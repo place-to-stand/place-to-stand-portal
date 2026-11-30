@@ -105,6 +105,8 @@ export function useArchivedToast() {
         description,
         variant,
         link,
+        // A consequence in the description keeps the name on the link.
+        linkName: name && name !== description ? name : undefined,
         ...(ids.length > 0
           ? {
               duration: UNDO_TOAST_DURATION,

@@ -601,8 +601,6 @@ export function useInvoiceSheetState({
           ids: [invoice.id],
           restoredLink: 'invoice',
           title: 'Invoice archived',
-          description:
-            'It will be hidden from active views but remains available historically.',
           link: toastLink('invoice', invoice.id, { archived: true }),
         })
 

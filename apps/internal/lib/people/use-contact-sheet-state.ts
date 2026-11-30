@@ -575,7 +575,6 @@ export function useContactSheetState({
         name: displayName,
         restoredLink: 'contact',
         title: 'Person archived',
-        description: `${displayName} has been archived.`,
         link: toastLink('contact', contactId, { archived: true }),
       })
       onComplete()

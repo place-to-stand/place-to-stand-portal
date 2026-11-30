@@ -176,8 +176,6 @@ export function InvoicesManagementTable({
           ids: [invoice.id],
           restoredLink: 'invoice',
           title: 'Invoice archived',
-          description:
-            'The invoice is hidden from active views but remains in history.',
           link: toastLink('invoice', invoice.id, { archived: true }),
         })
         clearIfSelected(invoice.id)

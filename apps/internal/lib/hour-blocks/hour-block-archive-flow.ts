@@ -57,8 +57,6 @@ export async function archiveHourBlockFromSheet(
       ids: [hourBlock.id],
       restoredLink: 'hour-block',
       title: 'Hour block archived',
-      description:
-        'It will be hidden from active tracking but remains available historically.',
       link: toastLink('hour-block', hourBlock.id, { archived: true }),
     })
     if (result.warning) {
