@@ -28,6 +28,11 @@ export const BULK_ARCHIVE_ENTITIES = {
     list: 'active projects',
   },
   task: { singular: 'task', plural: 'tasks', list: 'the board' },
+  feedback: {
+    singular: 'report',
+    plural: 'reports',
+    list: 'the Feedback list',
+  },
   submission: {
     singular: 'submission',
     plural: 'submissions',

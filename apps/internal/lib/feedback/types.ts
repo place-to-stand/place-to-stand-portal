@@ -1,7 +1,13 @@
 import type { FeedbackType } from './constants'
 
 /** The list's state filter. */
-export const FEEDBACK_STATES = ['new', 'task', 'spam', 'not_spam'] as const
+export const FEEDBACK_STATES = [
+  'new',
+  'task',
+  'closed',
+  'spam',
+  'not_spam',
+] as const
 export type FeedbackState = (typeof FEEDBACK_STATES)[number]
 
 /** One report as the triage list, its sheet and a project's tab show it. */
@@ -29,7 +35,11 @@ export type FeedbackReportRecord = {
   taskId: string | null
   taskTitle: string | null
   taskArchived: boolean
-  acknowledgedAt: string | null
+  /** When and by whom it was closed, turned into a task or marked spam. */
+  handledAt: string | null
+  handledById: string | null
+  handledByName: string | null
+  handledByHasPhoto: boolean
   createdAt: string
   deletedAt: string | null
   projectId: string

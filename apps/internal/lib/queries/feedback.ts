@@ -29,7 +29,7 @@ import {
 import type { FeedbackType } from '@/lib/feedback/constants'
 import type { FeedbackReportRecord, FeedbackState } from '@/lib/feedback/types'
 import { createSearchPattern } from '@/lib/pagination/cursor'
-import { personNameOf } from '@pts/db/names'
+import { personAvatarOf, personNameOf } from '@pts/db/names'
 import type { NewFeedbackReport } from '@pts/db/types'
 
 export type FeedbackFilters = {
@@ -43,6 +43,7 @@ export type FeedbackFilters = {
 }
 
 const reporter = alias(users, 'feedback_reporter')
+const handler = alias(users, 'feedback_handler')
 
 /** The reporter's name: their person's when signed in, else what they typed. */
 const reporterNameSql = sql<string | null>`coalesce(${personNameOf(
@@ -55,11 +56,11 @@ const reporterEmailSql = sql<
 >`coalesce(${reporter.email}, ${feedbackReports.reporterEmail})`
 
 /**
- * New: nobody has looked at it. Not seen, not spam, not already a task (the
- * list shows those as Spam and Task, so they never count as new).
+ * New: nobody has handled it. Not closed, not spam, not a task (the list
+ * shows those as Closed, Spam and Task, so they never count as new).
  */
 const newReportSql = and(
-  isNull(feedbackReports.acknowledgedAt),
+  isNull(feedbackReports.handledAt),
   isNull(feedbackReports.spamReason),
   isNull(feedbackReports.taskId)
 )
@@ -83,6 +84,13 @@ function buildFilters({
     state === 'task'
       ? and(
           isNotNull(feedbackReports.taskId),
+          isNull(feedbackReports.spamReason)
+        )
+      : undefined,
+    state === 'closed'
+      ? and(
+          isNotNull(feedbackReports.handledAt),
+          isNull(feedbackReports.taskId),
           isNull(feedbackReports.spamReason)
         )
       : undefined,
@@ -141,7 +149,10 @@ const recordColumns = {
   taskId: feedbackReports.taskId,
   taskTitle: tasks.title,
   taskArchived: sql<boolean>`${tasks.deletedAt} is not null`,
-  acknowledgedAt: feedbackReports.acknowledgedAt,
+  handledAt: feedbackReports.handledAt,
+  handledById: handler.id,
+  handledByName: personNameOf('feedback_handler'),
+  handledByHasPhoto: sql<boolean>`${personAvatarOf('feedback_handler')} is not null`,
   createdAt: feedbackReports.createdAt,
   deletedAt: feedbackReports.deletedAt,
   projectId: projects.id,
@@ -161,6 +172,7 @@ function selectRecords() {
     .leftJoin(companies, eq(companies.id, projects.companyId))
     .leftJoin(tasks, eq(tasks.id, feedbackReports.taskId))
     .leftJoin(reporter, eq(reporter.id, feedbackReports.reporterUserId))
+    .leftJoin(handler, eq(handler.id, feedbackReports.handledBy))
 }
 
 function countRecords(where: SQL | undefined) {
@@ -231,13 +243,22 @@ export async function insertFeedbackReport(
 
 /**
  * Updates one report. `expect` narrows the row the update may touch (active
- * or archived, still without a task), so a stale screen can't act twice.
+ * or archived, its state), so a stale screen can't act twice.
  * Returns false when no row matched.
  */
 export async function updateFeedbackReport(
   id: string,
   patch: Partial<NewFeedbackReport>,
-  expect: { archived?: boolean; withoutTask?: boolean } = {}
+  expect: {
+    archived?: boolean
+    withoutTask?: boolean
+    /** Only a report that isn't spam (closing it, turning it into a task). */
+    notSpam?: boolean
+    /** Only a spam report (Not spam). */
+    spam?: boolean
+    /** True: only a closed report; false: only one nobody has handled. */
+    handled?: boolean
+  } = {}
 ): Promise<boolean> {
   const rows = await db
     .update(feedbackReports)
@@ -250,7 +271,14 @@ export async function updateFeedbackReport(
           : expect.archived
             ? isNotNull(feedbackReports.deletedAt)
             : isNull(feedbackReports.deletedAt),
-        expect.withoutTask ? isNull(feedbackReports.taskId) : undefined
+        expect.withoutTask ? isNull(feedbackReports.taskId) : undefined,
+        expect.notSpam ? isNull(feedbackReports.spamReason) : undefined,
+        expect.spam ? isNotNull(feedbackReports.spamReason) : undefined,
+        expect.handled === undefined
+          ? undefined
+          : expect.handled
+            ? isNotNull(feedbackReports.handledAt)
+            : isNull(feedbackReports.handledAt)
       )
     )
     .returning({ id: feedbackReports.id })

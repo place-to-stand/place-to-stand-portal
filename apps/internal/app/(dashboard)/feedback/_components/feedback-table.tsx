@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { Check } from 'lucide-react'
 
 import { EmptyState } from '@placetostand/ui/empty-state'
 import {
@@ -18,6 +19,13 @@ import { PaginationControls } from '@/components/ui/pagination-controls'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { feedbackRowState } from '@/lib/feedback/tokens'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
+import {
+  BulkActionBar,
+  type BulkBarAction,
+  RowSelectionProvider,
+  SelectAllHead,
+  useRowSelection,
+} from '@/components/table/bulk-select'
 import { PageSheetEntry } from '@/lib/sheets/page-sheet-entry'
 import {
   useDeepLinkNotFound,
@@ -25,11 +33,12 @@ import {
 } from '@/lib/sheets/use-sheet-params'
 
 import {
-  acknowledgeFeedback,
+  closeFeedback,
   archiveFeedback,
   restoreFeedback,
-  unacknowledgeFeedback,
+  reopenFeedback,
 } from '../actions'
+import { bulkCloseFeedback } from '../actions/bulk-close'
 import { FeedbackArchiveDialog } from './feedback-archive-dialog'
 import { FeedbackSheet } from './feedback-sheet'
 import { FeedbackTableRow } from './feedback-table-row'
@@ -53,6 +62,8 @@ type FeedbackTableProps = {
   /** The report a `?feedback=` link names, when it isn't on this page. */
   deepLinkedReport?: FeedbackReportRecord | null
   deepLinkNotFound?: boolean
+  /** A project's tab: "select all" covers only that project's reports. */
+  projectId?: string
 }
 
 /** Feedback reports, newest first; a row opens the report's sheet. */
@@ -68,6 +79,7 @@ export function FeedbackTable({
   ownsSheet = false,
   deepLinkedReport,
   deepLinkNotFound,
+  projectId,
 }: FeedbackTableProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -77,6 +89,18 @@ export function FeedbackTable({
     useState<FeedbackReportRecord | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
+  const selection = useRowSelection(
+    reports.map(report => report.id),
+    totalCount
+  )
+  const closeAction: BulkBarAction = {
+    label: 'Mark as closed',
+    pendingLabel: 'Marking as closed…',
+    icon: <Check />,
+    verb: 'close',
+    past: 'closed',
+    run: input => bulkCloseFeedback({ selection: input }),
+  }
 
   const { selectedValue, selectedId, select, clear } =
     useSheetParamSelection('feedback')
@@ -155,7 +179,7 @@ export function FeedbackTable({
     : mode === 'archive'
       ? 'No archived reports.'
       : 'No feedback yet.'
-  const columnCount = (showProject ? 7 : 6) + (mode === 'archive' ? 1 : 0)
+  const columnCount = (showProject ? 8 : 7) + (mode === 'archive' ? 1 : 0)
 
   return (
     <div className='space-y-4'>
@@ -165,75 +189,89 @@ export function FeedbackTable({
       <div className='overflow-hidden rounded-lg border'>
         {/* Fixed layout: the short columns get widths, Message takes the
             rest. On a phone the rows stack, led by the message. */}
-        <Table
-          density='compact'
-          layout='fixed'
-          stack
-          className='md:min-w-[48rem]'
-        >
-          <TableHeader>
-            <TableRow className='bg-muted/40'>
-              <TableHead className='w-[13%]'>Received</TableHead>
-              <TableHead className='w-24'>Type</TableHead>
-              <TableHead>Message</TableHead>
-              {showProject ? (
-                <TableHead className='hidden w-[16%] lg:table-cell'>
-                  Project
-                </TableHead>
-              ) : null}
-              <TableHead className='w-[15%]'>From</TableHead>
-              <TableHead className='w-24'>State</TableHead>
-              {mode === 'archive' ? (
-                <TableHead className='w-[12%]'>Archived</TableHead>
-              ) : null}
-              <TableHead className='w-20 text-right'>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {reports.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={columnCount} className='p-4'>
-                  <EmptyState message={emptyMessage} />
-                </TableCell>
+        <RowSelectionProvider selection={selection} entity='feedback'>
+          <Table
+            density='compact'
+            layout='fixed'
+            stack
+            className='md:min-w-[48rem]'
+          >
+            <TableHeader>
+              <TableRow className='bg-muted/40'>
+                <SelectAllHead />
+                <TableHead className='w-[13%]'>Received</TableHead>
+                <TableHead className='w-24'>Type</TableHead>
+                <TableHead>Message</TableHead>
+                {showProject ? (
+                  <TableHead className='hidden w-[16%] lg:table-cell'>
+                    Project
+                  </TableHead>
+                ) : null}
+                <TableHead className='w-[15%]'>From</TableHead>
+                <TableHead className='w-28'>State</TableHead>
+                {mode === 'archive' ? (
+                  <TableHead className='w-[12%]'>Archived</TableHead>
+                ) : null}
+                <TableHead className='w-20 text-right'>Actions</TableHead>
               </TableRow>
-            ) : (
-              reports.map(report => {
-                const unread =
-                  mode === 'active' && feedbackRowState(report) === 'new'
-                return (
-                  <FeedbackTableRow
-                    key={report.id}
-                    report={report}
-                    mode={mode}
-                    showProject={showProject}
-                    pending={pendingId === report.id}
-                    onOpen={() => select(report.id)}
-                    onArchive={() => setArchiveTarget(report)}
-                    onRestore={() =>
-                      runRowAction(
-                        report,
-                        restoreFeedback,
-                        'Unable to restore the report',
-                        true
-                      )
-                    }
-                    onToggleSeen={() =>
-                      runRowAction(
-                        report,
-                        unread ? acknowledgeFeedback : unacknowledgeFeedback,
-                        unread
-                          ? 'Unable to acknowledge the report'
-                          : 'Unable to mark the report as new',
-                        searchParams.get('state') === 'new'
-                      )
-                    }
-                  />
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {reports.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={columnCount} className='p-4'>
+                    <EmptyState message={emptyMessage} />
+                  </TableCell>
+                </TableRow>
+              ) : (
+                reports.map(report => {
+                  const unread =
+                    mode === 'active' && feedbackRowState(report) === 'new'
+                  return (
+                    <FeedbackTableRow
+                      key={report.id}
+                      report={report}
+                      mode={mode}
+                      showProject={showProject}
+                      pending={pendingId === report.id}
+                      onOpen={() => select(report.id)}
+                      onArchive={() => setArchiveTarget(report)}
+                      onRestore={() =>
+                        runRowAction(
+                          report,
+                          restoreFeedback,
+                          'Unable to restore the report',
+                          true
+                        )
+                      }
+                      onToggleClosed={() =>
+                        runRowAction(
+                          report,
+                          unread ? closeFeedback : reopenFeedback,
+                          unread
+                            ? 'Unable to close the report'
+                            : 'Unable to reopen the report',
+                          ['new', 'closed'].includes(
+                            searchParams.get('state') ?? ''
+                          )
+                        )
+                      }
+                    />
+                  )
+                })
+              )}
+            </TableBody>
+          </Table>
+        </RowSelectionProvider>
       </div>
+
+      <BulkActionBar
+        selection={selection}
+        entity='feedback'
+        mode={mode}
+        presetParams={projectId ? { feedbackProject: projectId } : undefined}
+        actions={mode === 'active' ? [closeAction] : undefined}
+        nameOf={id => reports.find(report => report.id === id)?.message}
+      />
 
       <PaginationControls
         mode='paged'

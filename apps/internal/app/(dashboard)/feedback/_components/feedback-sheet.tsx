@@ -4,10 +4,12 @@ import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Badge } from '@placetostand/ui/badge'
+import { formatRelativeTime } from '@placetostand/ui/dates'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
 import { SheetSection } from '@/components/sheets/sheet-section'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { emitSheetRecordSaved } from '@/lib/sheets/record-saved'
 import { FEEDBACK_TYPE_LABELS } from '@/lib/feedback/constants'
@@ -16,6 +18,7 @@ import {
   FEEDBACK_STATE_LABELS,
   FEEDBACK_STATE_TOKENS,
   FEEDBACK_TYPE_TOKENS,
+  feedbackHandledLabel,
   feedbackRowState,
 } from '@/lib/feedback/tokens'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
@@ -126,6 +129,7 @@ export function FeedbackSheet({
   const state = feedbackRowState(shown)
   const isSpam = state === 'spam'
   const headline = feedbackHeadline(shown.message)
+  const handled = feedbackHandledLabel(state, shown.handledByName)
 
   return (
     <Sheet open={Boolean(report)} onOpenChange={onOpenChange}>
@@ -168,21 +172,41 @@ export function FeedbackSheet({
                 </div>
               }
             >
-              <FeedbackReportScreenshot shown={shown} />
-              {/* A one-line message is already the sheet's title. */}
-              {shown.message.trim() !== headline ? (
-                <p className='bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap'>
-                  {shown.message}
-                </p>
-              ) : null}
-              {isSpam && shown.spamReason ? (
-                <p className='text-muted-foreground text-sm'>
-                  {isSpamReason(shown.spamReason)
-                    ? SPAM_REASON_LABELS[shown.spamReason]
-                    : 'Spam'}
-                </p>
-              ) : null}
-              <FeedbackReportFacts shown={shown} />
+              {/* Same gap between the screenshot, the message and the
+                  facts as between the facts themselves. */}
+              <div className='flex flex-col gap-3'>
+                {handled && shown.handledAt ? (
+                  <p className='text-muted-foreground flex items-center gap-2 text-sm'>
+                    {shown.handledById ? (
+                      <UserAvatar
+                        userId={shown.handledById}
+                        name={shown.handledByName}
+                        hasPhoto={shown.handledByHasPhoto}
+                        size='xs'
+                        alt=''
+                      />
+                    ) : null}
+                    <span>
+                      {handled}, {formatRelativeTime(shown.handledAt)}
+                    </span>
+                  </p>
+                ) : null}
+                <FeedbackReportScreenshot shown={shown} />
+                {/* A one-line message is already the sheet's title. */}
+                {shown.message.trim() !== headline ? (
+                  <p className='bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap'>
+                    {shown.message}
+                  </p>
+                ) : null}
+                {isSpam && shown.spamReason ? (
+                  <p className='text-muted-foreground text-sm'>
+                    {isSpamReason(shown.spamReason)
+                      ? SPAM_REASON_LABELS[shown.spamReason]
+                      : 'Spam'}
+                  </p>
+                ) : null}
+                <FeedbackReportFacts shown={shown} />
+              </div>
             </SheetSection>
 
             <FeedbackReportConsole shown={shown} />
@@ -191,7 +215,6 @@ export function FeedbackSheet({
 
           <div className='sticky bottom-0 z-10 mt-auto'>
             <FeedbackSheetFooter
-              shown={shown}
               state={state}
               archived={archived}
               isPending={isPending}

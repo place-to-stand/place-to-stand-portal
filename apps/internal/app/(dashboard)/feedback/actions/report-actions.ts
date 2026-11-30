@@ -4,12 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import {
-  feedbackAcknowledgedEvent,
   feedbackArchivedEvent,
+  feedbackClosedEvent,
   feedbackMarkedNotSpamEvent,
   feedbackMarkedSpamEvent,
+  feedbackReopenedEvent,
   feedbackRestoredEvent,
-  feedbackUnacknowledgedEvent,
 } from '@/lib/activity/events'
 import { logFeedbackActivity } from '@/lib/activity/feedback-log'
 import { requirePage } from '@/lib/auth/session'
@@ -59,45 +59,48 @@ async function change(
   return {}
 }
 
-export async function acknowledgeFeedback(input: { id: string }) {
+/** Done with it, nothing to build: Closed, with who closed it. */
+export async function closeFeedback(input: { id: string }) {
   return change(
     input,
-    userId => ({
-      acknowledgedAt: new Date().toISOString(),
-      acknowledgedBy: userId,
-    }),
-    { archived: false },
-    'Unable to acknowledge the report.',
-    feedbackAcknowledgedEvent
+    userId => ({ handledAt: new Date().toISOString(), handledBy: userId }),
+    { archived: false, withoutTask: true, notSpam: true, handled: false },
+    'Unable to close the report.',
+    feedbackClosedEvent
   )
 }
 
-export async function unacknowledgeFeedback(input: { id: string }) {
+/** Back to New. */
+export async function reopenFeedback(input: { id: string }) {
   return change(
     input,
-    () => ({ acknowledgedAt: null, acknowledgedBy: null }),
-    { archived: false },
-    'Unable to mark the report as new.',
-    feedbackUnacknowledgedEvent
+    () => ({ handledAt: null, handledBy: null }),
+    { archived: false, withoutTask: true, notSpam: true, handled: true },
+    'Unable to reopen the report.',
+    feedbackReopenedEvent
   )
 }
 
 export async function markFeedbackSpam(input: { id: string }) {
   return change(
     input,
-    () => ({ spamReason: 'marked' }),
-    { archived: false },
+    userId => ({
+      spamReason: 'marked',
+      handledAt: new Date().toISOString(),
+      handledBy: userId,
+    }),
+    { archived: false, withoutTask: true, notSpam: true },
     'Unable to mark the report as spam.',
     feedbackMarkedSpamEvent
   )
 }
 
-/** Not spam also makes the report new again, so somebody reads it. */
+/** Not spam makes the report New again, so somebody reads it. */
 export async function markFeedbackNotSpam(input: { id: string }) {
   return change(
     input,
-    () => ({ spamReason: null, acknowledgedAt: null, acknowledgedBy: null }),
-    { archived: false },
+    () => ({ spamReason: null, handledAt: null, handledBy: null }),
+    { archived: false, spam: true },
     'Unable to mark the report as not spam.',
     feedbackMarkedNotSpamEvent
   )

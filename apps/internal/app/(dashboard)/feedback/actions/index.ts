@@ -1,10 +1,10 @@
 export {
-  acknowledgeFeedback,
+  closeFeedback,
   archiveFeedback,
   markFeedbackNotSpam,
   markFeedbackSpam,
   restoreFeedback,
-  unacknowledgeFeedback,
+  reopenFeedback,
 } from './report-actions'
 export { turnFeedbackIntoTask } from './turn-into-task'
 export { saveProjectFeedbackSettings } from './project-settings'

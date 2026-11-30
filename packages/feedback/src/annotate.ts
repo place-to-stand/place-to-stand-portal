@@ -87,18 +87,32 @@ function arrow(
   context.fill()
 }
 
+const labelFont = (unit: number) =>
+  `600 ${15 * unit}px ui-sans-serif, system-ui, sans-serif`
+
+/** The size of a text mark's label, in image pixels. */
+export function labelSize(
+  context: CanvasRenderingContext2D,
+  text: string,
+  unit: number
+): { width: number; height: number } {
+  context.font = labelFont(unit)
+  const pad = 7 * unit
+  return {
+    width: context.measureText(text).width + pad * 2,
+    height: 15 * unit + pad * 2,
+  }
+}
+
 function label(
   context: CanvasRenderingContext2D,
   { x, y, text }: { x: number; y: number; text: string },
   unit: number,
   pen: string
 ) {
-  const size = 15 * unit
   const pad = 7 * unit
-  context.font = `600 ${size}px ui-sans-serif, system-ui, sans-serif`
+  const { width, height } = labelSize(context, text, unit)
   context.textBaseline = 'top'
-  const width = context.measureText(text).width + pad * 2
-  const height = size + pad * 2
   context.fillStyle = pen
   context.beginPath()
   context.roundRect(x, y, width, height, 6 * unit)

@@ -34,7 +34,7 @@ const idSchema = z.object({ id: z.uuid() })
  * Makes a task on the report's project from the report: its message, page,
  * reporter and replay link in the description, and a copy of its screenshot
  * as an attachment (the report keeps its own). The task starts On deck with
- * nobody assigned. The report is then marked seen and points at the task.
+ * nobody assigned. The report then points at the task, handled by whoever made it.
  */
 export async function turnFeedbackIntoTask(input: {
   id: string
@@ -46,6 +46,11 @@ export async function turnFeedbackIntoTask(input: {
   const report = await getFeedbackReportById(parsed.data.id)
   if (!report || report.deletedAt) return { error: 'Report not found.' }
   if (report.taskId) return { error: 'This report is already a task.' }
+  if (report.spamReason) {
+    return {
+      error: 'This report is marked as spam. Mark it as not spam first.',
+    }
+  }
 
   const storage = getSupabaseServiceClient()
   let pendingScreenshot: {
@@ -115,10 +120,10 @@ export async function turnFeedbackIntoTask(input: {
     report.id,
     {
       taskId: result.taskId,
-      acknowledgedAt: report.acknowledgedAt ?? new Date().toISOString(),
-      acknowledgedBy: user.id,
+      handledAt: new Date().toISOString(),
+      handledBy: user.id,
     },
-    { archived: false, withoutTask: true }
+    { archived: false, withoutTask: true, notSpam: true }
   )
   if (!claimed) {
     await archiveTask(user, result.taskId).catch(error =>

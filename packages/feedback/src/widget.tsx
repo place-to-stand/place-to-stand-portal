@@ -74,6 +74,7 @@ export function FeedbackWidget({
   const openedAt = useRef(0)
   /** Where focus was before the panel opened, to hand it back on close. */
   const returnFocus = useRef<HTMLElement | null>(null)
+  const thumbRef = useRef<HTMLButtonElement>(null)
   const dark = useDark(colorScheme)
   const pen = penFor(theme?.pen, dark)
   const side = position === 'bottom-left' ? 'left' : 'right'
@@ -280,7 +281,7 @@ export function FeedbackWidget({
             {popupRoot ? (
               <TooltipProvider>
                 <PopupContainerProvider container={popupRoot}>
-                  {view === 'form' ? (
+                  {view === 'form' || view === 'editing' ? (
                     <Panel
                       state={state}
                       dispatch={dispatch}
@@ -290,6 +291,8 @@ export function FeedbackWidget({
                       canCaptureScreen={canCaptureScreen()}
                       consoleSummary={consoleSummary}
                       recipient={recipient}
+                      hidden={view === 'editing'}
+                      thumbRef={thumbRef}
                       onCaptureScreen={() => void captureFromScreen()}
                       onSend={() => void send()}
                       onClose={close}
@@ -301,6 +304,9 @@ export function FeedbackWidget({
                       shot={ready}
                       marks={state.marks}
                       pen={pen}
+                      origin={() =>
+                        thumbRef.current?.getBoundingClientRect() ?? null
+                      }
                       onDone={marks => {
                         dispatch({ kind: 'markupDone', marks })
                         backToPanel()

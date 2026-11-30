@@ -4,6 +4,8 @@ import { Badge } from '@placetostand/ui/badge'
 import { formatCalendarDate, formatRelativeTime } from '@placetostand/ui/dates'
 import { TableCell, TableRow } from '@placetostand/ui/table'
 import { EmptyValue } from '@/components/table/empty-value'
+import { PersonAvatar } from '@/components/ui/user-avatar'
+import { SelectRowCell } from '@/components/table/bulk-select'
 import { RecordContextMenu } from '@/components/table/record-context-menu'
 import {
   RecordRowAction,
@@ -14,6 +16,7 @@ import {
   FEEDBACK_STATE_LABELS,
   FEEDBACK_STATE_TOKENS,
   FEEDBACK_TYPE_TOKENS,
+  feedbackHandledLabel,
   feedbackRowState,
 } from '@/lib/feedback/tokens'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
@@ -42,7 +45,7 @@ export function FeedbackTableRow({
   onOpen,
   onArchive,
   onRestore,
-  onToggleSeen,
+  onToggleClosed,
 }: {
   report: FeedbackReportRecord
   mode: 'active' | 'archive'
@@ -51,11 +54,12 @@ export function FeedbackTableRow({
   onOpen: () => void
   onArchive: () => void
   onRestore: () => void
-  /** Acknowledge, or back to new. */
-  onToggleSeen: () => void
+  /** Close a new report, or reopen a closed one. */
+  onToggleClosed: () => void
 }) {
   const state = feedbackRowState(report)
   const unread = mode === 'active' && state === 'new'
+  const handled = feedbackHandledLabel(state, report.handledByName)
   return (
     <RecordContextMenu
       entity='feedback'
@@ -74,6 +78,12 @@ export function FeedbackTableRow({
           report.deletedAt && ARCHIVED_ROW_CLASS
         )}
       >
+        <SelectRowCell
+          id={report.id}
+          label={report.message}
+          unread={unread}
+          unreadLabel='New'
+        />
         <TableCell
           className='max-md:first-cell:basis-auto'
           title={
@@ -110,9 +120,20 @@ export function FeedbackTableRow({
           {report.reporterName ?? report.reporterEmail ?? <EmptyValue />}
         </TableCell>
         <TableCell>
-          <Badge variant='outline' className={FEEDBACK_STATE_TOKENS[state]}>
-            {FEEDBACK_STATE_LABELS[state]}
-          </Badge>
+          <span className='flex items-center gap-2'>
+            <Badge variant='outline' className={FEEDBACK_STATE_TOKENS[state]}>
+              {FEEDBACK_STATE_LABELS[state]}
+            </Badge>
+            {handled && report.handledById && report.handledByName ? (
+              <PersonAvatar
+                userId={report.handledById}
+                name={report.handledByName}
+                hasPhoto={report.handledByHasPhoto}
+                ariaLabel={handled}
+                size='xs'
+              />
+            ) : null}
+          </span>
         </TableCell>
         {mode === 'archive' ? (
           <TableCell
@@ -128,12 +149,12 @@ export function FeedbackTableRow({
         ) : null}
         <TableCell className='text-right max-md:ml-auto'>
           <RecordRowActions>
-            {mode === 'active' && (state === 'new' || state === 'seen') ? (
+            {mode === 'active' && (state === 'new' || state === 'closed') ? (
               <RecordRowAction
-                kind={unread ? 'acknowledge' : 'unacknowledge'}
+                kind={unread ? 'close' : 'reopen'}
                 entity='report'
                 disabled={pending}
-                onClick={onToggleSeen}
+                onClick={onToggleClosed}
               />
             ) : null}
             {mode === 'archive' ? (

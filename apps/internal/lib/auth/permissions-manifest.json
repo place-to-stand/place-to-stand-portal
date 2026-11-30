@@ -190,6 +190,13 @@
   },
   {
     "type": "action",
+    "name": "bulkCloseFeedback",
+    "file": "apps/internal/app/(dashboard)/feedback/actions/bulk-close.ts",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "action",
     "name": "saveProjectFeedbackSettings",
     "file": "apps/internal/app/(dashboard)/feedback/actions/project-settings.ts",
     "kind": "capability",
@@ -197,14 +204,14 @@
   },
   {
     "type": "action",
-    "name": "acknowledgeFeedback",
+    "name": "closeFeedback",
     "file": "apps/internal/app/(dashboard)/feedback/actions/report-actions.ts",
     "kind": "capability",
     "capability": "feedback.manage"
   },
   {
     "type": "action",
-    "name": "unacknowledgeFeedback",
+    "name": "reopenFeedback",
     "file": "apps/internal/app/(dashboard)/feedback/actions/report-actions.ts",
     "kind": "capability",
     "capability": "feedback.manage"

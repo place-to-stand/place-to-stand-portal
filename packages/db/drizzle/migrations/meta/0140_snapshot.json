@@ -1702,14 +1702,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "acknowledged_at": {
-          "name": "acknowledged_at",
+        "handled_at": {
+          "name": "handled_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "acknowledged_by": {
-          "name": "acknowledged_by",
+        "handled_by": {
+          "name": "handled_by",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -1833,12 +1833,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "feedback_reports_acknowledged_by_fkey": {
-          "name": "feedback_reports_acknowledged_by_fkey",
+        "feedback_reports_handled_by_fkey": {
+          "name": "feedback_reports_handled_by_fkey",
           "tableFrom": "feedback_reports",
           "tableTo": "users",
           "columnsFrom": [
-            "acknowledged_by"
+            "handled_by"
           ],
           "columnsTo": [
             "id"

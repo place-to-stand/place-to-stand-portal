@@ -27,19 +27,11 @@ const event = (
   metadata: toMetadata({ reportId: args.reportId }),
 })
 
-export const feedbackAcknowledgedEvent = (args: FeedbackEventArgs) =>
-  event(
-    ActivityVerbs.FEEDBACK_ACKNOWLEDGED,
-    `Marked a ${describe(args)} as seen`,
-    args
-  )
+export const feedbackClosedEvent = (args: FeedbackEventArgs) =>
+  event(ActivityVerbs.FEEDBACK_CLOSED, `Closed a ${describe(args)}`, args)
 
-export const feedbackUnacknowledgedEvent = (args: FeedbackEventArgs) =>
-  event(
-    ActivityVerbs.FEEDBACK_UNACKNOWLEDGED,
-    `Marked a ${describe(args)} as new`,
-    args
-  )
+export const feedbackReopenedEvent = (args: FeedbackEventArgs) =>
+  event(ActivityVerbs.FEEDBACK_REOPENED, `Reopened a ${describe(args)}`, args)
 
 export const feedbackMarkedSpamEvent = (args: FeedbackEventArgs) =>
   event(

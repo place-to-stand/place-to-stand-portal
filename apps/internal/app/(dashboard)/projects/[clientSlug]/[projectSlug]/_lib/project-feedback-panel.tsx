@@ -68,6 +68,7 @@ export async function ProjectFeedbackPanel({
           mode='active'
           basePath={basePath}
           showProject={false}
+          projectId={projectId}
         />
       </div>
     </PagePanel>

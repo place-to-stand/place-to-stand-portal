@@ -7,14 +7,13 @@ import { Button } from '@placetostand/ui/button'
 import { SheetFooterBar } from '@/components/sheets/sheet-form-footer'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
 import type { FeedbackRowState } from '@/lib/feedback/tokens'
-import type { FeedbackReportRecord } from '@/lib/feedback/types'
 
 import {
-  acknowledgeFeedback,
+  closeFeedback,
   markFeedbackNotSpam,
   markFeedbackSpam,
+  reopenFeedback,
   restoreFeedback,
-  unacknowledgeFeedback,
 } from '../actions'
 
 export type FeedbackSheetRun = (
@@ -24,34 +23,30 @@ export type FeedbackSheetRun = (
 ) => void
 
 /**
- * The sheet's footer: each button saves on its own click. Spam on the left;
- * on the right the next step for the report's state, Turn into task last.
+ * The sheet's footer: each button saves on its own click. A report is New
+ * until it is turned into a task, closed or marked as spam: Mark as spam on
+ * the left, Mark as closed (or Reopen) and Turn into task on the right. A task or
+ * spam report has only the way back (Not spam), an archived one Restore.
  */
 export function FeedbackSheetFooter({
-  shown,
   state,
   archived,
   isPending,
   run,
   onTurnIntoTask,
 }: {
-  shown: FeedbackReportRecord
   state: FeedbackRowState
   archived: boolean
   isPending: boolean
   run: FeedbackSheetRun
   onTurnIntoTask: () => void
 }) {
-  const isSpam = state === 'spam'
   const TaskIcon = ENTITY_ICONS.task
+  const open = !archived && (state === 'new' || state === 'closed')
 
   return (
     <SheetFooterBar>
-      {archived ? (
-        <span />
-      ) : isSpam ? (
-        <span />
-      ) : (
+      {open ? (
         <Button
           type='button'
           variant='ghost'
@@ -64,6 +59,8 @@ export function FeedbackSheetFooter({
           <ShieldAlert />
           Mark as spam
         </Button>
+      ) : (
+        <span />
       )}
       <div className='flex items-center gap-2'>
         {archived ? (
@@ -81,7 +78,7 @@ export function FeedbackSheetFooter({
             <RefreshCw />
             Restore
           </Button>
-        ) : isSpam ? (
+        ) : state === 'spam' ? (
           <Button
             type='button'
             variant='outline'
@@ -94,7 +91,7 @@ export function FeedbackSheetFooter({
             <ShieldCheck />
             Not spam
           </Button>
-        ) : (
+        ) : open ? (
           <>
             {state === 'new' ? (
               <Button
@@ -102,40 +99,36 @@ export function FeedbackSheetFooter({
                 variant='outline'
                 size='sm'
                 disabled={isPending}
-                onClick={() =>
-                  run(acknowledgeFeedback, 'Unable to acknowledge the report')
-                }
+                onClick={() => run(closeFeedback, 'Unable to close the report')}
               >
                 <Check />
-                Acknowledge
+                Mark as closed
               </Button>
-            ) : state === 'seen' ? (
+            ) : (
               <Button
                 type='button'
                 variant='outline'
                 size='sm'
                 disabled={isPending}
                 onClick={() =>
-                  run(unacknowledgeFeedback, 'Unable to mark the report as new')
+                  run(reopenFeedback, 'Unable to reopen the report')
                 }
               >
                 <Undo2 />
-                Mark as new
-              </Button>
-            ) : null}
-            {shown.taskId ? null : (
-              <Button
-                type='button'
-                size='sm'
-                disabled={isPending}
-                onClick={onTurnIntoTask}
-              >
-                <TaskIcon />
-                Turn into task
+                Reopen
               </Button>
             )}
+            <Button
+              type='button'
+              size='sm'
+              disabled={isPending}
+              onClick={onTurnIntoTask}
+            >
+              <TaskIcon />
+              Turn into task
+            </Button>
           </>
-        )}
+        ) : null}
       </div>
     </SheetFooterBar>
   )

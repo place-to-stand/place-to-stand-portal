@@ -2464,12 +2464,13 @@ export const feedbackReports = pgTable(
     spamReason: text('spam_reason'),
     // The task this report became.
     taskId: uuid('task_id'),
-    // NULL = new: nobody has looked at it yet.
-    acknowledgedAt: timestamp('acknowledged_at', {
+    // When and by whom the report was handled: closed, turned into a task
+    // or marked as spam. NULL = new (or flagged as spam automatically).
+    handledAt: timestamp('handled_at', {
       withTimezone: true,
       mode: 'string',
     }),
-    acknowledgedBy: uuid('acknowledged_by'),
+    handledBy: uuid('handled_by'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`now()`)
       .notNull(),
@@ -2508,9 +2509,9 @@ export const feedbackReports = pgTable(
       name: 'feedback_reports_reporter_user_id_fkey',
     }).onDelete('set null'),
     foreignKey({
-      columns: [table.acknowledgedBy],
+      columns: [table.handledBy],
       foreignColumns: [users.id],
-      name: 'feedback_reports_acknowledged_by_fkey',
+      name: 'feedback_reports_handled_by_fkey',
     }).onDelete('set null'),
   ]
 )

@@ -8,7 +8,9 @@
 @import '@placetostand/ui/styles/theme.css';
 
 @source '.';
+@source '../../ui/src/alert-dialog.tsx';
 @source '../../ui/src/button.tsx';
+@source '../../ui/src/confirm-dialog.tsx';
 @source '../../ui/src/kbd.tsx';
 @source '../../ui/src/row-action-button.tsx';
 @source '../../ui/src/segmented-control.tsx';

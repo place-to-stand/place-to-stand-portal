@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type Ref } from 'react'
 import { Camera, LoaderCircle, Pencil, SquareTerminal, X } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
@@ -57,6 +57,8 @@ export function Panel({
   canCaptureScreen,
   consoleSummary,
   recipient,
+  hidden,
+  thumbRef,
   onCaptureScreen,
   onSend,
   onClose,
@@ -72,6 +74,10 @@ export function Panel({
   consoleSummary: string | null
   /** Who gets the report, named in the title. */
   recipient: string
+  /** Kept in place, out of sight, while the screenshot is marked up. */
+  hidden: boolean
+  /** The screenshot's thumbnail, which the editor grows out of. */
+  thumbRef: Ref<HTMLButtonElement>
   onCaptureScreen: () => void
   onSend: () => void
   onClose: () => void
@@ -84,8 +90,10 @@ export function Panel({
 
   return (
     <form
-      className='bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 fixed bottom-4 flex max-h-[calc(100dvh-2rem)] w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-xl border p-4 shadow-(--popover-shadow) duration-200 data-[side=left]:left-4 data-[side=right]:right-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]'
+      className='bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 fixed bottom-4 flex max-h-[calc(100dvh-2rem)] w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-xl border p-4 shadow-(--popover-shadow) duration-200 data-hidden:invisible data-[side=left]:left-4 data-[side=right]:right-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]'
       data-side={side}
+      data-hidden={hidden ? '' : undefined}
+      inert={hidden}
       aria-labelledby={`${id}-title`}
       onSubmit={event => {
         event.preventDefault()
@@ -149,6 +157,7 @@ export function Panel({
           <AttachmentRow
             media={
               <button
+                ref={thumbRef}
                 type='button'
                 className='focus-visible:border-ring focus-visible:ring-ring/50 relative h-10 w-16 shrink-0 cursor-pointer overflow-hidden rounded-md border outline-none focus-visible:ring-[3px] data-[off]:opacity-40'
                 data-off={state.includeShot ? undefined : ''}
