@@ -85,7 +85,7 @@ export type DbClientMember = {
 // (lib/queries/feedback.ts), so project rows elsewhere don't carry them.
 export type DbProject = Omit<
   SnakeRow<typeof projects>,
-  'feedback_enabled' | 'feedback_origins'
+  'feedback_enabled' | 'feedback_origins' | 'feedback_for_portal'
 >
 
 export type DbTask = SnakeRow<typeof tasks>

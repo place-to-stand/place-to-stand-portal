@@ -10,10 +10,13 @@ import {
   countFeedbackReports,
   countNewFeedbackReports,
   getFeedbackReportById,
-  getProjectFeedbackSettings,
   listFeedbackReports,
   type FeedbackFilters,
 } from '@/lib/queries/feedback'
+import {
+  getPortalFeedbackProjectId,
+  getProjectFeedbackSettings,
+} from '@/lib/queries/feedback-settings'
 
 type FeedbackPage = {
   items: FeedbackReportRecord[]
@@ -81,3 +84,10 @@ export const fetchProjectFeedbackSettings = cache(
     return settings
   }
 )
+
+/**
+ * The project the portal's own Send feedback files into. Anyone signed in may
+ * send; the id is not a secret (it is the widget key).
+ */
+// permission: portal.sign_in — every staff member can report a portal problem
+export const fetchPortalFeedbackProjectId = cache(getPortalFeedbackProjectId)

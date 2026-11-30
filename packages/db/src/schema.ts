@@ -437,6 +437,8 @@ export const projects = pgTable(
     // plus the linked Vercel project's production domain.
     feedbackEnabled: boolean('feedback_enabled').default(false).notNull(),
     feedbackOrigins: text('feedback_origins').array().default([]).notNull(),
+    // The one project the portal's own Send feedback files into.
+    feedbackForPortal: boolean('feedback_for_portal').default(false).notNull(),
   },
   table => [
     index('idx_projects_company')
@@ -461,6 +463,10 @@ export const projects = pgTable(
     uniqueIndex('idx_projects_slug')
       .using('btree', table.slug.asc().nullsLast().op('text_ops'))
       .where(sql`(slug IS NOT NULL)`),
+    // At most one project takes the portal's own feedback.
+    uniqueIndex('idx_projects_feedback_for_portal')
+      .on(table.feedbackForPortal)
+      .where(sql`feedback_for_portal`),
     foreignKey({
       columns: [table.companyId],
       foreignColumns: [companies.id],

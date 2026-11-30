@@ -11,7 +11,7 @@ import {
   feedbackSettingsOrigins,
   feedbackSettingsSchema,
 } from '@/lib/feedback/settings-form'
-import { updateProjectFeedbackSettings } from '@/lib/queries/feedback'
+import { updateProjectFeedbackSettings } from '@/lib/queries/feedback-settings'
 
 const inputSchema = z.object({
   projectId: z.uuid(),
@@ -26,29 +26,35 @@ const eventFields = ({ verb, summary, metadata }: ActivityEvent) => ({
 
 export type SaveFeedbackSettingsResult =
   | { ok: true }
-  | { ok: false; error: string; fieldErrors?: { origins?: string } }
+  | {
+      ok: false
+      error: string
+      fieldErrors?: { origins?: string; forPortal?: string }
+    }
 
 /** Saves a project's Feedback tab: on or off, and its allowed websites. */
 export async function saveProjectFeedbackSettings(input: {
   projectId: string
-  settings: { enabled: boolean; origins: string }
+  settings: { enabled: boolean; origins: string; forPortal: boolean }
 }): Promise<SaveFeedbackSettingsResult> {
   const user = await requirePage('feedback.manage')
   const parsed = inputSchema.safeParse(input)
   if (!parsed.success) {
-    const originsIssue = parsed.error.issues.find(
-      issue => issue.path.at(-1) === 'origins'
-    )
+    const issueAt = (field: string) =>
+      parsed.error.issues.find(issue => issue.path.at(-1) === field)?.message
+    const origins = issueAt('origins')
+    const forPortal = issueAt('forPortal')
     return {
       ok: false,
-      error: originsIssue?.message ?? 'Invalid settings.',
-      fieldErrors: originsIssue ? { origins: originsIssue.message } : undefined,
+      error: origins ?? forPortal ?? 'Invalid settings.',
+      fieldErrors: origins || forPortal ? { origins, forPortal } : undefined,
     }
   }
 
   const settings = {
     enabled: parsed.data.settings.enabled,
     origins: feedbackSettingsOrigins(parsed.data.settings.origins),
+    forPortal: parsed.data.settings.forPortal,
   }
   try {
     const saved = await updateProjectFeedbackSettings(
@@ -72,6 +78,7 @@ export async function saveProjectFeedbackSettings(input: {
     return { ok: false, error: 'Unable to save the feedback settings.' }
   }
 
-  revalidatePath('/projects', 'layout')
+  // The layout reads which project takes the portal's own feedback.
+  revalidatePath('/', 'layout')
   return { ok: true }
 }

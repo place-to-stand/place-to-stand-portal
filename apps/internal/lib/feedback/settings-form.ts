@@ -12,8 +12,17 @@ export const feedbackSettingsSchema = z
   .object({
     enabled: z.boolean(),
     origins: z.string().max(4000),
+    /** The portal's own Send feedback files into this project. */
+    forPortal: z.boolean(),
   })
   .superRefine((value, context) => {
+    if (value.forPortal && !value.enabled) {
+      context.addIssue({
+        code: 'custom',
+        path: ['forPortal'],
+        message: 'Turn on Take feedback first.',
+      })
+    }
     const parsed = parseFeedbackOriginsInput(value.origins)
     if (!parsed.ok) {
       context.addIssue({

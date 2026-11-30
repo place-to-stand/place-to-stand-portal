@@ -49,6 +49,7 @@ export async function ProjectFeedbackPanel({
         projectId={projectId}
         enabled={settings.enabled}
         origins={settings.origins}
+        forPortal={settings.forPortal}
         productionDomains={settings.productionDomains}
       />
       <div className='space-y-4'>

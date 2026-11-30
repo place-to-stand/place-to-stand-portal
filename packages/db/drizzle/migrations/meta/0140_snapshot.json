@@ -1,5 +1,5 @@
 {
-  "id": "ea8ccc8f-3ee6-478b-8605-05b8ddb51149",
+  "id": "e424af2f-c18f-412a-affb-c4758b5ad69d",
   "prevId": "41566a4f-1274-445e-9691-3bfd6add160f",
   "version": "7",
   "dialect": "postgresql",
@@ -5423,6 +5423,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'"
+        },
+        "feedback_for_portal": {
+          "name": "feedback_for_portal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -5538,6 +5545,22 @@
           ],
           "isUnique": true,
           "where": "(slug IS NOT NULL)",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_projects_feedback_for_portal": {
+          "name": "idx_projects_feedback_for_portal",
+          "columns": [
+            {
+              "expression": "feedback_for_portal",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "feedback_for_portal",
           "concurrently": false,
           "method": "btree",
           "with": {}

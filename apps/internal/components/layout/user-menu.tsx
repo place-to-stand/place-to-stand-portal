@@ -29,10 +29,14 @@ import { signOut } from '@/app/(dashboard)/_actions/sign-out'
 import { useTheme } from '@/components/providers/theme-provider'
 import { useKeyboardShortcuts } from '@/components/keyboard/keyboard-shortcuts-dialog'
 import { useGetHelp } from '@/components/help/get-help-dialog'
+import { useSendFeedback } from '@/components/help/send-feedback'
+import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { useWhatsNew, WhatsNewDot } from '@/components/help/whats-new-dialog'
 import { ShortcutKeys } from '@/components/keyboard/shortcut-keys'
 import { SHORTCUTS } from '@/lib/keyboard/shortcuts'
 import { openAccountSheet } from '@/lib/account/use-account-sheet'
+
+const FeedbackIcon = ENTITY_ICONS.feedback
 
 // Account is your own settings, not a record: a plain icon, no entity colour.
 const UserIcon = CircleUserRound
@@ -52,6 +56,7 @@ export function UserMenu({ user, align = 'end', inSidebar = false }: Props) {
   const { setOpen: setShortcutsOpen } = useKeyboardShortcuts()
   const { setOpen: setGetHelpOpen } = useGetHelp()
   const whatsNew = useWhatsNew()
+  const sendFeedback = useSendFeedback()
 
   const initials = user.full_name
     ? user.full_name
@@ -184,6 +189,19 @@ export function UserMenu({ user, align = 'end', inSidebar = false }: Props) {
               <span>What&rsquo;s new</span>
               {whatsNew.hasUnseen ? <WhatsNewDot className='ml-auto' /> : null}
             </DropdownMenuItem>
+            {sendFeedback.available ? (
+              <DropdownMenuItem
+                onSelect={event => {
+                  event.preventDefault()
+                  setIsMenuOpen(false)
+                  sendFeedback.open()
+                }}
+                className='flex items-center gap-2'
+              >
+                <FeedbackIcon className='h-4 w-4' />
+                <span>Send feedback</span>
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>

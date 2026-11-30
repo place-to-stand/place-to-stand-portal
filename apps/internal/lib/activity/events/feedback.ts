@@ -73,6 +73,7 @@ export const feedbackSettingsUpdatedEvent = (args: {
   projectName: string
   enabled: boolean
   origins: string[]
+  forPortal: boolean
 }): ActivityEvent => ({
   verb: ActivityVerbs.PROJECT_FEEDBACK_SETTINGS_UPDATED,
   summary: args.enabled
@@ -82,5 +83,9 @@ export const feedbackSettingsUpdatedEvent = (args: {
           : `${args.origins.length} websites`
       } plus its Vercel domains`
     : `Turned off feedback for "${args.projectName}"`,
-  metadata: toMetadata({ enabled: args.enabled, origins: args.origins }),
+  metadata: toMetadata({
+    enabled: args.enabled,
+    origins: args.origins,
+    forPortal: args.forPortal,
+  }),
 })

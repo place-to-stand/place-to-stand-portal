@@ -38,11 +38,14 @@ export function ProjectFeedbackSettings({
   projectId,
   enabled,
   origins,
+  forPortal,
   productionDomains,
 }: {
   projectId: string
   enabled: boolean
   origins: string[]
+  /** Takes the reports people send from the portal's own Send feedback. */
+  forPortal: boolean
   /** From the linked Vercel project: always allowed, not editable here. */
   productionDomains: string[]
 }) {
@@ -50,7 +53,7 @@ export function ProjectFeedbackSettings({
   const { toast } = useToast()
   const form = useForm<FeedbackSettingsValues>({
     resolver: zodResolver(feedbackSettingsSchema),
-    defaultValues: { enabled, origins: origins.join('\n') },
+    defaultValues: { enabled, origins: origins.join('\n'), forPortal },
   })
   const isPending = form.formState.isSubmitting
 
@@ -63,6 +66,9 @@ export function ProjectFeedbackSettings({
       if (result.fieldErrors?.origins) {
         form.setError('origins', { message: result.fieldErrors.origins })
       }
+      if (result.fieldErrors?.forPortal) {
+        form.setError('forPortal', { message: result.fieldErrors.forPortal })
+      }
       toast({
         variant: 'destructive',
         title: 'Unable to save the feedback settings',
@@ -73,6 +79,7 @@ export function ProjectFeedbackSettings({
     // Show the list as saved: cleaned up, one per line.
     form.reset({
       enabled: values.enabled,
+      forPortal: values.forPortal,
       origins: feedbackSettingsOrigins(values.origins).join('\n'),
     })
     router.refresh()
@@ -101,6 +108,29 @@ export function ProjectFeedbackSettings({
                   </FormControl>
                   <FormLabel>Take feedback</FormLabel>
                 </div>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='forPortal'
+            render={({ field }) => (
+              <FormItem className={FORM_FIELD_WIDE_CLASS}>
+                <div className='flex items-center gap-3'>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={isPending}
+                    />
+                  </FormControl>
+                  <FormLabel>Take the portal’s own feedback</FormLabel>
+                </div>
+                <FormDescription>
+                  Send feedback in the user menu files reports here. One project
+                  at a time: switching it on here turns it off on the last one.
+                </FormDescription>
+                <FormMessage />
               </FormItem>
             )}
           />

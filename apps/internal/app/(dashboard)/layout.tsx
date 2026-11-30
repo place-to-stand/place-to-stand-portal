@@ -8,7 +8,10 @@ import { roleCan } from '@/lib/auth/capabilities'
 import { requirePage } from '@/lib/auth/session'
 import { brandPropsFor, getBusinessIdentity } from '@/lib/business/identity'
 import { fetchUnacknowledgedSubmissionCount } from '@/lib/data/form-submissions'
-import { fetchNewFeedbackCount } from '@/lib/data/feedback'
+import {
+  fetchNewFeedbackCount,
+  fetchPortalFeedbackProjectId,
+} from '@/lib/data/feedback'
 import { getChangelog } from '@/lib/help/changelog'
 import { listStaffWithPhotos } from '@/lib/queries/users'
 import { presenceRoomKey } from '@/lib/sheets/presence/room-key'
@@ -25,6 +28,7 @@ export default async function DashboardLayout({
   // Started now so it runs alongside the reads below.
   const staffWithPhotosPromise = listStaffWithPhotos()
   const businessPromise = getBusinessIdentity()
+  const feedbackProjectPromise = fetchPortalFeedbackProjectId()
   // Server-fetched unacknowledged count; refreshed via
   // revalidatePath('/', 'layout') from the submissions actions. Submissions
   // are admin-only, so SALES users get no badge.
@@ -58,6 +62,7 @@ export default async function DashboardLayout({
       brand={brandPropsFor(business)}
       banner={showSetupBanner ? <BusinessSetupBanner /> : null}
       changelog={getChangelog()}
+      feedbackProjectId={await feedbackProjectPromise}
     >
       {children}
       <AvatarPreloader staff={staffWithPhotos} />

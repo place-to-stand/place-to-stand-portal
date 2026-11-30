@@ -12,7 +12,7 @@ import type { ProjectSortField } from './sort'
  * but the feedback settings, which only the Feedback tab reads. */
 export type SelectProject = Omit<
   typeof projects.$inferSelect,
-  'feedbackEnabled' | 'feedbackOrigins'
+  'feedbackEnabled' | 'feedbackOrigins' | 'feedbackForPortal'
 >
 
 export const projectFields = {

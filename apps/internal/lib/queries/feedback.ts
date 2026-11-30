@@ -18,7 +18,6 @@ import { db } from '@/lib/db'
 import {
   companies,
   feedbackReports,
-  projectIntegrationLinks,
   projects,
   tasks,
   users,
@@ -182,74 +181,6 @@ export async function getFeedbackReportById(
 ): Promise<FeedbackReportRecord | null> {
   const [row] = await selectRecords().where(eq(feedbackReports.id, id)).limit(1)
   return row ?? null
-}
-
-/** The one row the intake reads: is this project taking feedback, from where. */
-export async function getFeedbackIntakeProject(projectId: string) {
-  const [project] = await db
-    .select({
-      id: projects.id,
-      enabled: projects.feedbackEnabled,
-      origins: projects.feedbackOrigins,
-    })
-    .from(projects)
-    .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
-    .limit(1)
-
-  if (!project) return null
-
-  const links = await db
-    .select({
-      productionDomain: sql<
-        string | null
-      >`${projectIntegrationLinks.metadata} ->> 'productionDomain'`,
-    })
-    .from(projectIntegrationLinks)
-    .where(
-      and(
-        eq(projectIntegrationLinks.projectId, projectId),
-        eq(projectIntegrationLinks.provider, 'VERCEL'),
-        isNull(projectIntegrationLinks.deletedAt)
-      )
-    )
-
-  return {
-    ...project,
-    productionDomains: links.map(link => link.productionDomain),
-  }
-}
-
-/** A project's feedback settings, for its Feedback tab. */
-export async function getProjectFeedbackSettings(projectId: string) {
-  const project = await getFeedbackIntakeProject(projectId)
-  if (!project) return null
-  return {
-    enabled: project.enabled,
-    origins: project.origins,
-    productionDomains: project.productionDomains.filter(
-      (domain): domain is string => Boolean(domain)
-    ),
-  }
-}
-
-export async function updateProjectFeedbackSettings(
-  projectId: string,
-  { enabled, origins }: { enabled: boolean; origins: string[] }
-): Promise<{ id: string; name: string; companyId: string | null } | null> {
-  const rows = await db
-    .update(projects)
-    .set({
-      feedbackEnabled: enabled,
-      feedbackOrigins: origins,
-      updatedAt: sql`now()`,
-    })
-    .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
-    .returning({
-      id: projects.id,
-      name: projects.name,
-      companyId: projects.companyId,
-    })
-  return rows[0] ?? null
 }
 
 export async function insertFeedbackReport(

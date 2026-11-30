@@ -7,10 +7,8 @@ import { clientIpFromHeaders, consumeRateLimit } from '@pts/db/rate-limit'
 import { getCurrentStaff } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { detectContactSpam } from '@/lib/form-submissions/spam'
-import {
-  getFeedbackIntakeProject,
-  insertFeedbackReport,
-} from '@/lib/queries/feedback'
+import { insertFeedbackReport } from '@/lib/queries/feedback'
+import { getFeedbackIntakeProject } from '@/lib/queries/feedback-settings'
 import {
   ensureTaskAttachmentBucket,
   deleteAttachmentObject,
