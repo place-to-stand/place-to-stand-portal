@@ -108,15 +108,16 @@ export function FeedbackWidget({
     dispatch({ kind: 'open' })
   }, [])
 
+  /** The editor is shrinking back into the panel's thumbnail. */
+  const [editorLeaving, setEditorLeaving] = useState(false)
+
   const close = useCallback(() => {
+    setEditorLeaving(false)
     dispatch({ kind: 'close' })
     onOpenChange?.(false)
     returnFocus.current?.focus()
     returnFocus.current = null
   }, [onOpenChange])
-
-  /** The editor is shrinking back into the panel's thumbnail. */
-  const [editorLeaving, setEditorLeaving] = useState(false)
 
   // Closing keeps what was written, but the marks go with the screenshot.
   const [confirmingClose, setConfirmingClose] = useState(false)
@@ -160,7 +161,9 @@ export function FeedbackWidget({
   // The thank-you closes itself; the page is usable again meanwhile.
   useEffect(() => {
     if (view !== 'sent') return
+    // Once: the visitor may click into the page before the note goes.
     returnFocus.current?.focus()
+    returnFocus.current = null
     const timer = setTimeout(close, SENT_CLOSE_MS)
     return () => clearTimeout(timer)
   }, [view, close])
@@ -265,6 +268,7 @@ export function FeedbackWidget({
               view !== 'editing' && !confirmingClose && requestClose()
             }
             onOutsideClick={requestClose}
+            onDismissed={close}
           >
             {/* Popups need their container in the dialog before anything opens. */}
             {popupRoot ? (
@@ -280,6 +284,7 @@ export function FeedbackWidget({
                     consoleSummary={consoleSummary}
                     recipient={recipient}
                     hidden={view === 'editing' && !editorLeaving}
+                    inert={view === 'editing'}
                     thumbRef={thumbRef}
                     onCaptureScreen={() => void captureFromScreen()}
                     onSend={() => void send()}

@@ -15,15 +15,21 @@ export function Layer({
   modal,
   onEscape,
   onOutsideClick,
+  onDismissed,
 }: {
   children: ReactNode
   modal: boolean
   onEscape?: () => void
   /** A click on the dimmed page, outside the panel. */
   onOutsideClick?: () => void
+  /** The browser closed the dialog itself (Escape it wouldn't let us stop). */
+  onDismissed?: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
+  /** The press began on the dimmed page, not in the panel. */
+  const pressedOutside = useRef(false)
+  const unmounting = useRef(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -38,7 +44,9 @@ export function Layer({
     } catch {
       // No popover support: it still shows, just under a site's modal.
     }
+    unmounting.current = false
     return () => {
+      unmounting.current = true
       dialog?.close()
       try {
         popover?.hidePopover()
@@ -71,8 +79,20 @@ export function Layer({
         event.preventDefault()
         onEscape?.()
       }}
+      onClose={() => {
+        // The close event comes a moment later: ignore it once the dialog
+        // is open again (effects re-run) or on its way out with the widget.
+        if (!unmounting.current && !dialogRef.current?.open) onDismissed?.()
+      }}
+      onPointerDown={event => {
+        pressedOutside.current = event.target === event.currentTarget
+      }}
       onClick={event => {
-        if (event.target === event.currentTarget) onOutsideClick?.()
+        // A drag that only ends on the dim (selecting text) doesn't count.
+        if (event.target === event.currentTarget && pressedOutside.current) {
+          onOutsideClick?.()
+        }
+        pressedOutside.current = false
       }}
     >
       {children}

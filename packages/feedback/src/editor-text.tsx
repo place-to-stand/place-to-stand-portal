@@ -54,7 +54,8 @@ export function EditorTextField({
       placeholder={PLACEHOLDER}
       value={value}
       maxLength={120}
-      onChange={event => onChange(event.target.value)}
+      // Leading spaces would be trimmed off the label and move it.
+      onChange={event => onChange(event.target.value.trimStart())}
       onBlur={() => {
         if (!dropped.current) onCommit(false)
       }}

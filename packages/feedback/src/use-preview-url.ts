@@ -1,18 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { Mark } from './annotate'
 import { compose, type Shot } from './compose'
 
 /**
  * A small copy of the marked-up screenshot for the panel. The old copy stays
- * until the new one is ready, so the thumbnail never blinks.
+ * until the new one is ready, so the thumbnail never blinks; a copy of an
+ * earlier screenshot is never shown.
  */
 export function usePreviewUrl(
   ready: Shot | null,
   marks: Mark[],
   pen: string
 ): string | null {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [preview, setPreview] = useState<{ shot: Shot; url: string } | null>(
+    null
+  )
+  const latest = useRef<string | null>(null)
+
   useEffect(() => {
     if (!ready) return
     let cancelled = false
@@ -21,10 +26,9 @@ export function usePreviewUrl(
         blob => {
           if (cancelled || !blob) return
           const url = URL.createObjectURL(blob)
-          setPreviewUrl(previous => {
-            if (previous) URL.revokeObjectURL(previous)
-            return url
-          })
+          if (latest.current) URL.revokeObjectURL(latest.current)
+          latest.current = url
+          setPreview({ shot: ready, url })
         },
         'image/jpeg',
         0.85
@@ -36,5 +40,14 @@ export function usePreviewUrl(
       cancelled = true
     }
   }, [ready, marks, pen])
-  return ready ? previewUrl : null
+
+  // The last copy goes with the widget.
+  useEffect(
+    () => () => {
+      if (latest.current) URL.revokeObjectURL(latest.current)
+    },
+    []
+  )
+
+  return ready && preview?.shot === ready ? preview.url : null
 }
