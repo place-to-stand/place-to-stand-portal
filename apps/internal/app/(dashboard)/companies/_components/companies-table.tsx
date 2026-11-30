@@ -452,7 +452,8 @@ export function CompaniesTable({
             ids.some(
               id => companies.find(company => company.id === id)?.formerClient
             ),
-          extra: BULK_ARCHIVE_EXTRA,
+          extra: many =>
+            many ? BULK_ARCHIVE_EXTRA : archiveCompanyExtra(true),
         }}
         nameOf={id => companies.find(company => company.id === id)?.name}
       />

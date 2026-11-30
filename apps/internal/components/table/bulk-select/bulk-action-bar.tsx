@@ -98,9 +98,13 @@ type BulkActionBarProps = {
   /**
    * When some archives can't be fully undone (a sign-in switched off): which
    * ticked rows need a confirm first, and what it says. "All matching"
-   * always asks, since its rows aren't on the page.
+   * always asks, since its rows aren't on the page. `extra` may depend on
+   * whether more than one row is archived.
    */
-  archiveConfirm?: { needed: (ids: string[]) => boolean; extra: string }
+  archiveConfirm?: {
+    needed: (ids: string[]) => boolean
+    extra: string | ((many: boolean) => string)
+  }
   /** A row's name, for naming refused rows in the result toast. */
   nameOf?: (id: string) => string | undefined
   /** Runs after a bulk change lands (defaults to a router refresh). */
@@ -245,7 +249,10 @@ export function BulkActionBar({
           : `these ${selected}`
         : `this ${words.singular}`,
       list: words.list,
-      extra: archiveConfirm.extra,
+      extra:
+        typeof archiveConfirm.extra === 'function'
+          ? archiveConfirm.extra(many)
+          : archiveConfirm.extra,
       many,
       run,
     })

@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 
 import { cn } from '@placetostand/ui/cn'
 
+import { BlueprintMark } from './brand-mark'
+
 /**
  * Place To Stand brand marks, matching the marketing site.
  *
@@ -87,12 +89,12 @@ const TONE_CLASSES: Record<
   { frame: string; dot: string; word: string }
 > = {
   theme: {
-    frame: 'border-brand-lime-600/60 dark:border-brand-lime/50',
+    frame: 'border-brand-lime-600 dark:border-brand-lime',
     dot: 'bg-brand-lime-600 dark:bg-brand-lime',
     word: 'text-foreground',
   },
   brand: {
-    frame: 'border-brand-lime/50',
+    frame: 'border-brand-lime',
     dot: 'bg-brand-lime',
     word: 'text-brand-text',
   },
@@ -100,8 +102,8 @@ const TONE_CLASSES: Record<
 
 /**
  * The blueprint mark on its own — for spaces too tight for the wordmark
- * (the collapsed sidebar). Proportions follow the marketing header (24px
- * square, 8px dot, 1px frame) and share card (36px, 12px dot, 2px frame).
+ * (the collapsed sidebar). Proportions follow the marketing header: a solid
+ * 2px frame and a dot a third its size, spinning on hover (`BlueprintMark`).
  */
 export function BrandLogoMark({
   size = 24,
@@ -136,8 +138,6 @@ export function BrandLogoMark({
     )
   }
 
-  const dot = Math.round(size / 3)
-
   if (name !== DEFAULT_BRAND_NAME) {
     return (
       <span
@@ -161,20 +161,12 @@ export function BrandLogoMark({
   }
 
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center border',
-        TONE_CLASSES[tone].frame,
-        className
-      )}
-      style={{ width: size, height: size, borderWidth: size >= 32 ? 2 : 1 }}
-    >
-      <span
-        className={TONE_CLASSES[tone].dot}
-        style={{ width: dot, height: dot }}
-      />
-    </span>
+    <BlueprintMark
+      size={size}
+      frameClassName={TONE_CLASSES[tone].frame}
+      dotClassName={TONE_CLASSES[tone].dot}
+      className={className}
+    />
   )
 }
 
@@ -223,7 +215,7 @@ export function BrandLogo({
   const showMark = Boolean(iconSrc) || name === DEFAULT_BRAND_NAME
 
   return (
-    <span className={cn('inline-flex items-center', gap, className)}>
+    <span className={cn('logo-link inline-flex items-center', gap, className)}>
       {showMark ? (
         <BrandLogoMark size={mark} tone={tone} iconSrc={iconSrc} name={name} />
       ) : null}
@@ -256,7 +248,7 @@ export function BrandLockup({
 }) {
   const showMark = Boolean(iconSrc) || name === DEFAULT_BRAND_NAME
   return (
-    <div className='flex flex-col items-center gap-4'>
+    <div className='logo-link flex flex-col items-center gap-4'>
       {showMark ? (
         <BrandLogoMark size={36} tone='brand' iconSrc={iconSrc} name={name} />
       ) : null}

@@ -290,7 +290,7 @@ function renderAction(action?: EmailAction): {
  */
 const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" width="20" style="width:20px;border-collapse:collapse;">
                   <tr>
-                    <td width="18" height="18" align="center" valign="middle" style="width:18px;height:18px;padding:0;border:1px solid ${C.accentFrame};line-height:0;font-size:0;">
+                    <td width="16" height="16" align="center" valign="middle" style="width:16px;height:16px;padding:0;border:2px solid ${C.accent};line-height:0;font-size:0;">
                       <table role="presentation" cellpadding="0" cellspacing="0" width="8" style="width:8px;border-collapse:collapse;">
                         <tr>
                           <td width="8" height="8" bgcolor="${C.accent}" style="width:8px;height:8px;padding:0;background:${C.accent};line-height:8px;font-size:8px;">&nbsp;</td>

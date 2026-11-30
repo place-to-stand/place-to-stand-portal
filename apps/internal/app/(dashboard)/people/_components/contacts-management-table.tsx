@@ -1,6 +1,9 @@
 'use client'
 
-import { ARCHIVE_SIGN_INS_EXTRA } from '@/lib/people/archive-copy'
+import {
+  ARCHIVE_SIGN_IN_EXTRA,
+  ARCHIVE_SIGN_INS_EXTRA,
+} from '@/lib/people/archive-copy'
 import { useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 
@@ -145,7 +148,8 @@ export function ContactsManagementTable({
         archiveConfirm={{
           needed: ids =>
             ids.some(id => contacts.find(contact => contact.id === id)?.userId),
-          extra: ARCHIVE_SIGN_INS_EXTRA,
+          extra: many =>
+            many ? ARCHIVE_SIGN_INS_EXTRA : ARCHIVE_SIGN_IN_EXTRA,
         }}
       />
       <PageSheetEntry entity='contact'>

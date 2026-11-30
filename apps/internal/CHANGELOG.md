@@ -17,6 +17,8 @@ here, unless its description says `Changelog: none`.
 - **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
 - **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
 - **Recent items:** the records you opened lately, at the top of Ctrl K and in a new Home widget. They're kept in your browser.
+- **Lists:** hover the icon beside a count (people on a company, projects on a client) to see the records, as well as the number.
+- **Logo:** the logo matches the new website: a solid frame, and the square spins when you hover it.
 
 ## Week of November 23, 2026
 
