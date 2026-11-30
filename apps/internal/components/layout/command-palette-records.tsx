@@ -40,6 +40,35 @@ export function CommandPaletteRecords({
   })
 }
 
+/** How many recent items ⌘K lists above the pages. */
+const PALETTE_RECENT_COUNT = 6
+
+/**
+ * ⌘K's Recent group, first while the search box is empty: the records you
+ * opened lately, drawn as search results are.
+ */
+export function CommandPaletteRecent({
+  records,
+  onSelect,
+}: {
+  records: PaletteRecord[] | null
+  onSelect: (href: string) => void
+}) {
+  if (!records?.length) return null
+  return (
+    <CommandGroup heading='Recent'>
+      {records.slice(0, PALETTE_RECENT_COUNT).map(record => (
+        <RecordItem
+          key={`${record.entity}-${record.id}`}
+          group='recent'
+          record={record}
+          onSelect={onSelect}
+        />
+      ))}
+    </CommandGroup>
+  )
+}
+
 function RecordItem({
   group,
   record,

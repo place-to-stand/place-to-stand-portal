@@ -1,10 +1,10 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Star } from 'lucide-react'
 
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import {
   Table,
@@ -27,6 +27,7 @@ import { useListParams } from '@/hooks/use-list-params'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import type { CompanyListItem } from '@/lib/companies/types'
 import { archiveCompanyExtra } from '../_lib/archive-copy'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
 import { archiveCompany, restoreCompany } from '../actions'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 import { ARCHIVED_ROW_CLASS } from '@/lib/table/archived-row'
@@ -54,7 +55,7 @@ import { projectBoardHref } from '@/lib/sheets/hrefs'
 import { TagList } from '@/components/tags/tag-list'
 
 const BULK_ARCHIVE_EXTRA =
-  'Their people and leads stay as they are. People at former clients lose portal access.'
+  'Their people and leads stay as they are. People at former clients lose portal access, and restoring the company doesn’t give it back.'
 
 export function CompaniesTable({
   companies,
@@ -81,11 +82,9 @@ export function CompaniesTable({
   const { isAdmin: seesBilling } = useViewerAccess()
   const router = useRouter()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   const [isPending, startTransition] = useTransition()
   const [pendingId, setPendingId] = useState<string | null>(null)
-  const [archiveTarget, setArchiveTarget] = useState<CompanyListItem | null>(
-    null
-  )
 
   const runAction = (
     company: CompanyListItem,
@@ -98,7 +97,6 @@ export function CompaniesTable({
           ? await archiveCompany(company.id)
           : await restoreCompany(company.id)
       setPendingId(null)
-      setArchiveTarget(null)
       if (!result.ok) {
         toast({
           variant: 'destructive',
@@ -108,12 +106,39 @@ export function CompaniesTable({
         })
         return
       }
-      toast({
-        title: action === 'archive' ? 'Company archived' : 'Company restored',
+      const done = {
         description: company.name,
         link: toastLink('company', company.id),
-      })
+      }
+      if (action === 'archive') {
+        archivedToast({
+          entity: 'company',
+          ids: [company.id],
+          name: company.name,
+          restoredLink: 'company',
+          title: 'Company archived',
+          ...done,
+        })
+      } else {
+        toast({ title: 'Company restored', ...done })
+      }
       router.refresh()
+    })
+  }
+  // A former client's people lose portal access on archive, which Undo
+  // can't give back, so that archive asks first.
+  const archiveConfirm = useArchiveConfirm()
+  const requestArchive = (company: CompanyListItem) => {
+    if (!company.formerClient) {
+      runAction(company, 'archive')
+      return
+    }
+    archiveConfirm.ask({
+      entity: 'company',
+      name: company.name,
+      list: 'active companies',
+      extra: archiveCompanyExtra(true),
+      run: () => runAction(company, 'archive'),
     })
   }
   const selection = useRowSelection(
@@ -186,7 +211,7 @@ export function CompaniesTable({
                   onEdit={() => open('company', company.id)}
                   onArchive={
                     mode === 'active'
-                      ? () => setArchiveTarget(company)
+                      ? () => requestArchive(company)
                       : undefined
                   }
                   onRestore={
@@ -416,23 +441,21 @@ export function CompaniesTable({
           </TableBody>
         </Table>
       </RowSelectionProvider>
+      {archiveConfirm.dialog}
       <BulkActionBar
         selection={selection}
         entity='company'
         mode={mode}
         presetParams={bulkPreset}
-        archiveExtra={BULK_ARCHIVE_EXTRA}
+        archiveConfirm={{
+          needed: ids =>
+            ids.some(
+              id => companies.find(company => company.id === id)?.formerClient
+            ),
+          extra: many =>
+            many ? BULK_ARCHIVE_EXTRA : archiveCompanyExtra(true),
+        }}
         nameOf={id => companies.find(company => company.id === id)?.name}
-      />
-      <ArchiveConfirmDialog
-        open={Boolean(archiveTarget)}
-        entity='company'
-        name={archiveTarget?.name || 'this company'}
-        list='the Companies list'
-        extra={archiveCompanyExtra(Boolean(archiveTarget?.formerClient))}
-        pending={isPending}
-        onCancel={() => setArchiveTarget(null)}
-        onConfirm={() => archiveTarget && runAction(archiveTarget, 'archive')}
       />
     </div>
   )

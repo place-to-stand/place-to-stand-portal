@@ -14,6 +14,10 @@ const MAC_LABELS: Record<string, string> = {
   backspace: '⌫',
   delete: '⌦',
   capslock: '⇪',
+  arrowup: '↑',
+  arrowdown: '↓',
+  arrowleft: '←',
+  arrowright: '→',
 }
 
 const OTHER_LABELS: Record<string, string> = {
@@ -28,6 +32,10 @@ const OTHER_LABELS: Record<string, string> = {
   enter: 'Enter',
   escape: 'Esc',
   backspace: 'Backspace',
+  arrowup: '↑',
+  arrowdown: '↓',
+  arrowleft: '←',
+  arrowright: '→',
 }
 
 /** One part of a combination (`mod`, `shift`, `k`) as the keyboard shows it. */
@@ -71,6 +79,10 @@ const ARIA_NAMES: Record<string, string> = {
   shift: 'Shift',
   enter: 'Enter',
   escape: 'Escape',
+  arrowup: 'ArrowUp',
+  arrowdown: 'ArrowDown',
+  arrowleft: 'ArrowLeft',
+  arrowright: 'ArrowRight',
 }
 
 /**

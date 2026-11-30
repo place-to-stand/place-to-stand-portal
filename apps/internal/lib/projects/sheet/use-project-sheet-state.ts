@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useCallback, useMemo, useState } from 'react'
 import {
   useForm,
@@ -105,7 +106,6 @@ type UseProjectSheetStateReturn = {
   clientOptions: ClientOption[]
   submitButton: SubmitButtonState
   deleteButton: DeleteButtonState
-  isDeleteDialogOpen: boolean
   unsavedChangesDialog: ReturnType<typeof useUnsavedChangesWarning>['dialog']
   saveConflict: SaveConflictGuard
   handleLoadTheirs: () => void
@@ -118,8 +118,6 @@ type UseProjectSheetStateReturn = {
   ) => void
   handleReposDirtyChange: (isDirty: boolean) => void
   handleRequestDelete: () => void
-  handleCancelDelete: () => void
-  handleConfirmDelete: () => void
 }
 
 export function useProjectSheetState({
@@ -140,9 +138,9 @@ export function useProjectSheetState({
     return creatable[0] ?? 'CLIENT'
   }, [role, initialCompanyId])
   const isEditing = Boolean(project)
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isReposDirty, setIsReposDirty] = useState(false)
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   const queryClient = useQueryClient()
 
   const sortedClients = useMemo(() => sortClientsByName(clients), [clients])
@@ -401,24 +399,6 @@ export function useProjectSheetState({
     if (!project || project.deleted_at || isPending) {
       return
     }
-
-    setIsDeleteDialogOpen(true)
-  }, [isPending, project])
-
-  const handleCancelDelete = useCallback(() => {
-    if (isPending) {
-      return
-    }
-
-    setIsDeleteDialogOpen(false)
-  }, [isPending])
-
-  const handleConfirmDelete = useCallback(() => {
-    if (!project || project.deleted_at || isPending) {
-      return
-    }
-
-    setIsDeleteDialogOpen(false)
     startSave(async () => {
       form.clearErrors()
       const interaction = startSettingsInteraction({
@@ -453,7 +433,10 @@ export function useProjectSheetState({
           targetId: project.id,
         })
 
-        toast({
+        archivedToast({
+          entity: 'project',
+          ids: [project.id],
+          name: project.name,
           title: 'Project archived',
           description: 'You can still find it in historical reporting.',
           link: toastLink('project', project.id, { archived: true }),
@@ -476,7 +459,16 @@ export function useProjectSheetState({
         })
       }
     })
-  }, [form, isPending, onComplete, onOpenChange, project, startSave, toast])
+  }, [
+    archivedToast,
+    form,
+    isPending,
+    onComplete,
+    onOpenChange,
+    project,
+    startSave,
+    toast,
+  ])
 
   const submitButton = useMemo(
     () =>
@@ -504,7 +496,6 @@ export function useProjectSheetState({
     clientOptions,
     submitButton,
     deleteButton,
-    isDeleteDialogOpen,
     unsavedChangesDialog,
     saveConflict,
     handleLoadTheirs,
@@ -512,7 +503,5 @@ export function useProjectSheetState({
     handleSubmit,
     handleReposDirtyChange,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
   }
 }

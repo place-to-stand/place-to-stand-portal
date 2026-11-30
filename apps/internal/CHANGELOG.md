@@ -11,6 +11,15 @@ Markdown (the dialog shows it as plain text). The tests check this, and the
 Changelog check fails a pull request that changes the apps without a new line
 here, unless its description says `Changelog: none`.
 
+## Week of November 30, 2026
+
+- **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
+- **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
+- **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
+- **Recent items:** the records you opened lately, at the top of Ctrl K and in a new Home widget. They're kept in your browser.
+- **Lists:** hover the icon beside a count (people on a company, projects on a client) to see the records, as well as the number.
+- **Logo:** the logo matches the new website: a solid frame, and the square spins when you hover it.
+
 ## Week of November 23, 2026
 
 - **Submissions:** contact form messages that look like spam (sales pitches, bots) get a Spam badge, send no emails and don't count as unacknowledged. Not spam on the submission sends the emails it missed; Mark as spam and the new Spam filter are there too.

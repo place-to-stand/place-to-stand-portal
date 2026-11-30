@@ -74,6 +74,12 @@ export const HOVER_COUNT_TRIGGER_CLASS =
 // from the icon's bottom edge, which lifts it about 1.5px in a table row.
 const ICON_TRIGGER_CLASS =
   'text-muted-foreground hover:text-foreground inline-flex align-top cursor-pointer items-center rounded-sm transition outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]'
+// An icon-led count: the whole pair opens the card, the line sits under the
+// number alone.
+const ICON_COUNT_TRIGGER_CLASS =
+  'group/count inline-flex align-top cursor-pointer items-center gap-2 rounded-sm outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]'
+const ICON_COUNT_TEXT_CLASS =
+  'border-b border-dotted border-current transition group-hover/count:border-solid'
 const ROW_CLASS = 'flex items-center gap-2 px-3 py-2 text-sm'
 
 /**
@@ -108,22 +114,34 @@ export function LinkedRecordsHoverCell({
     )
   }
 
-  const card = (
+  const icon = withIcon ? (
+    <Icon
+      className={cn(
+        iconClassName ?? entityIconAccent(Icon) ?? 'text-muted-foreground',
+        'h-4 w-4 shrink-0'
+      )}
+      aria-hidden
+    />
+  ) : null
+  const text = trigger ?? triggerLabel ?? `${count}${label ?? ''}`
+
+  // With an icon, the icon opens the card too; only the number is underlined.
+  const triggerClass = trigger
+    ? cn(ICON_TRIGGER_CLASS, triggerClassName)
+    : withIcon
+      ? cn(ICON_COUNT_TRIGGER_CLASS, triggerClassName ?? 'text-foreground')
+      : cn(HOVER_COUNT_TRIGGER_CLASS, triggerClassName ?? 'text-foreground')
+
+  return (
     <HoverCard open={open} onOpenChange={onOpenChange}>
       <HoverCardTrigger asChild>
-        <button
-          type='button'
-          aria-label={ariaLabel}
-          className={
-            trigger
-              ? cn(ICON_TRIGGER_CLASS, triggerClassName)
-              : cn(
-                  HOVER_COUNT_TRIGGER_CLASS,
-                  triggerClassName ?? 'text-foreground'
-                )
-          }
-        >
-          {trigger ?? triggerLabel ?? `${count}${label ?? ''}`}
+        <button type='button' aria-label={ariaLabel} className={triggerClass}>
+          {icon}
+          {withIcon && !trigger ? (
+            <span className={ICON_COUNT_TEXT_CLASS}>{text}</span>
+          ) : (
+            text
+          )}
         </button>
       </HoverCardTrigger>
       <HoverCardContent
@@ -143,21 +161,6 @@ export function LinkedRecordsHoverCell({
         </ul>
       </HoverCardContent>
     </HoverCard>
-  )
-
-  return withIcon ? (
-    <span className='inline-flex items-center gap-2 align-top'>
-      <Icon
-        className={cn(
-          iconClassName ?? entityIconAccent(Icon) ?? 'text-muted-foreground',
-          'h-4 w-4 shrink-0'
-        )}
-        aria-hidden
-      />
-      {card}
-    </span>
-  ) : (
-    card
   )
 }
 

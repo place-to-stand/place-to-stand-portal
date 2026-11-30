@@ -3,6 +3,7 @@ import { cva } from 'class-variance-authority'
 import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 
 import { firstLineIcon } from '@placetostand/ui/alert'
+import { Button } from '@placetostand/ui/button'
 import { RowActionButton } from '@placetostand/ui/row-action-button'
 import { cn } from '@/lib/utils'
 
@@ -46,6 +47,7 @@ export function ToastCard({
   description,
   variant = 'default',
   link,
+  action,
   onDismiss,
   className,
 }: {
@@ -54,6 +56,8 @@ export function ToastCard({
   variant?: ToastVariant
   /** The link to the record the toast is about (`ToastRecordLink`). */
   link?: ReactNode
+  /** The toast's one action (Undo), on the first line beside the close button. */
+  action?: { label: string; onClick: () => void }
   /** Shows the close button. */
   onDismiss?: () => void
   className?: string
@@ -82,6 +86,19 @@ export function ToastCard({
         ) : null}
         {link ? <div className='mt-1.5'>{link}</div> : null}
       </div>
+      {action ? (
+        <div className='-my-1 flex h-[1lh] shrink-0 items-center'>
+          <Button
+            type='button'
+            variant='outline'
+            size='xs'
+            onClick={action.onClick}
+            data-toast-action
+          >
+            {action.label}
+          </Button>
+        </div>
+      ) : null}
       {onDismiss ? (
         <div className='-mr-1.5 flex h-[1lh] shrink-0 items-center'>
           <RowActionButton

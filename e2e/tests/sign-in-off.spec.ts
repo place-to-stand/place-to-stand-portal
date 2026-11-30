@@ -203,10 +203,6 @@ for (const [role, home] of [
     await page.goto(`/people?q=${encodeURIComponent(email)}`)
     await page.locator('tbody tr').first().locator(FIRST_CELL).first().click()
     await archiveFromSheetMenu(page.getByRole('dialog'))
-    await page
-      .getByRole('button', { name: /^Archive/ })
-      .last()
-      .click()
   })
 }
 
@@ -255,8 +251,4 @@ test('a token whose session was ended is refused on the next request', async ({
   await page.goto(`/people?q=${encodeURIComponent(email)}`)
   await page.locator('tbody tr').first().locator(FIRST_CELL).first().click()
   await archiveFromSheetMenu(page.getByRole('dialog'))
-  await page
-    .getByRole('button', { name: /^Archive/ })
-    .last()
-    .click()
 })

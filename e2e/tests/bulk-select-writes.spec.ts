@@ -30,11 +30,9 @@ async function tick(page: Page, names: string[]) {
   await expect(bar(page)).toContainText(`${names.length} `)
 }
 
+/** Archive acts at once: no confirm, Undo in its toast. */
 async function confirmArchive(page: Page) {
   await bar(page).getByRole('button', { name: 'Archive' }).click()
-  const dialog = page.getByRole('alertdialog')
-  await dialog.getByRole('button', { name: /^Archive/ }).click()
-  await expect(dialog).toHaveCount(0)
 }
 
 async function expectToast(page: Page, text: string | RegExp) {
@@ -113,6 +111,12 @@ test('people: select every matching row, archive, restore', async ({
     .click()
   await expect(bar(page)).toContainText('All 120 people selected')
   await confirmArchive(page)
+  // "All matching" people may include sign-ins, which Undo can't switch
+  // back on, so it asks first.
+  await page
+    .getByRole('alertdialog', { name: 'Archive 120 people?' })
+    .getByRole('button', { name: 'Archive 120 people' })
+    .click()
   await expectToast(page, '120 people archived')
   await expect(page.locator('td[data-slot=table-select-cell]')).toHaveCount(0)
 

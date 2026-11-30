@@ -92,12 +92,13 @@ export function Toaster() {
       {toasts.map(toast => {
         // A success about a named record shows the name as its link: one
         // line instead of the name and an "Open task" line.
-        const name =
+        const descriptionIsName =
+          !toast.linkName &&
           isSuccess(toast) &&
-          toast.link &&
+          Boolean(toast.link) &&
           typeof toast.description === 'string'
-            ? toast.description
-            : undefined
+        const name =
+          toast.linkName ?? (descriptionIsName ? toast.description : undefined)
         const link = toast.link ? (
           // The link reads the URL, which needs a Suspense boundary.
           <Suspense fallback={null}>
@@ -112,9 +113,20 @@ export function Toaster() {
           <ToastCard
             key={toast.id}
             title={toast.title}
-            description={name ? undefined : toast.description}
+            description={descriptionIsName ? undefined : toast.description}
             variant={toast.variant}
             link={link}
+            action={
+              toast.action
+                ? {
+                    label: toast.action.label,
+                    onClick: () => {
+                      dismiss(toast.id)
+                      toast.action?.onClick()
+                    },
+                  }
+                : undefined
+            }
             onDismiss={() => dismiss(toast.id)}
           />
         )

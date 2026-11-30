@@ -6,7 +6,7 @@ import { and, asc, eq, isNull, or, sql } from 'drizzle-orm'
 
 import type { AppUser } from '@/lib/auth/session'
 import { assertCan } from '@/lib/auth/permissions'
-import { roleCan } from '@/lib/auth/capabilities'
+import { roleCan, type Capability } from '@/lib/auth/capabilities'
 import { db } from '@/lib/db'
 import { companies, contacts, projects } from '@/lib/db/schema'
 import { createSearchPattern } from '@/lib/pagination/cursor'
@@ -18,8 +18,10 @@ import {
 } from '@/lib/sheets/hrefs'
 
 import {
-  PALETTE_RESULT_LIMIT,
+  matchCondition,
+  matchLimit,
   projectClientLabel,
+  type PaletteMatch,
   searchPaletteHourBlocks,
   searchPaletteInvoices,
   searchPaletteLeads,
@@ -28,9 +30,11 @@ import {
   visibleProjectCondition,
 } from './command-palette-records'
 import type {
+  PaletteGroupKey,
   PaletteRecord,
   PaletteSearchResult,
 } from '@/lib/command-palette/types'
+import type { RecentRef } from '@/lib/command-palette/recent-items-utils'
 
 /**
  * ⌘K palette record search: every kind of record with a sheet, each result
@@ -43,7 +47,10 @@ export async function searchCommandPalette(
   query: string
 ): Promise<PaletteSearchResult> {
   assertCan(user, 'portal.command_palette')
-  const pattern = createSearchPattern(query)
+  const match: PaletteMatch = {
+    kind: 'search',
+    pattern: createSearchPattern(query),
+  }
 
   const [
     companyResults,
@@ -55,14 +62,14 @@ export async function searchCommandPalette(
     hourBlocks,
     submissions,
   ] = await Promise.all([
-    searchCompanies(pattern),
-    searchPeople(pattern, roleCan(user.role, 'settings.users')),
-    searchProjects(pattern, user),
-    searchPaletteLeads(pattern),
-    searchPaletteTasks(pattern, user),
-    searchPaletteInvoices(pattern),
-    searchPaletteHourBlocks(pattern),
-    searchPaletteSubmissions(pattern),
+    searchCompanies(match),
+    searchPeople(match, roleCan(user.role, 'settings.users')),
+    searchProjects(match, user),
+    searchPaletteLeads(match),
+    searchPaletteTasks(match, user),
+    searchPaletteInvoices(match),
+    searchPaletteHourBlocks(match),
+    searchPaletteSubmissions(match),
   ])
 
   return {
@@ -78,7 +85,7 @@ export async function searchCommandPalette(
 }
 
 /** Every live company; clients carry the client dot and their billing type. */
-async function searchCompanies(pattern: string): Promise<PaletteRecord[]> {
+async function searchCompanies(match: PaletteMatch): Promise<PaletteRecord[]> {
   const rows = await db
     .select({
       id: companies.id,
@@ -90,10 +97,17 @@ async function searchCompanies(pattern: string): Promise<PaletteRecord[]> {
     })
     .from(companies)
     .where(
-      and(isNull(companies.deletedAt), sql`${companies.name} ILIKE ${pattern}`)
+      and(
+        isNull(companies.deletedAt),
+        matchCondition(
+          match,
+          companies.id,
+          pattern => sql`${companies.name} ILIKE ${pattern}`
+        )
+      )
     )
     .orderBy(asc(sql`lower(${companies.name})`))
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.map(row => ({
     id: row.id,
@@ -110,7 +124,7 @@ async function searchCompanies(pattern: string): Promise<PaletteRecord[]> {
  * sign-ins.
  */
 async function searchPeople(
-  pattern: string,
+  match: PaletteMatch,
   seesSignIns: boolean
 ): Promise<PaletteRecord[]> {
   const rows = await db
@@ -128,14 +142,16 @@ async function searchPeople(
     .where(
       and(
         isNull(contacts.deletedAt),
-        or(
-          sql`${contacts.name} ILIKE ${pattern}`,
-          sql`${contacts.email} ILIKE ${pattern}`
+        matchCondition(match, contacts.id, pattern =>
+          or(
+            sql`${contacts.name} ILIKE ${pattern}`,
+            sql`${contacts.email} ILIKE ${pattern}`
+          )
         )
       )
     )
     .orderBy(asc(contacts.name))
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.map(row => ({
     id: row.id,
@@ -151,7 +167,7 @@ async function searchPeople(
  * sheet when the board can't be addressed.
  */
 async function searchProjects(
-  pattern: string,
+  match: PaletteMatch,
   user: AppUser
 ): Promise<PaletteRecord[]> {
   const rows = await db
@@ -172,15 +188,17 @@ async function searchProjects(
       and(
         isNull(projects.deletedAt),
         visibleProjectCondition(user),
-        or(
-          sql`${projects.name} ILIKE ${pattern}`,
-          sql`${projects.slug} ILIKE ${pattern}`,
-          sql`${companies.name} ILIKE ${pattern}`
+        matchCondition(match, projects.id, pattern =>
+          or(
+            sql`${projects.name} ILIKE ${pattern}`,
+            sql`${projects.slug} ILIKE ${pattern}`,
+            sql`${companies.name} ILIKE ${pattern}`
+          )
         )
       )
     )
     .orderBy(asc(companies.name), asc(projects.name))
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.map(row => ({
     id: row.id,
@@ -196,4 +214,71 @@ async function searchProjects(
     // Found by slug alone, the row would otherwise be filtered out on screen.
     keywords: row.slug ? [row.slug] : [],
   }))
+}
+
+/**
+ * Which recent items a viewer gets back: each kind follows the capability
+ * that opens its sheet, and the kinds only record search reaches (projects,
+ * tasks, billing) stay with record search's admins.
+ */
+const RECENT_GROUP_CAPABILITY: Record<PaletteGroupKey, Capability> = {
+  companies: 'companies.manage',
+  people: 'contacts.manage',
+  leads: 'leads.manage',
+  submissions: 'submissions.manage',
+  projects: 'portal.command_palette',
+  tasks: 'portal.command_palette',
+  invoices: 'portal.command_palette',
+  hourBlocks: 'portal.command_palette',
+}
+
+/**
+ * The records behind someone's recent items (kept in their browser), drawn
+ * as ⌘K results, in the order given. Archived records, and kinds the viewer
+ * can't open, drop out.
+ */
+export async function recentPaletteRecords(
+  user: AppUser,
+  refs: RecentRef[]
+): Promise<Array<PaletteRecord & { group: PaletteGroupKey }>> {
+  assertCan(user, 'portal.recent_items')
+  const ids = (group: PaletteGroupKey): PaletteMatch | null => {
+    if (!roleCan(user.role, RECENT_GROUP_CAPABILITY[group])) return null
+    const wanted = refs.filter(ref => ref.group === group).map(ref => ref.id)
+    return wanted.length > 0 ? { kind: 'ids', ids: wanted } : null
+  }
+  const run = async (
+    group: PaletteGroupKey,
+    query: (match: PaletteMatch) => Promise<PaletteRecord[]>
+  ) => {
+    const match = ids(group)
+    if (!match) return []
+    const rows = await query(match)
+    return rows.map(row => ({ ...row, group }))
+  }
+
+  const found = (
+    await Promise.all([
+      run('companies', searchCompanies),
+      run('people', match =>
+        searchPeople(match, roleCan(user.role, 'settings.users'))
+      ),
+      run('projects', match => searchProjects(match, user)),
+      run('leads', searchPaletteLeads),
+      run('tasks', match => searchPaletteTasks(match, user)),
+      run('invoices', searchPaletteInvoices),
+      run('hourBlocks', searchPaletteHourBlocks),
+      run('submissions', searchPaletteSubmissions),
+    ])
+  ).flat()
+
+  // A client's billing type is admin-only, like everywhere else.
+  const seesBilling = roleCan(user.role, 'clients.manage')
+  const byKey = new Map(
+    found.map(row => [
+      `${row.group}:${row.id}`,
+      seesBilling ? row : { ...row, billingType: null },
+    ])
+  )
+  return refs.flatMap(ref => byKey.get(`${ref.group}:${ref.id}`) ?? [])
 }

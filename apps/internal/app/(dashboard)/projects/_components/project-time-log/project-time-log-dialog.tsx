@@ -10,7 +10,6 @@ import {
   DialogTitle,
 } from '@placetostand/ui/dialog'
 import { ConfirmDialog } from '@placetostand/ui/confirm-dialog'
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { ProjectTimeLogForm } from './project-time-log-form'
 import { InfoPanelDivider } from '@/components/ui/info-panel'
 import { TimeLogHoursSummary } from './time-log-hours-summary'
@@ -187,16 +186,6 @@ function TimeLogDialogBody({
         confirmDisabled={state.isMutating}
         onCancel={state.discardDialog.cancel}
         onConfirm={state.discardDialog.confirm}
-      />
-      <ArchiveConfirmDialog
-        open={state.deleteDialog.isOpen}
-        entity='time log'
-        name='this time log'
-        list='time logs'
-        extra="It no longer counts toward the project's hours."
-        pending={state.deleteDialog.isDeleting}
-        onCancel={state.deleteDialog.cancel}
-        onConfirm={state.deleteDialog.confirm}
       />
     </>
   )

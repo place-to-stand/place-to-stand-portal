@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@placetostand/ui/dialog'
 
+import { focusFirstListItem } from '@/lib/keyboard/list-focus'
 import { isEditableTarget, matchesShortcut } from '@/lib/keyboard/match'
 import { SHORTCUTS, shortcutsByGroup } from '@/lib/keyboard/shortcuts'
 
@@ -37,7 +38,15 @@ export function useKeyboardShortcuts() {
   return context
 }
 
-/** Owns the shortcuts dialog and its `?` key, for the whole dashboard. */
+/** A sheet, dialog or menu that is open (closed menus stay in the page). */
+const OPEN_OVERLAY_SELECTOR = ['dialog', 'alertdialog', 'menu']
+  .map(role => `[role="${role}"]:not([data-closed]):not([hidden])`)
+  .join(', ')
+
+/**
+ * Owns the shortcuts dialog and its `?` key, for the whole dashboard, and ↓
+ * with nothing focused, which starts at the page's first row or card.
+ */
 export function KeyboardShortcutsProvider({
   children,
 }: {
@@ -53,6 +62,16 @@ export function KeyboardShortcutsProvider({
       if (matchesShortcut(event, SHORTCUTS.showShortcuts)) {
         event.preventDefault()
         setOpen(current => !current)
+        return
+      }
+      // Only from the page itself: not inside a sheet, a dialog or a menu.
+      if (
+        event.target === document.body &&
+        !document.querySelector(OPEN_OVERLAY_SELECTOR) &&
+        matchesShortcut(event, SHORTCUTS.nextRow) &&
+        focusFirstListItem(document)
+      ) {
+        event.preventDefault()
       }
     }
 

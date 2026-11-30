@@ -22,6 +22,8 @@ import type { ClientPickerRow } from '@/lib/projects/sheet/project-sheet-form'
 import type { AdminUserForOwner } from '@/lib/projects/sheet/project-sheet-ui-state'
 import { roleCan } from '@/lib/auth/capabilities'
 
+import { RememberRecent } from '@/components/layout/recent-items-recorder'
+
 import { ProjectTimeLogsList } from './project-time-logs-list'
 
 export const projectTabMetadata: Metadata = {
@@ -142,28 +144,31 @@ export async function renderProjectTabRoute({
   )
 
   return (
-    <ProjectsBoard
-      projects={projects}
-      clients={clients}
-      currentUserId={user.id}
-      admins={boardAssignees ?? admins}
-      adminUsers={adminUsers}
-      allClients={allClients}
-      activeClientId={project.company_id ?? null}
-      activeProjectId={project.id}
-      initialTab={tab}
-      // Server-rendered anchor for the Done column's rolling window, so SSR
-      // and hydration measure the cutoff from the same instant.
-      now={isBoard ? new Date().toISOString() : undefined}
-      timeLogsList={
-        tab === 'timeLogs' ? (
-          <ProjectTimeLogsList
-            projectId={project.id}
-            basePath={`/projects/${canonicalClientSlug}/${project.slug}/${TABS.timeLogs.segment}`}
-            searchParams={query}
-          />
-        ) : undefined
-      }
-    />
+    <>
+      <RememberRecent group='projects' id={project.id} />
+      <ProjectsBoard
+        projects={projects}
+        clients={clients}
+        currentUserId={user.id}
+        admins={boardAssignees ?? admins}
+        adminUsers={adminUsers}
+        allClients={allClients}
+        activeClientId={project.company_id ?? null}
+        activeProjectId={project.id}
+        initialTab={tab}
+        // Server-rendered anchor for the Done column's rolling window, so SSR
+        // and hydration measure the cutoff from the same instant.
+        now={isBoard ? new Date().toISOString() : undefined}
+        timeLogsList={
+          tab === 'timeLogs' ? (
+            <ProjectTimeLogsList
+              projectId={project.id}
+              basePath={`/projects/${canonicalClientSlug}/${project.slug}/${TABS.timeLogs.segment}`}
+              searchParams={query}
+            />
+          ) : undefined
+        }
+      />
+    </>
   )
 }

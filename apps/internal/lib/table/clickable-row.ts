@@ -1,5 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
 
+import { listMoveFor, moveRowFocus } from '@/lib/keyboard/list-focus'
+
 /**
  * Row-as-button affordance for lists whose primary action is opening a sheet
  * or navigating to a detail view. Pair `CLICKABLE_ROW_CLASS` with
@@ -9,6 +11,8 @@ import type { KeyboardEvent, MouseEvent } from 'react'
  * Clicks on interactive content inside the row (links, buttons, switches,
  * hover-card triggers, disabled-control tooltip wrappers) never activate the
  * row, so cells keep their own behavior without per-element stopPropagation.
+ *
+ * ↑/↓ on a focused row move to the row above or below (`list-focus.ts`).
  */
 export const CLICKABLE_ROW_CLASS =
   'cursor-pointer outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]'
@@ -37,6 +41,7 @@ export function getClickableRowProps(onActivate: () => void) {
   return {
     role: 'button' as const,
     tabIndex: 0,
+    'data-clickable-row': '',
     onClick: (event: MouseEvent<HTMLElement>) => {
       if (shouldIgnoreRowClick(event)) return
       // Don't hijack a click that ends a text selection (copying an email,
@@ -48,6 +53,11 @@ export function getClickableRowProps(onActivate: () => void) {
       // Only when the row itself is focused — Enter on a focused button inside
       // the row bubbles here and must not double-activate.
       if (event.target !== event.currentTarget) return
+      const move = listMoveFor(event)
+      if (move) {
+        if (moveRowFocus(event.currentTarget, move)) event.preventDefault()
+        return
+      }
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
         onActivate()

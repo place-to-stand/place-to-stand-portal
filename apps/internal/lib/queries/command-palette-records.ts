@@ -4,7 +4,18 @@ import { isClientCompany } from '@pts/db/client-state'
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { formatHours } from '@placetostand/ui/numbers'
 
-import { and, desc, eq, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from 'drizzle-orm'
 
 import type { AppUser } from '@/lib/auth/session'
 import { db } from '@/lib/db'
@@ -39,6 +50,27 @@ import type { PaletteRecord } from '@/lib/command-palette/types'
 export const PALETTE_RESULT_LIMIT = 8
 
 /**
+ * What a palette query looks for: text typed into ⌘K, or the ids of the
+ * records someone opened lately (recent items). The same query serves both,
+ * so a recent item shows exactly as a search result would.
+ */
+export type PaletteMatch =
+  | { kind: 'search'; pattern: string }
+  | { kind: 'ids'; ids: string[] }
+
+/** The query's filter: its text conditions, or the listed ids. */
+export const matchCondition = (
+  match: PaletteMatch,
+  id: AnyColumn,
+  search: (pattern: string) => SQL | undefined
+): SQL | undefined =>
+  match.kind === 'ids' ? inArray(id, match.ids) : search(match.pattern)
+
+/** Every listed id comes back; a search stops at the usual count. */
+export const matchLimit = (match: PaletteMatch): number =>
+  match.kind === 'ids' ? match.ids.length : PALETTE_RESULT_LIMIT
+
+/**
  * Projects a viewer may see: PERSONAL ones only by their creator. Tasks
  * follow their project.
  */
@@ -64,7 +96,7 @@ const present = (...values: (string | null | undefined)[]) =>
 
 /** Leads by their person's name or email, or their company's name. */
 export async function searchPaletteLeads(
-  pattern: string
+  match: PaletteMatch
 ): Promise<PaletteRecord[]> {
   const rows = await db
     .select({
@@ -79,15 +111,17 @@ export async function searchPaletteLeads(
     .where(
       and(
         isNull(leads.deletedAt),
-        or(
-          ilike(leadContact.name, pattern),
-          ilike(leadContact.email, pattern),
-          ilike(leadCompany.name, pattern)
+        matchCondition(match, leads.id, pattern =>
+          or(
+            ilike(leadContact.name, pattern),
+            ilike(leadContact.email, pattern),
+            ilike(leadCompany.name, pattern)
+          )
         )
       )
     )
     .orderBy(desc(leads.updatedAt))
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.map(row => ({
     id: row.id,
@@ -105,7 +139,7 @@ export async function searchPaletteLeads(
  * viewer can't see, are left out.
  */
 export async function searchPaletteTasks(
-  pattern: string,
+  match: PaletteMatch,
   user: AppUser
 ): Promise<PaletteRecord[]> {
   const rows = await db
@@ -134,7 +168,7 @@ export async function searchPaletteTasks(
     .where(
       and(
         isNull(tasks.deletedAt),
-        ilike(tasks.title, pattern),
+        matchCondition(match, tasks.id, pattern => ilike(tasks.title, pattern)),
         or(
           and(sql`${projects.id} is not null`, visibleProjectCondition(user)),
           sql`${leads.id} is not null`
@@ -142,7 +176,7 @@ export async function searchPaletteTasks(
       )
     )
     .orderBy(desc(tasks.updatedAt))
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.flatMap(row => {
     const href = row.projectType
@@ -172,7 +206,7 @@ export async function searchPaletteTasks(
 
 /** Invoices by number or company name. Drafts have no number yet. */
 export async function searchPaletteInvoices(
-  pattern: string
+  match: PaletteMatch
 ): Promise<PaletteRecord[]> {
   const rows = await db
     .select({
@@ -185,14 +219,16 @@ export async function searchPaletteInvoices(
     .where(
       and(
         isNull(invoices.deletedAt),
-        or(
-          ilike(invoices.invoiceNumber, pattern),
-          ilike(companies.name, pattern)
+        matchCondition(match, invoices.id, pattern =>
+          or(
+            ilike(invoices.invoiceNumber, pattern),
+            ilike(companies.name, pattern)
+          )
         )
       )
     )
     .orderBy(desc(invoices.createdAt))
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.map(row => ({
     id: row.id,
@@ -205,7 +241,7 @@ export async function searchPaletteInvoices(
 
 /** Hour blocks by company name, newest billing month first. */
 export async function searchPaletteHourBlocks(
-  pattern: string
+  match: PaletteMatch
 ): Promise<PaletteRecord[]> {
   const rows = await db
     .select({
@@ -216,9 +252,16 @@ export async function searchPaletteHourBlocks(
     })
     .from(hourBlocks)
     .innerJoin(companies, eq(hourBlocks.companyId, companies.id))
-    .where(and(isNull(hourBlocks.deletedAt), ilike(companies.name, pattern)))
+    .where(
+      and(
+        isNull(hourBlocks.deletedAt),
+        matchCondition(match, hourBlocks.id, pattern =>
+          ilike(companies.name, pattern)
+        )
+      )
+    )
     .orderBy(desc(hourBlocks.billingMonth))
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.map(row => ({
     id: row.id,
@@ -231,7 +274,7 @@ export async function searchPaletteHourBlocks(
 
 /** Website form submissions by name, email, company or subject, newest first. */
 export async function searchPaletteSubmissions(
-  pattern: string
+  match: PaletteMatch
 ): Promise<PaletteRecord[]> {
   const rows = await db
     .select({
@@ -248,16 +291,18 @@ export async function searchPaletteSubmissions(
         isNull(formSubmissions.deletedAt),
         // Tombstones (personal data stripped) are in no list.
         isNull(formSubmissions.destroyedAt),
-        or(
-          ilike(formSubmissions.contactName, pattern),
-          ilike(formSubmissions.contactEmail, pattern),
-          ilike(formSubmissions.contactCompany, pattern),
-          ilike(formSubmissions.subject, pattern)
+        matchCondition(match, formSubmissions.id, pattern =>
+          or(
+            ilike(formSubmissions.contactName, pattern),
+            ilike(formSubmissions.contactEmail, pattern),
+            ilike(formSubmissions.contactCompany, pattern),
+            ilike(formSubmissions.subject, pattern)
+          )
         )
       )
     )
     .orderBy(sql`${formSubmissions.lastActivityAt} desc nulls last`)
-    .limit(PALETTE_RESULT_LIMIT)
+    .limit(matchLimit(match))
 
   return rows.map(row => {
     const title = row.name?.trim() || row.email?.trim() || 'Anonymous'

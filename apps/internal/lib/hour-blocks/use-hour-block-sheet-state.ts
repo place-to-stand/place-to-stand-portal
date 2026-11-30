@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useCallback, useMemo } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
@@ -49,8 +50,8 @@ export function useHourBlockSheetState({
 }: UseHourBlockSheetStateArgs): UseHourBlockSheetStateReturn {
   const isEditing = Boolean(hourBlock)
   const source = hourBlock ?? duplicateOf // A copy starts from its source.
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   const sortedClients = useMemo(() => sortClientsByName(clients), [clients])
 
@@ -224,32 +225,23 @@ export function useHourBlockSheetState({
     if (!hourBlock || hourBlock.deleted_at || isPending) {
       return
     }
-
-    setIsDeleteDialogOpen(true)
-  }, [hourBlock, isPending])
-
-  const handleCancelDelete = useCallback(() => {
-    if (isPending) {
-      return
-    }
-
-    setIsDeleteDialogOpen(false)
-  }, [isPending])
-
-  const handleConfirmDelete = useCallback(() => {
-    if (!hourBlock || hourBlock.deleted_at || isPending) {
-      return
-    }
-
-    setIsDeleteDialogOpen(false)
     startSave(async () => {
       form.clearErrors()
-      if (await archiveHourBlockFromSheet(hourBlock, toast)) {
+      if (await archiveHourBlockFromSheet(hourBlock, toast, archivedToast)) {
         onOpenChange(false)
         onComplete()
       }
     })
-  }, [form, hourBlock, isPending, onComplete, onOpenChange, startSave, toast])
+  }, [
+    archivedToast,
+    form,
+    hourBlock,
+    isPending,
+    onComplete,
+    onOpenChange,
+    startSave,
+    toast,
+  ])
 
   const clientField: FieldState = useMemo(
     () => deriveClientFieldState(isPending, clientOptions),
@@ -288,7 +280,6 @@ export function useHourBlockSheetState({
     notesField,
     submitButton,
     deleteButton,
-    isDeleteDialogOpen,
     unsavedChangesDialog,
     confirmDiscard,
     saveConflict,
@@ -296,7 +287,5 @@ export function useHourBlockSheetState({
     handleSheetOpenChange,
     handleSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
   }
 }

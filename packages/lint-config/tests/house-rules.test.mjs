@@ -24,9 +24,16 @@ run('save-not-gated-on-dirty', {
 run('archive-confirm', {
   valid: [
     "<ConfirmDialog title='Discard changes?' />",
-    "<ArchiveConfirmDialog entity='task' name='x' list='the board' />",
+    {
+      code: "<ArchiveConfirmDialog entity='update' name='x' list='the lead' />",
+      filename: 'app/leads/lead-update-item.tsx',
+    },
   ],
   invalid: [
+    {
+      code: "<ArchiveConfirmDialog entity='task' name='x' list='the board' />",
+      errors: [{ messageId: 'archive' }],
+    },
     {
       code: "<ConfirmDialog title='Archive time log?' />",
       errors: [{ messageId: 'archive' }],

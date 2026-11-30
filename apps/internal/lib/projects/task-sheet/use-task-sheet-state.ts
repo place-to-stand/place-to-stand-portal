@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import type { UseFormReturn } from 'react-hook-form'
 
@@ -75,7 +76,6 @@ type UseTaskSheetStateReturn = {
   /** Field edits or staged attachments not yet saved. */
   hasUnsavedChanges: boolean
   isPending: boolean
-  isDeleteDialogOpen: boolean
   assigneeItems: ReturnType<typeof buildAssigneeItems>
   homeItems: ProjectSelectionItems['items']
   homeGroups: ProjectSelectionItems['groups']
@@ -92,8 +92,6 @@ type UseTaskSheetStateReturn = {
   handleSheetOpenChange: (next: boolean) => void
   handleFormSubmit: (values: TaskSheetFormValues, mode?: SheetSaveMode) => void
   handleRequestDelete: () => void
-  handleCancelDelete: () => void
-  handleConfirmDelete: () => void
   resolveDisabledReason: (disabled: boolean) => string | null
   editorKey: string
   taskStatuses: typeof TASK_STATUSES
@@ -127,8 +125,8 @@ export const useTaskSheetState = ({
   leadsFirst,
 }: UseTaskSheetStateArgs): UseTaskSheetStateReturn => {
   const router = useRouter()
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   // Synchronous in-flight lock: `isPending` is render state, so two submits
   // in the same render window both observe it as false. This ref is checked
   // and set before the transition starts.
@@ -168,7 +166,6 @@ export const useTaskSheetState = ({
   const resetFormState = useCallback(
     (options?: { preservePending?: boolean }) => {
       form.reset(defaultValues)
-      setIsDeleteDialogOpen(false)
       resetAttachmentsState(options)
     },
     [defaultValues, form, resetAttachmentsState]
@@ -294,24 +291,6 @@ export const useTaskSheetState = ({
     if (!task?.id || !canManage || isPending) {
       return
     }
-
-    setIsDeleteDialogOpen(true)
-  }, [canManage, isPending, task?.id])
-
-  const handleCancelDelete = useCallback(() => {
-    if (isPending) {
-      return
-    }
-
-    setIsDeleteDialogOpen(false)
-  }, [isPending])
-
-  const handleConfirmDelete = useCallback(() => {
-    if (!task?.id || !canManage || isPending) {
-      return
-    }
-
-    setIsDeleteDialogOpen(false)
     startSave(async () => {
       const result = await removeTask({ taskId: task.id })
 
@@ -325,8 +304,12 @@ export const useTaskSheetState = ({
         return
       }
 
-      toast({
-        title: 'Task deleted',
+      archivedToast({
+        entity: 'task',
+        ids: [task.id],
+        name: task.title,
+        restoredLink: 'task',
+        title: 'Task archived',
         description: 'The task has been removed from the board.',
         link: toastLink('task', task.id, { archived: true }),
       })
@@ -336,6 +319,7 @@ export const useTaskSheetState = ({
       onOpenChange(false)
     })
   }, [
+    archivedToast,
     canManage,
     isPending,
     onOpenChange,
@@ -400,7 +384,6 @@ export const useTaskSheetState = ({
     form,
     hasUnsavedChanges,
     isPending,
-    isDeleteDialogOpen,
     assigneeItems,
     homeItems,
     homeGroups,
@@ -417,8 +400,6 @@ export const useTaskSheetState = ({
     handleSheetOpenChange,
     handleFormSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     resolveDisabledReason,
     editorKey,
     taskStatuses: TASK_STATUSES,
