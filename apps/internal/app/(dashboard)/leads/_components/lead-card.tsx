@@ -26,6 +26,7 @@ import type { CardEdgeMoves } from '@/components/table/record-context-menu'
 
 import { LeadContextMenu } from './lead-context-menu'
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
+import { moveCardFocusFrom } from '@/lib/keyboard/list-focus'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@pts/ui/tooltip'
 import {
   getLeadSourceLabel,
@@ -146,6 +147,9 @@ export const LeadCard = memo(function LeadCard({
         onKeyDown={event => {
           draggableKeyDown?.(event)
           if (event.defaultPrevented) {
+            return
+          }
+          if (moveCardFocusFrom(event)) {
             return
           }
           if (event.key === 'Enter' || event.key === ' ') {

@@ -24,6 +24,10 @@ import type { ReviewActionKind } from './review-tab.types'
 import { ReviewTaskDataCells } from './review-task-data-cells'
 import { useReviewTaskSort } from './review-task-sort'
 import { PagePanel } from '@/components/layout/page-panel'
+import {
+  CLICKABLE_ROW_CLASS,
+  getClickableRowProps,
+} from '@/lib/table/clickable-row'
 
 type ReviewArchivedSectionProps = {
   tasks: TaskWithRelations[]
@@ -117,17 +121,10 @@ export function ReviewArchivedSection({
                   >
                     <TableRow
                       data-selected={isActive || undefined}
-                      role='button'
-                      tabIndex={0}
-                      onClick={() => onEditTask(task)}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          onEditTask(task)
-                        }
-                      }}
+                      {...getClickableRowProps(() => onEditTask(task))}
                       className={cn(
-                        'group focus-visible:border-ring focus-visible:ring-ring/50 cursor-pointer transition-colors outline-none focus-visible:ring-[3px]',
+                        'group transition-colors',
+                        CLICKABLE_ROW_CLASS,
                         isActive ? 'bg-primary/5' : 'hover:bg-muted/50'
                       )}
                     >

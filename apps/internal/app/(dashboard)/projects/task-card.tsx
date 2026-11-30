@@ -22,6 +22,7 @@ import {
 import { MetaLink } from '@/components/ui/meta-link'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
+import { moveCardFocusFrom } from '@/lib/keyboard/list-focus'
 import { MUTED_STATE_MARK_CLASS } from '@/lib/entity-state-icon'
 import { TaskContextMenu } from './task-context-menu'
 import type { CardEdgeMoves } from '@/components/table/record-context-menu'
@@ -292,6 +293,9 @@ export function TaskCard({
         onKeyDown={event => {
           draggableKeyDown?.(event)
           if (event.defaultPrevented) {
+            return
+          }
+          if (moveCardFocusFrom(event)) {
             return
           }
           if (event.key === 'Enter' || event.key === ' ') {
