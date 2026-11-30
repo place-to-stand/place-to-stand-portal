@@ -11,6 +11,10 @@ Markdown (the dialog shows it as plain text). The tests check this, and the
 Changelog check fails a pull request that changes the apps without a new line
 here, unless its description says `Changelog: none`.
 
+## Week of November 30, 2026
+
+- **Leads:** Archiving a lead from its sheet now closes it and keeps you on the board, instead of sometimes jumping to the Archive tab with the lead open again.
+
 ## Week of November 23, 2026
 
 - **Submissions:** contact form messages that look like spam (sales pitches, bots) get a Spam badge, send no emails and don't count as unacknowledged. Not spam on the submission sends the emails it missed; Mark as spam and the new Spam filter are there too.
