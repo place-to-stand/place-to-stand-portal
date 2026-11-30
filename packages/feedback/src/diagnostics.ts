@@ -1,4 +1,4 @@
-import { redactText, safeUrl } from './redact'
+import { isSecretName, redactText, safeUrl } from './redact'
 
 /** One line of what went wrong on the page before the report. */
 export type ConsoleEntry = {
@@ -14,7 +14,7 @@ export type ConsoleEntry = {
 export const CONSOLE_LIMITS = {
   entries: 50,
   message: 1000,
-  stack: 4000,
+  stack: 2000,
 } as const
 
 const KEY = Symbol.for('placetostand.feedback.diagnostics')
@@ -26,6 +26,7 @@ type Diagnostics = {
   snapshot: readonly ConsoleEntry[] | null
   ignore: Set<string>
   listeners: Set<() => void>
+  notifying: boolean
 }
 
 type Global = typeof globalThis & { [KEY]?: Diagnostics }
@@ -51,9 +52,10 @@ export function describe(value: unknown, depth = 0): string {
     }
     const keys = Object.keys(value).slice(0, 20)
     return `{${keys
-      .map(
-        key =>
-          `${key}: ${describe((value as Record<string, unknown>)[key], depth + 1)}`
+      .map(key =>
+        isSecretName(key)
+          ? `${key}: [removed]`
+          : `${key}: ${describe((value as Record<string, unknown>)[key], depth + 1)}`
       )
       .join(', ')}}`
   } catch {
@@ -70,15 +72,23 @@ function state(): Diagnostics {
     snapshot: null,
     ignore: new Set(),
     listeners: new Set(),
+    notifying: false,
   }
   return global[KEY]
 }
 
 function record(entry: Omit<ConsoleEntry, 'at' | 'count'>) {
   const diagnostics = state()
-  const message = clip(redactText(entry.message), CONSOLE_LIMITS.message)
+  // Cut first: the redaction patterns never see more than twice the limit.
+  const message = clip(
+    redactText(entry.message.slice(0, CONSOLE_LIMITS.message * 2)),
+    CONSOLE_LIMITS.message
+  )
   const stack = entry.stack
-    ? clip(redactText(entry.stack), CONSOLE_LIMITS.stack)
+    ? clip(
+        redactText(entry.stack.slice(0, CONSOLE_LIMITS.stack * 2)),
+        CONSOLE_LIMITS.stack
+      )
     : undefined
   const at = new Date().toISOString()
   const last = diagnostics.entries.at(-1)
@@ -98,7 +108,15 @@ function record(entry: Omit<ConsoleEntry, 'at' | 'count'>) {
     }
   }
   diagnostics.snapshot = null
-  for (const listener of diagnostics.listeners) listener()
+  // Listeners hear once per tick, after whatever logged has finished: React
+  // logs warnings mid-render, and a widget update there would be an error.
+  if (!diagnostics.notifying) {
+    diagnostics.notifying = true
+    queueMicrotask(() => {
+      diagnostics.notifying = false
+      for (const listener of diagnostics.listeners) listener()
+    })
+  }
 }
 
 /**
@@ -171,14 +189,18 @@ export function installFeedbackDiagnostics(): void {
   // timing records, so fetch and XMLHttpRequest are watched instead: the
   // request runs exactly as before and only its status is read afterwards.
   const failed = (method: string, href: string, status: number) => {
-    const url = safeUrl(new URL(href, window.location.href).toString(), {
-      pathOnly: true,
-    })
-    if ([...diagnostics.ignore].some(ignored => url.startsWith(ignored))) return
-    record({
-      level: 'request',
-      message: `${status || 'Failed'} ${method.toUpperCase()} ${url}`,
-    })
+    try {
+      const url = safeUrl(new URL(href, window.location.href).toString(), {
+        pathOnly: true,
+      })
+      if (diagnostics.ignore.has(url)) return
+      record({
+        level: 'request',
+        message: `${status || 'Failed'} ${method.toUpperCase()} ${url}`,
+      })
+    } catch {
+      // Never let recording throw into the page's own promise chain.
+    }
   }
 
   const originalFetch = window.fetch
@@ -208,15 +230,28 @@ export function installFeedbackDiagnostics(): void {
     return promise
   }
 
+  // One request object can be opened many times (polling, wrappers): its
+  // listeners go on once and read the method and address of the last open.
+  const opened = new WeakMap<XMLHttpRequest, { method: string; href: string }>()
   const xhr = XMLHttpRequest.prototype
   const originalOpen = xhr.open
   xhr.open = function (this: XMLHttpRequest, ...args: unknown[]) {
     try {
       const [method, href] = args as [string, string | URL]
-      this.addEventListener('load', () => {
-        if (this.status >= 400) failed(method, String(href), this.status)
-      })
-      this.addEventListener('error', () => failed(method, String(href), 0))
+      const watched = opened.has(this)
+      opened.set(this, { method: String(method), href: String(href) })
+      if (!watched) {
+        this.addEventListener('load', () => {
+          const last = opened.get(this)
+          if (last && this.status >= 400) {
+            failed(last.method, last.href, this.status)
+          }
+        })
+        this.addEventListener('error', () => {
+          const last = opened.get(this)
+          if (last) failed(last.method, last.href, 0)
+        })
+      }
     } catch {
       // As above: the request itself is untouched.
     }
@@ -224,7 +259,7 @@ export function installFeedbackDiagnostics(): void {
   } as typeof xhr.open
 }
 
-/** Requests to this address (the widget's own) are never recorded. */
+/** Requests to exactly this address (the widget's own) are never recorded. */
 export function ignoreDiagnosticsFor(endpoint: string) {
   const diagnostics = state()
   try {

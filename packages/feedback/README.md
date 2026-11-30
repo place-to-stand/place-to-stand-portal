@@ -1,9 +1,9 @@
 # @placetostand/feedback
 
 A feedback widget for client websites. A corner button (or the site's own menu
-item) opens a panel that takes a screenshot of the page, lets the visitor mark
-it up (box, arrow, blur, note) and sends a bug, request or question to the
-portal, where it lands in Feedback.
+item) opens a panel with a screenshot of the page already attached. The
+visitor can mark it up (draw, arrow, box, text, hide), leave it out, and send a
+bug, request or question to the portal, where it lands in Feedback.
 
 Private for now: the internal portal uses it for its own Send feedback. It will
 be published once a client site runs it.
@@ -21,16 +21,46 @@ Without React, `mountFeedbackWidget(props)` renders it and returns a function
 that removes it.
 
 - **Who is sending:** pass `reporter={{ name, email }}` when the site knows;
-  otherwise the panel asks, both optional.
+  otherwise the panel asks for an email, optional.
 - **Opening it yourself:** `trigger='none'` with `open` and `onOpenChange`.
 - **Theme:** `colorScheme` (`auto`, `light`, `dark`) and `theme` (accent,
-  background, text, muted, border, radius, font, pen). The widget renders in a
-  shadow root, so the site's styles never reach it.
+  background, text, muted, border, radius, font, pen). Anything left out keeps
+  the `@placetostand/ui` look.
 - **Session replay:** reads PostHog from `window.posthog`; pass
   `sessionReplay` to supply it another way.
+- **Who gets it:** the panel and the thank-you say reports go to Place To
+  Stand; `recipient` changes the name.
+- **After sending:** `onSent(id)`, and `sentLink(id)` to show a link on the
+  thank-you.
 - **Allowed websites:** the portal refuses reports from any website not listed
   on the project's Feedback tab (or its linked Vercel domains).
 
-Screenshots are drawn from the page itself (`modern-screenshot`). Where that
-can't read the page, "Take one from your screen" asks the browser for a screen
-capture instead.
+## Screenshots
+
+Drawn from the page itself (`modern-screenshot`) as the panel opens, with the
+widget left out. Password fields, card fields and anything marked
+`data-feedback-private` are blurred. The screenshot is on for bugs and off for
+requests and questions until the visitor switches it on, and is only sent with
+the report. Where the page can't be drawn, "Capture screen" asks the browser for
+a screen capture instead.
+
+## Console errors
+
+Bug reports can carry what went wrong on the page before the report: console
+errors and warnings, uncaught errors and failed requests (method, address,
+status), the last 50. Request and response bodies and `console.log` are never
+kept. Tokens, keys, secret-looking values, email addresses and the secret parts
+of addresses are taken out in the browser, and again by the portal. The visitor
+can switch it off per report; `diagnostics={false}` turns it off for the site.
+
+Recording starts when the widget mounts. To catch errors from the very start of
+the page, call `installFeedbackDiagnostics()` from `@placetostand/feedback/diagnostics`
+as early as you can; the widget picks up what it kept.
+
+## How it is styled
+
+The widget renders in a shadow root with the same `@placetostand/ui` components
+and tokens as the portal. `npm run build:css` compiles `src/styles.css` (Tailwind
+plus the ui theme) into `src/generated/styles.ts`; `npm run lint` fails when it
+is stale. The site's styles don't reach the widget and the widget's don't reach
+the site.

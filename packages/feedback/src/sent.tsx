@@ -6,10 +6,12 @@ import { RowActionButton } from '@placetostand/ui/row-action-button'
 export function SentNote({
   side,
   link,
+  recipient,
   onClose,
 }: {
   side: 'left' | 'right'
   link: { label: string; href: string } | null
+  recipient: string
   onClose: () => void
 }) {
   return (
@@ -22,7 +24,7 @@ export function SentNote({
       <div className='min-w-0 flex-1'>
         <p className='text-sm font-semibold'>Thanks, we got it.</p>
         <p className='text-muted-foreground text-sm'>
-          It goes straight to the team building this site.
+          It went to {recipient}, who build this site.
         </p>
         {link ? (
           <a

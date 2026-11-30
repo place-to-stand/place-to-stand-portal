@@ -205,7 +205,7 @@ export function Editor({
     // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-element-interactions -- the markup's own shortcuts, read here so the site never sees them
     <div
       ref={rootRef}
-      className='animate-in fade-in-0 fixed inset-0 flex flex-col items-center gap-4 bg-black/85 p-4 duration-150 outline-none'
+      className='animate-in fade-in-0 fixed inset-0 flex flex-col items-center gap-4 bg-black/95 p-4 backdrop-blur-md duration-150 outline-none'
       role='dialog'
       aria-modal='true'
       aria-label='Mark up the screenshot'

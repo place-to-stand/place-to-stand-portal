@@ -41,6 +41,7 @@ import { themeStyle, useDark } from './theme'
 import type { FeedbackWidgetProps } from './types'
 
 const NO_ENTRIES: readonly ConsoleEntry[] = []
+const subscribeNothing = () => () => {}
 const SENT_CLOSE_MS = 4000
 
 /**
@@ -62,6 +63,7 @@ export function FeedbackWidget({
   sessionReplay = postHogSessionReplay,
   onSent,
   sentLink,
+  recipient = 'Place To Stand',
   diagnostics = true,
 }: FeedbackWidgetProps) {
   const [state, dispatch] = useReducer(reducer, initialState)
@@ -76,8 +78,10 @@ export function FeedbackWidget({
   const pen = penFor(theme?.pen, dark)
   const side = position === 'bottom-left' ? 'left' : 'right'
   const askEmail = !reporter?.email
+  // Only an open panel follows the log: a page that logs in a loop doesn't
+  // redraw a closed widget.
   const entries = useSyncExternalStore(
-    subscribeConsoleEntries,
+    state.view === 'closed' ? subscribeNothing : subscribeConsoleEntries,
     readConsoleEntries,
     () => NO_ENTRIES
   )
@@ -272,44 +276,53 @@ export function FeedbackWidget({
 
         {view !== 'closed' ? (
           <Layer onEscape={() => view !== 'editing' && close()}>
-            <TooltipProvider>
-              <PopupContainerProvider container={popupRoot}>
-                {view === 'form' ? (
-                  <Panel
-                    state={state}
-                    dispatch={dispatch}
-                    side={side}
-                    askEmail={askEmail}
-                    previewUrl={previewUrl}
-                    canCaptureScreen={canCaptureScreen()}
-                    consoleSummary={consoleSummary}
-                    onCaptureScreen={() => void captureFromScreen()}
-                    onSend={() => void send()}
-                    onClose={close}
-                  />
-                ) : null}
+            {/* Popups need their container in the dialog before anything opens. */}
+            {popupRoot ? (
+              <TooltipProvider>
+                <PopupContainerProvider container={popupRoot}>
+                  {view === 'form' ? (
+                    <Panel
+                      state={state}
+                      dispatch={dispatch}
+                      side={side}
+                      askEmail={askEmail}
+                      previewUrl={previewUrl}
+                      canCaptureScreen={canCaptureScreen()}
+                      consoleSummary={consoleSummary}
+                      recipient={recipient}
+                      onCaptureScreen={() => void captureFromScreen()}
+                      onSend={() => void send()}
+                      onClose={close}
+                    />
+                  ) : null}
 
-                {view === 'editing' && ready ? (
-                  <Editor
-                    shot={ready}
-                    marks={state.marks}
-                    pen={pen}
-                    onDone={marks => {
-                      dispatch({ kind: 'markupDone', marks })
-                      backToPanel()
-                    }}
-                    onCancel={() => {
-                      dispatch({ kind: 'markupCancel' })
-                      backToPanel()
-                    }}
-                  />
-                ) : null}
+                  {view === 'editing' && ready ? (
+                    <Editor
+                      shot={ready}
+                      marks={state.marks}
+                      pen={pen}
+                      onDone={marks => {
+                        dispatch({ kind: 'markupDone', marks })
+                        backToPanel()
+                      }}
+                      onCancel={() => {
+                        dispatch({ kind: 'markupCancel' })
+                        backToPanel()
+                      }}
+                    />
+                  ) : null}
 
-                {view === 'sent' ? (
-                  <SentNote side={side} link={link} onClose={close} />
-                ) : null}
-              </PopupContainerProvider>
-            </TooltipProvider>
+                  {view === 'sent' ? (
+                    <SentNote
+                      side={side}
+                      link={link}
+                      recipient={recipient}
+                      onClose={close}
+                    />
+                  ) : null}
+                </PopupContainerProvider>
+              </TooltipProvider>
+            ) : null}
             <div ref={setPopupRoot} />
           </Layer>
         ) : null}

@@ -30,7 +30,7 @@ test('drops anything that is not a log, without refusing the report', () => {
   assert.equal(parseConsoleLog('not json'), null)
   assert.equal(parseConsoleLog('{"level":"error"}'), null)
   assert.equal(parseConsoleLog('[{"level":"debug","message":"x"}]'), null)
-  assert.equal(parseConsoleLog('x'.repeat(70 * 1024)), null)
+  assert.equal(parseConsoleLog('x'.repeat(140 * 1024)), null)
 })
 
 test('keeps only the last 50 lines and clips long ones', () => {

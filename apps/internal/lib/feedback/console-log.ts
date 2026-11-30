@@ -17,24 +17,33 @@ export type ConsoleLogEntry = {
   count: number
 }
 
+/** Cut, redact, cut again: the patterns never see more than twice the limit. */
 const clip = (limit: number) =>
-  z.string().transform(value => redactText(value).slice(0, limit))
+  z
+    .string()
+    .transform(value => redactText(value.slice(0, limit * 2)).slice(0, limit))
 
-const entrySchema = z.object({
-  level: z.enum(CONSOLE_LEVELS),
-  message: clip(FEEDBACK_LIMITS.consoleMessage),
-  stack: clip(FEEDBACK_LIMITS.consoleStack)
-    .nullable()
-    .optional()
-    .transform(value => value || null),
-  at: z.iso
-    .datetime()
-    .nullable()
-    .optional()
-    .catch(null)
-    .transform(value => value ?? null),
-  count: z.coerce.number().int().min(1).max(100_000).catch(1),
-})
+const entryShape = <T extends z.ZodType<string>>(text: (limit: number) => T) =>
+  z.object({
+    level: z.enum(CONSOLE_LEVELS),
+    message: text(FEEDBACK_LIMITS.consoleMessage),
+    stack: text(FEEDBACK_LIMITS.consoleStack)
+      .nullable()
+      .optional()
+      .transform(value => value || null),
+    at: z.iso
+      .datetime()
+      .nullable()
+      .optional()
+      .catch(null)
+      .transform(value => value ?? null),
+    count: z.coerce.number().int().min(1).max(100_000).catch(1),
+  })
+
+/** What arrives from a visitor: redacted again, since anyone can post. */
+const entrySchema = entryShape(clip)
+/** What was stored: already clean, only checked for shape. */
+const storedEntrySchema = entryShape(limit => z.string().max(limit))
 
 /**
  * The widget's `consoleLog` field: a JSON array of entries. The widget
@@ -66,7 +75,7 @@ export function parseConsoleLog(
 export function readConsoleLog(value: unknown): ConsoleLogEntry[] {
   if (!Array.isArray(value)) return []
   return value.flatMap(item => {
-    const parsed = entrySchema.safeParse(item)
+    const parsed = storedEntrySchema.safeParse(item)
     return parsed.success ? [parsed.data] : []
   })
 }

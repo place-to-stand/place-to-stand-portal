@@ -99,8 +99,6 @@ export async function takeFeedbackReport(
     return refuse(400, parsed.error.issues[0]?.message ?? 'Invalid report.')
   }
   const payload = parsed.data
-  const consoleLog =
-    payload.type === 'bug' ? parseConsoleLog(form.get('consoleLog')) : null
 
   const project = await getFeedbackIntakeProject(payload.key)
   if (!project?.enabled) {
@@ -182,6 +180,10 @@ export async function takeFeedbackReport(
     }
     screenshot = { bytes, type }
   }
+
+  // Read only once the sender has passed the project, site and rate checks.
+  const consoleLog =
+    payload.type === 'bug' ? parseConsoleLog(form.get('consoleLog')) : null
 
   const spamReason = staff
     ? null

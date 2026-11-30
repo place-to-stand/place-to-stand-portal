@@ -47,6 +47,32 @@ export type SendResult = { ok: true; id: string } | { ok: false; error: string }
 export const pageUrlToSend = (href: string) => safeUrl(href)
 
 const SEND_TIMEOUT_MS = 30_000
+/** What the portal reads of a console log; anything over is trimmed here. */
+const CONSOLE_LOG_BUDGET = 60 * 1024
+
+/**
+ * The console log as JSON within the portal's limit: stacks go first,
+ * oldest first, then the oldest lines, so the newest errors always arrive.
+ */
+export function consoleLogJson(
+  entries: readonly ConsoleEntry[],
+  budget = CONSOLE_LOG_BUDGET
+): string | null {
+  const kept = entries.map(entry => ({ ...entry }))
+  let json = JSON.stringify(kept)
+  for (const entry of kept) {
+    if (json.length <= budget) break
+    if (entry.stack) {
+      delete entry.stack
+      json = JSON.stringify(kept)
+    }
+  }
+  while (json.length > budget && kept.length > 0) {
+    kept.shift()
+    json = JSON.stringify(kept)
+  }
+  return kept.length ? json : null
+}
 
 /** Posts one report to the portal and says what it answered. */
 export async function sendFeedback(
@@ -74,9 +100,8 @@ export async function sendFeedback(
   set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)
   set('posthogSessionId', draft.replay?.sessionId)
   set('posthogReplayUrl', draft.replay?.replayUrl)
-  if (draft.consoleLog?.length) {
-    form.set('consoleLog', JSON.stringify(draft.consoleLog))
-  }
+  const consoleLog = draft.consoleLog ? consoleLogJson(draft.consoleLog) : null
+  if (consoleLog) form.set('consoleLog', consoleLog)
   if (draft.screenshot) form.set('screenshot', draft.screenshot)
 
   let response: Response

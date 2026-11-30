@@ -18,6 +18,12 @@
 @source '../../ui/src/label.tsx';
 @source '../../ui/src/tooltip.tsx';
 
+/* The page's own inherited styles (letter spacing, colour, alignment) stop
+   at the widget. Custom properties still pass, so the portal's font does. */
+:host {
+  all: initial;
+}
+
 /* The portal's Geist where the page has it (the portal), else the system font. */
 @layer base {
   .fb-root {

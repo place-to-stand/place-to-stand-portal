@@ -56,6 +56,11 @@ export type FeedbackWidgetProps = {
    * from PostHog when the page has it as `window.posthog`.
    */
   sessionReplay?: () => SessionReplay | null
+  /**
+   * Who receives the report, named under the Send button and on the
+   * thank-you, so visitors know it leaves this site. Default "Place To Stand".
+   */
+  recipient?: string
   /** Called with the report's id once the portal has it. */
   onSent?: (id: string) => void
   /** A link on the sent message, e.g. to the report in the portal. */

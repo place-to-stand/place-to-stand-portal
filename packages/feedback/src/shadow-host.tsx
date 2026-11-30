@@ -24,6 +24,9 @@ export function ShadowHost({
   useEffect(() => {
     const host = document.createElement('div')
     host.setAttribute('data-placetostand-feedback', '')
+    // The page's own rules can match this element (`body > div`); these win.
+    host.style.cssText =
+      'all: initial !important; display: block !important; position: static !important;'
     const shadow = host.attachShadow({ mode: 'open' })
     const container = document.createElement('div')
     // A constructed sheet where the browser has them: parsed once, and

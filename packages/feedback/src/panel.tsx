@@ -56,6 +56,7 @@ export function Panel({
   previewUrl,
   canCaptureScreen,
   consoleSummary,
+  recipient,
   onCaptureScreen,
   onSend,
   onClose,
@@ -69,6 +70,8 @@ export function Panel({
   canCaptureScreen: boolean
   /** "2 errors, 1 failed request", or null when there is nothing to send. */
   consoleSummary: string | null
+  /** Who gets the report, named under the buttons. */
+  recipient: string
   onCaptureScreen: () => void
   onSend: () => void
   onClose: () => void
@@ -160,7 +163,7 @@ export function Panel({
               </button>
             }
             title={state.marks.length ? 'Screenshot, marked up' : 'Screenshot'}
-            caption='Only sent when you press Send.'
+            caption='Sent only with your report.'
           >
             <RowActionButton
               type='button'
@@ -269,6 +272,9 @@ export function Panel({
           {locked ? 'Sending…' : state.error ? 'Try again' : 'Send'}
         </Button>
       </div>
+      <p className='text-muted-foreground -mt-1 text-sm'>
+        Sent to {recipient}, who build this site.
+      </p>
     </form>
   )
 }
