@@ -34,7 +34,11 @@ import { filterNavGroupsForRole } from '@/lib/auth/roles'
 import { useGetHelp } from '@/components/help/get-help-dialog'
 import { useWhatsNew } from '@/components/help/whats-new-dialog'
 import type { PaletteSearchResult } from '@/lib/command-palette/types'
-import { CommandPaletteRecords } from '@/components/layout/command-palette-records'
+import {
+  CommandPaletteRecent,
+  CommandPaletteRecords,
+} from '@/components/layout/command-palette-records'
+import { useRecentRecords } from '@/lib/command-palette/recent-items'
 import { useKeyboardShortcuts } from '@/components/keyboard/keyboard-shortcuts-dialog'
 import { ShortcutKeys } from '@/components/keyboard/shortcut-keys'
 import { matchesShortcut } from '@/lib/keyboard/match'
@@ -147,6 +151,8 @@ function CommandPalette() {
   const debouncedQuery = useDebouncedValue(query.trim(), DEBOUNCE_MS)
 
   const trimmedQuery = query.trim()
+  // Recent items show while the box is empty; typing searches instead.
+  const recent = useRecentRecords({ enabled: open })
   // Record search spans every record, so it is admin-only; SALES staff get
   // page navigation only.
   const recordSearchEnabled =
@@ -224,6 +230,9 @@ function CommandPalette() {
             ? 'Searching…'
             : `No results${trimmedQuery ? ` for “${trimmedQuery}”` : ''}.`}
         </CommandEmpty>
+        {trimmedQuery ? null : (
+          <CommandPaletteRecent records={recent.records} onSelect={navigate} />
+        )}
         {navGroups.map((group, index) => (
           <CommandGroup
             key={group.title ?? `group-${index}`}

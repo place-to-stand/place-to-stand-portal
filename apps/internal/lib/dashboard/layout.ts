@@ -23,6 +23,7 @@ export const DASHBOARD_WIDGET_IDS = [
   'quiet-leads',
   'hours',
   'recent-activity',
+  'recent-items',
 ] as const
 
 export type DashboardWidgetId = (typeof DASHBOARD_WIDGET_IDS)[number]
@@ -34,6 +35,7 @@ const WIDGET_CAPABILITIES: Record<DashboardWidgetId, Capability> = {
   'quiet-leads': 'widget.quiet_leads',
   hours: 'widget.hours',
   'recent-activity': 'widget.recent_activity',
+  'recent-items': 'widget.recent_items',
 }
 
 export const DASHBOARD_LAYOUT_COLUMN_COUNT = 2
@@ -57,14 +59,14 @@ const DEFAULT_PLACEMENT: Record<
   admin: {
     columns: [
       ['notifications', 'my-tasks'],
-      ['hours', 'recent-activity'],
+      ['recent-items', 'hours', 'recent-activity'],
     ],
     hidden: ['pipeline', 'quiet-leads'],
   },
   staff: {
     columns: [
       ['notifications', 'my-tasks'],
-      ['pipeline', 'quiet-leads'],
+      ['recent-items', 'pipeline', 'quiet-leads'],
     ],
     hidden: [],
   },

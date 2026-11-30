@@ -1065,6 +1065,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/command-palette/recent",
+    "file": "apps/internal/app/api/command-palette/recent/route.ts",
+    "kind": "capability",
+    "capability": "portal.recent_items"
+  },
+  {
+    "type": "route",
     "name": "GET /api/command-palette/search",
     "file": "apps/internal/app/api/command-palette/search/route.ts",
     "kind": "capability",

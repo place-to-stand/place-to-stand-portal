@@ -11,6 +11,13 @@ Markdown (the dialog shows it as plain text). The tests check this, and the
 Changelog check fails a pull request that changes the apps without a new line
 here, unless its description says `Changelog: none`.
 
+## Week of November 30, 2026
+
+- **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive.
+- **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
+- **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
+- **Recent items:** the records you opened lately, at the top of Ctrl K and in a new Home widget. They're kept in your browser.
+
 ## Week of November 16, 2026
 
 - **What's new:** this list, in the user menu and Ctrl K. A dot on your photo means there's something you haven't seen.
