@@ -18,6 +18,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 
 import { archiveCompanyExtra } from '../_lib/archive-copy'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
 import { ARCHIVE_BILLED_REFUSAL } from '@/lib/companies/archive-refusal'
 import { CLIENT_PRIMARY_ADMIN_ONLY } from '@/lib/companies/people-copy'
 import { Skeleton } from '@placetostand/ui/skeleton'
@@ -436,6 +437,23 @@ export function CompanySheet({
     historyKey: companyId ?? 'company:new',
   })
 
+  // A former client's people lose portal access on archive, which Undo
+  // can't give back, so that archive asks first.
+  const archiveConfirm = useArchiveConfirm()
+  const requestArchive = () => {
+    if (!company?.formerClientId) {
+      handleArchive()
+      return
+    }
+    archiveConfirm.ask({
+      entity: 'company',
+      name: company.name,
+      list: 'active companies',
+      extra: archiveCompanyExtra(true),
+      run: handleArchive,
+    })
+  }
+
   // Archived companies are restored from the archive list, not here.
   const handleArchive = useCallback(() => {
     if (!companyId || isArchived) return
@@ -456,9 +474,6 @@ export function CompanySheet({
         name: company?.name,
         restoredLink: 'company',
         title: 'Company archived',
-        description: company?.formerClientId
-          ? archiveCompanyExtra(true)
-          : company?.name,
         link: toastLink('company', companyId),
       })
       await refresh()
@@ -466,7 +481,6 @@ export function CompanySheet({
     })
   }, [
     archivedToast,
-    company?.formerClientId,
     company?.name,
     companyId,
     isArchived,
@@ -542,7 +556,7 @@ export function CompanySheet({
               isEditing && company && !isArchived ? (
                 <SheetRecordMenu
                   noun='Company'
-                  onRequestArchive={handleArchive}
+                  onRequestArchive={requestArchive}
                   archiveDisabled={isPending || Boolean(archiveRefusal)}
                   archiveDisabledReason={
                     isPending ? PENDING_REASON : archiveRefusal
@@ -687,6 +701,7 @@ export function CompanySheet({
         </SheetContent>
       </Sheet>
       {unsavedChangesDialog}
+      {archiveConfirm.dialog}
       <SaveConflictDialog
         guard={saveConflict}
         yours={() => form.getValues()}

@@ -17,9 +17,10 @@ import {
 /**
  * Archive never asks first: it acts at once and its toast offers Undo
  * (`useArchivedToast`). Only a record that has no restore (a lead update)
- * confirms, with ArchiveConfirmDialog.
+ * confirms with ArchiveConfirmDialog, and an archive Undo can't fully
+ * reverse asks through `useArchiveConfirm`, the one other file allowed.
  */
-const NO_RESTORE_FILES = /lead-update-item\.tsx$/
+const NO_RESTORE_FILES = /(lead-update-item|use-archive-confirm)\.tsx$/
 
 export const archiveConfirm = {
   meta: {

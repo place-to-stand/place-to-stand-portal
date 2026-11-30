@@ -8,6 +8,7 @@ import { Archive, CheckCheck, Loader2, RefreshCw, X } from 'lucide-react'
 import { Button } from '@placetostand/ui/button'
 import { RowActionButton } from '@placetostand/ui/row-action-button'
 import { useToast } from '@/components/ui/use-toast'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
 import { useArchivedToast } from '../use-archived-toast'
 import {
   BULK_ARCHIVE_ENTITIES,
@@ -94,6 +95,12 @@ type BulkActionBarProps = {
   presetParams?: Record<string, string>
   /** A list's archive consequences, said in the archived toast. */
   archiveExtra?: string
+  /**
+   * When some archives can't be fully undone (a sign-in switched off): which
+   * ticked rows need a confirm first, and what it says. "All matching"
+   * always asks, since its rows aren't on the page.
+   */
+  archiveConfirm?: { needed: (ids: string[]) => boolean; extra: string }
   /** A row's name, for naming refused rows in the result toast. */
   nameOf?: (id: string) => string | undefined
   /** Runs after a bulk change lands (defaults to a router refresh). */
@@ -124,6 +131,7 @@ export function BulkActionBar({
   mode,
   presetParams,
   archiveExtra,
+  archiveConfirm,
   nameOf,
   onDone,
   actions = [],
@@ -138,6 +146,7 @@ export function BulkActionBar({
   const archivedToast = useArchivedToast()
   const [isPending, startTransition] = useTransition()
   const [pendingLabel, setPendingLabel] = useState<string | null>(null)
+  const confirm = useArchiveConfirm()
   const words = BULK_ARCHIVE_ENTITIES[entity]
   const archive = mode === 'active'
 
@@ -218,11 +227,36 @@ export function BulkActionBar({
       { undoable: archive }
     )
 
+  const requestRun = () => {
+    if (
+      !archive ||
+      !archiveConfirm ||
+      !(selection.allMatching || archiveConfirm.needed([...selection.ids]))
+    ) {
+      run()
+      return
+    }
+    const many = selection.count !== 1
+    confirm.ask({
+      entity: many ? selected : words.singular,
+      name: many
+        ? selection.allMatching
+          ? `all ${selected} matching your filters`
+          : `these ${selected}`
+        : `this ${words.singular}`,
+      list: words.list,
+      extra: archiveConfirm.extra,
+      many,
+      run,
+    })
+  }
+
   // The bar renders into <body>: as the list card's last child it would
   // pick up the card's `space-y-*` gap (Tailwind v4 puts it on the child
   // before) and grow the card while rows are selected.
   return (
     <>
+      {confirm.dialog}
       {createPortal(
         <div className='pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4'>
           <div
@@ -273,7 +307,7 @@ export function BulkActionBar({
                   variant='destructive'
                   size='sm'
                   disabled={isPending}
-                  onClick={run}
+                  onClick={requestRun}
                 >
                   {pendingLabel === 'archive' ? (
                     <Loader2 className='animate-spin' />

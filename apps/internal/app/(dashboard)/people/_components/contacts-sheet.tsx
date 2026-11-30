@@ -4,6 +4,8 @@ import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { SaveConflictDialog } from '@/components/sheets/save-conflict-dialog'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
+import { ARCHIVE_SIGN_IN_EXTRA } from '@/lib/people/archive-copy'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
@@ -60,6 +62,21 @@ export function ContactsSheet(props: ContactsSheetProps) {
     readOnly,
     setIsAvatarUploading,
   } = useContactSheetState({ ...props, onComplete: handleComplete })
+  // Undo can't switch a sign-in back on, so that archive asks first.
+  const archiveConfirm = useArchiveConfirm()
+  const requestArchive = () => {
+    if (!portalUserId) {
+      handleRequestDelete()
+      return
+    }
+    archiveConfirm.ask({
+      entity: 'person',
+      name: contactDisplayName,
+      list: 'active people',
+      extra: ARCHIVE_SIGN_IN_EXTRA,
+      run: handleRequestDelete,
+    })
+  }
   // The header shows the photo as staged, so an upload shows at once.
   const avatarPath = useWatch({ control: form.control, name: 'avatarPath' })
 
@@ -126,7 +143,7 @@ export function ContactsSheet(props: ContactsSheetProps) {
               isEditing ? (
                 <SheetRecordMenu
                   noun='Person'
-                  onRequestArchive={handleRequestDelete}
+                  onRequestArchive={requestArchive}
                   archiveDisabled={deleteDisabled}
                   archiveDisabledReason={deleteDisabledReason}
                 />
@@ -158,6 +175,7 @@ export function ContactsSheet(props: ContactsSheetProps) {
         </SheetContent>
       </Sheet>
       {unsavedChangesDialog}
+      {archiveConfirm.dialog}
       <SaveConflictDialog
         guard={saveConflict}
         yours={() => form.getValues()}

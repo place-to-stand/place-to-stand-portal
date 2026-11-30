@@ -272,6 +272,13 @@ export async function recentPaletteRecords(
     ])
   ).flat()
 
-  const byKey = new Map(found.map(row => [`${row.group}:${row.id}`, row]))
+  // A client's billing type is admin-only, like everywhere else.
+  const seesBilling = roleCan(user.role, 'clients.manage')
+  const byKey = new Map(
+    found.map(row => [
+      `${row.group}:${row.id}`,
+      seesBilling ? row : { ...row, billingType: null },
+    ])
+  )
   return refs.flatMap(ref => byKey.get(`${ref.group}:${ref.id}`) ?? [])
 }

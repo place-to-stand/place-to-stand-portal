@@ -257,9 +257,14 @@ test.describe('writes', () => {
       row.locator('[data-slot="badge"]', { hasText: 'Client' })
     ).toBeVisible()
 
-    // Put it back: archiving the person switches their sign-in off.
+    // Put it back: archiving the person switches their sign-in off, which
+    // Undo can't reverse, so it asks first.
     await row.locator(FIRST_CELL).first().click()
     await archiveFromSheetMenu(page.getByRole('dialog'))
+    await page
+      .getByRole('alertdialog', { name: 'Archive person?' })
+      .getByRole('button', { name: 'Archive person' })
+      .click()
     await expect(page.getByRole('dialog')).toBeHidden()
   })
 

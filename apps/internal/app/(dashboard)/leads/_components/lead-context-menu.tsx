@@ -15,7 +15,7 @@ import { setLeadAssignee } from '../_actions/set-lead-assignee'
 /**
  * Right-click on a lead card: Edit, Duplicate, Set assignee, Send to top /
  * bottom, Archive.
- * Archive confirms with the same dialog as the lead sheet's.
+ * Archive acts at once, with Undo in its toast, as the lead sheet does.
  */
 export function LeadContextMenu({
   lead,

@@ -1,6 +1,8 @@
 'use client'
 
 import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
+import { ARCHIVE_SIGN_IN_EXTRA } from './archive-copy'
 import type { ContactProfile } from '@/lib/queries/contacts/selectors'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -84,6 +86,7 @@ export function useContactsTableState({
   const [isPending, startTransition] = useTransition()
   const { toast } = useToast()
   const archivedToast = useArchivedToast()
+  const archiveConfirm = useArchiveConfirm()
 
   const pendingReason = PENDING_REASON
 
@@ -112,7 +115,23 @@ export function useContactsTableState({
     }
   }
 
+  // Undo can't switch a sign-in back on, so that archive asks first.
   const handleRequestDelete = (target: ContactsTableContact) => {
+    if (target.deletedAt || isPending) return
+    if (!target.userId) {
+      archiveNow(target)
+      return
+    }
+    archiveConfirm.ask({
+      entity: 'person',
+      name: target.name || target.email || 'this person',
+      list: 'active people',
+      extra: ARCHIVE_SIGN_IN_EXTRA,
+      run: () => archiveNow(target),
+    })
+  }
+
+  const archiveNow = (target: ContactsTableContact) => {
     if (target.deletedAt || isPending) {
       return
     }
@@ -196,6 +215,7 @@ export function useContactsTableState({
     handleSheetOpenChange,
     handleSheetComplete,
     handleRequestDelete,
+    archiveConfirmDialog: archiveConfirm.dialog,
     handleRestore,
   }
 }

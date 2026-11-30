@@ -111,6 +111,12 @@ test('people: select every matching row, archive, restore', async ({
     .click()
   await expect(bar(page)).toContainText('All 120 people selected')
   await confirmArchive(page)
+  // "All matching" people may include sign-ins, which Undo can't switch
+  // back on, so it asks first.
+  await page
+    .getByRole('alertdialog', { name: 'Archive 120 people?' })
+    .getByRole('button', { name: 'Archive 120 people' })
+    .click()
   await expectToast(page, '120 people archived')
   await expect(page.locator('td[data-slot=table-select-cell]')).toHaveCount(0)
 

@@ -27,6 +27,7 @@ import { useListParams } from '@/hooks/use-list-params'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import type { CompanyListItem } from '@/lib/companies/types'
 import { archiveCompanyExtra } from '../_lib/archive-copy'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
 import { archiveCompany, restoreCompany } from '../actions'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 import { ARCHIVED_ROW_CLASS } from '@/lib/table/archived-row'
@@ -54,7 +55,7 @@ import { projectBoardHref } from '@/lib/sheets/hrefs'
 import { TagList } from '@/components/tags/tag-list'
 
 const BULK_ARCHIVE_EXTRA =
-  'Their people and leads stay as they are. People at former clients lose portal access.'
+  'Their people and leads stay as they are. People at former clients lose portal access, and restoring the company doesn’t give it back.'
 
 export function CompaniesTable({
   companies,
@@ -117,14 +118,27 @@ export function CompaniesTable({
           restoredLink: 'company',
           title: 'Company archived',
           ...done,
-          ...(company.formerClient
-            ? { description: archiveCompanyExtra(true) }
-            : {}),
         })
       } else {
         toast({ title: 'Company restored', ...done })
       }
       router.refresh()
+    })
+  }
+  // A former client's people lose portal access on archive, which Undo
+  // can't give back, so that archive asks first.
+  const archiveConfirm = useArchiveConfirm()
+  const requestArchive = (company: CompanyListItem) => {
+    if (!company.formerClient) {
+      runAction(company, 'archive')
+      return
+    }
+    archiveConfirm.ask({
+      entity: 'company',
+      name: company.name,
+      list: 'active companies',
+      extra: archiveCompanyExtra(true),
+      run: () => runAction(company, 'archive'),
     })
   }
   const selection = useRowSelection(
@@ -197,7 +211,7 @@ export function CompaniesTable({
                   onEdit={() => open('company', company.id)}
                   onArchive={
                     mode === 'active'
-                      ? () => runAction(company, 'archive')
+                      ? () => requestArchive(company)
                       : undefined
                   }
                   onRestore={
@@ -427,12 +441,19 @@ export function CompaniesTable({
           </TableBody>
         </Table>
       </RowSelectionProvider>
+      {archiveConfirm.dialog}
       <BulkActionBar
         selection={selection}
         entity='company'
         mode={mode}
         presetParams={bulkPreset}
-        archiveExtra={BULK_ARCHIVE_EXTRA}
+        archiveConfirm={{
+          needed: ids =>
+            ids.some(
+              id => companies.find(company => company.id === id)?.formerClient
+            ),
+          extra: BULK_ARCHIVE_EXTRA,
+        }}
         nameOf={id => companies.find(company => company.id === id)?.name}
       />
     </div>

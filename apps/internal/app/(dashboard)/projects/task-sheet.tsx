@@ -325,10 +325,11 @@ export function TaskSheet(props: TaskSheetProps) {
   const handlePaste = useCallback(
     (event: ClipboardEvent<HTMLDivElement>) => {
       const files = filesFromClipboard(event.clipboardData)
-      if (files.length === 0) return
+      // While attaching is off (an upload running, no rights), the paste
+      // goes on to its own target instead of vanishing.
+      if (files.length === 0 || dropDisabled) return
       event.preventDefault()
       event.stopPropagation()
-      if (dropDisabled) return
       handleAttachmentUpload(files)
     },
     [dropDisabled, handleAttachmentUpload]

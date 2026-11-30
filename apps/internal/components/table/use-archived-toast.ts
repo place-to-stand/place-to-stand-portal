@@ -89,6 +89,14 @@ export function useArchivedToast() {
                     : undefined,
                 }
           )
+          // e.g. a time log restored into a closed month.
+          for (const warning of result.warnings) {
+            toast({
+              title: 'Closed month',
+              description: warning,
+              variant: 'warning',
+            })
+          }
         } else {
           describeBulkResult({
             result,

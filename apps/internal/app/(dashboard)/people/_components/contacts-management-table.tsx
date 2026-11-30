@@ -1,5 +1,6 @@
 'use client'
 
+import { ARCHIVE_SIGN_INS_EXTRA } from '@/lib/people/archive-copy'
 import { useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 
@@ -76,6 +77,7 @@ export function ContactsManagementTable({
     handleSheetOpenChange,
     handleSheetComplete,
     handleRequestDelete,
+    archiveConfirmDialog,
     handleRestore,
   } = useContactsTableState({ contacts, deepLinkedContact })
   // Create-from-picker on this page opens this sheet, not the global one, so
@@ -132,6 +134,7 @@ export function ContactsManagementTable({
         pageSize={pageSize}
         onPageChange={handlePageChange}
       />
+      {archiveConfirmDialog}
       <BulkActionBar
         selection={selection}
         entity='contact'
@@ -139,6 +142,11 @@ export function ContactsManagementTable({
         // Users is people who can sign in; a picked role narrows it.
         presetParams={mode === 'users' ? { role: 'any' } : undefined}
         nameOf={id => contacts.find(contact => contact.id === id)?.name}
+        archiveConfirm={{
+          needed: ids =>
+            ids.some(id => contacts.find(contact => contact.id === id)?.userId),
+          extra: ARCHIVE_SIGN_INS_EXTRA,
+        }}
       />
       <PageSheetEntry entity='contact'>
         <ContactsSheet

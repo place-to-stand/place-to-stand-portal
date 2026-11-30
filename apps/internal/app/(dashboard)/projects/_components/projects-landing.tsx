@@ -259,6 +259,7 @@ export function ProjectsLanding({
       archivedToast({
         entity: 'project',
         ids: [project.id],
+        restoredLink: 'project',
         name: project.name,
         title: 'Project archived',
         description: `${project.name} is hidden from active views but remains in historical reporting.`,

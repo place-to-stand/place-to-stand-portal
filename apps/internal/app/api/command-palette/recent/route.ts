@@ -11,21 +11,21 @@ const refSchema = z.object({
   id: z.uuid(),
 })
 
-/** `?r=companies:<uuid>,tasks:<uuid>`, newest first. */
+/**
+ * `?r=companies:<uuid>,tasks:<uuid>`, newest first. Entries that don't parse
+ * (a renamed group, an old id) are skipped rather than failing the list.
+ */
 const querySchema = z
   .string()
   .max(RECENT_ITEMS_LIMIT * 60)
-  .transform(value => (value ? value.split(',') : []))
-  .pipe(
-    z
-      .array(
-        z.string().transform(part => {
-          const [group, id] = part.split(':')
-          return { group, id }
-        })
-      )
-      .max(RECENT_ITEMS_LIMIT)
-      .pipe(z.array(refSchema))
+  .transform(value =>
+    (value ? value.split(',') : [])
+      .slice(0, RECENT_ITEMS_LIMIT)
+      .flatMap(part => {
+        const [group, id] = part.split(':')
+        const ref = refSchema.safeParse({ group, id })
+        return ref.success ? [ref.data] : []
+      })
   )
 
 export async function GET(request: NextRequest) {

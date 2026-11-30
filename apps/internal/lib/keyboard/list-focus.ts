@@ -83,12 +83,14 @@ export function moveCardFocus(from: HTMLElement, move: ListMove): boolean {
 }
 
 /**
- * ↓ with nothing focused: the first row or card on the page, so a list can
+ * ↓ with nothing focused: the first row or card on screen, so a list can
  * be walked without reaching for the mouse first.
  */
 export function focusFirstListItem(doc: Document): boolean {
-  const [first] = shown(doc, `${ROW_SELECTOR}, ${CARD_SELECTOR}`)
-  return focusInView(first)
+  const items = shown(doc, `${ROW_SELECTOR}, ${CARD_SELECTOR}`)
+  // The first one on screen, so ↓ after scrolling doesn't jump to the top.
+  const onScreen = items.find(item => item.getBoundingClientRect().top >= 0)
+  return focusInView(onScreen ?? items[0])
 }
 
 /**
