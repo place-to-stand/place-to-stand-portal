@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
-import { ConfirmDialog } from '@placetostand/ui/confirm-dialog'
-
 import { drawMarks, labelSize, type Mark, type Tool } from './annotate'
 import type { Shot } from './compose'
 import { fade, zoomIn, zoomOut } from './editor-motion'
 import { EditorToolbar, TOOLS } from './editor-toolbar'
 import { drawSelection } from './editor-selection'
+import { EditorDiscardDialog, EditorLeaveDialog } from './editor-leave-dialog'
 import { EditorTextField } from './editor-text'
 import type { Measure } from './marks'
 import { useMarkHistory } from './use-mark-history'
@@ -52,6 +51,7 @@ export function Editor({
   const [textAt, setTextAt] = useState<TextAt | null>(null)
   const [text, setText] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   /** Measures the text field, so it grows the way the label will. */
   const [textContext] = useState(() =>
     document.createElement('canvas').getContext('2d')
@@ -171,7 +171,12 @@ export function Editor({
   // Keys are read here, not on the window: the site never sees them.
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     // The confirm dialog's keys reach here through React, not the page.
-    if (confirming || !rootRef.current?.contains(event.target as Node)) return
+    if (
+      confirming ||
+      leaving ||
+      !rootRef.current?.contains(event.target as Node)
+    )
+      return
     if (event.target instanceof HTMLInputElement) return
     const key = event.key.toLowerCase()
     if (event.key === 'Escape') {
@@ -214,10 +219,11 @@ export function Editor({
       tabIndex={-1}
       onKeyDown={onKeyDown}
       onPointerDown={event => {
-        // A click around the screenshot closes it, keeping the marks: they
-        // stay editable, so nothing is lost.
+        // A click around the screenshot closes it when nothing changed, and
+        // asks to save or discard when something did.
         if (!(event.target as HTMLElement).hasAttribute('data-backdrop')) return
-        close(true)
+        if (dirty) setLeaving(true)
+        else close(false)
       }}
     >
       <div
@@ -293,18 +299,28 @@ export function Editor({
         ) : null}
       </div>
 
-      <ConfirmDialog
+      <EditorLeaveDialog
+        open={leaving}
+        onKeep={() => {
+          setLeaving(false)
+          rootRef.current?.focus()
+        }}
+        onDiscard={() => {
+          setLeaving(false)
+          close(false)
+        }}
+        onSave={() => {
+          setLeaving(false)
+          close(true)
+        }}
+      />
+      <EditorDiscardDialog
         open={confirming}
-        title='Discard your changes?'
-        description='Your marks on this screenshot will be lost.'
-        cancelLabel='Keep editing'
-        confirmLabel='Discard'
-        confirmVariant='destructive'
-        onCancel={() => {
+        onKeep={() => {
           setConfirming(false)
           rootRef.current?.focus()
         }}
-        onConfirm={() => {
+        onDiscard={() => {
           setConfirming(false)
           close(false)
         }}
