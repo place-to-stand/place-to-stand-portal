@@ -15,7 +15,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@pts/ui/dialog'
+} from '@placetostand/ui/dialog'
 
 import { focusFirstListItem } from '@/lib/keyboard/list-focus'
 import { isEditableTarget, matchesShortcut } from '@/lib/keyboard/match'

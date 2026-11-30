@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { cva } from 'class-variance-authority'
 import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 
-import { firstLineIcon } from '@pts/ui/alert'
-import { Button } from '@pts/ui/button'
-import { RowActionButton } from '@pts/ui/row-action-button'
+import { firstLineIcon } from '@placetostand/ui/alert'
+import { Button } from '@placetostand/ui/button'
+import { RowActionButton } from '@placetostand/ui/row-action-button'
 import { cn } from '@/lib/utils'
 
 import type { ToastVariant } from './toast'

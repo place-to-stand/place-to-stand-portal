@@ -3,7 +3,7 @@
 import { useId } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { EmptyState } from '@pts/ui/empty-state'
+import { EmptyState } from '@placetostand/ui/empty-state'
 import { RecordRowButton } from '@/components/ui/record-row-button'
 import { useRecentRecords } from '@/lib/command-palette/recent-items'
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'

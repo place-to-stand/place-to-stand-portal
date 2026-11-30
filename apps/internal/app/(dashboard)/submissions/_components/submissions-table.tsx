@@ -12,10 +12,14 @@ import {
 import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { EmptyValue } from '@/components/table/empty-value'
 import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
-import { Badge } from '@pts/ui/badge'
+import { Badge } from '@placetostand/ui/badge'
 import { DeepLinkNotFoundNotice } from '@/components/table/deep-link-not-found'
-import { EmptyState } from '@pts/ui/empty-state'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@pts/ui/tooltip'
+import { EmptyState } from '@placetostand/ui/empty-state'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@placetostand/ui/tooltip'
 import { PaginationControls } from '@/components/ui/pagination-controls'
 import {
   Table,
@@ -24,7 +28,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@pts/ui/table'
+} from '@placetostand/ui/table'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { useStartRefresh } from '@/components/layout/list-refresh'
 import { useListParams } from '@/hooks/use-list-params'
@@ -33,7 +37,7 @@ import {
   useSheetParamSelection,
 } from '@/lib/sheets/use-sheet-params'
 import { cn } from '@/lib/utils'
-import { formatCalendarDate, formatRelativeTime } from '@pts/ui/dates'
+import { formatCalendarDate, formatRelativeTime } from '@placetostand/ui/dates'
 import {
   ATTRIBUTION_CHANNEL_LABELS,
   describeAttribution,
@@ -44,6 +48,7 @@ import {
   FORM_SUBMISSION_KIND_TOKENS,
   FORM_SUBMISSION_STATUS_LABELS,
   FORM_SUBMISSION_STATUS_TOKENS,
+  SPAM_BADGE_TOKEN,
   isFormSubmissionKind,
   isFormSubmissionStatus,
   isUnacknowledgedSubmission,
@@ -51,6 +56,7 @@ import {
 } from '@/lib/form-submissions/constants'
 import {
   isContactFilterValue,
+  isSpamFilterValue,
   isSubmissionSortValue,
 } from '@/lib/form-submissions/filters'
 import { describeSubmissionOutcome } from '@/lib/form-submissions/outcome'
@@ -238,6 +244,7 @@ export function SubmissionsTable({
     isFormSubmissionStatus(searchParams.get('status') ?? undefined) ||
     // oxlint-disable-next-line pts/sheets -- the has-contact filter (yes/no), not a person sheet
     isContactFilterValue(searchParams.get('contact') ?? '') ||
+    isSpamFilterValue(searchParams.get('spam') ?? '') ||
     (mode === 'active' && searchParams.get('unacknowledged') === '1')
 
   const emptyMessage = hasActiveFilter
@@ -580,15 +587,30 @@ export function SubmissionsTable({
                           {/* Single line so rows keep a uniform height: the
                           badge never shrinks, the detail truncates. */}
                           <div className='flex min-w-0 items-center gap-2'>
-                            <Badge
-                              variant='outline'
-                              className={cn(
-                                'shrink-0',
-                                FORM_SUBMISSION_STATUS_TOKENS[submission.status]
-                              )}
-                            >
-                              {FORM_SUBMISSION_STATUS_LABELS[submission.status]}
-                            </Badge>
+                            {submission.spamReason !== null ? (
+                              <Badge
+                                variant='outline'
+                                className={cn('shrink-0', SPAM_BADGE_TOKEN)}
+                              >
+                                Spam
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant='outline'
+                                className={cn(
+                                  'shrink-0',
+                                  FORM_SUBMISSION_STATUS_TOKENS[
+                                    submission.status
+                                  ]
+                                )}
+                              >
+                                {
+                                  FORM_SUBMISSION_STATUS_LABELS[
+                                    submission.status
+                                  ]
+                                }
+                              </Badge>
+                            )}
                             {outcome ? (
                               <span
                                 className='min-w-0 truncate'

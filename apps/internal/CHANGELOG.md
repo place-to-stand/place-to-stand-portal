@@ -18,6 +18,10 @@ here, unless its description says `Changelog: none`.
 - **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
 - **Recent items:** the records you opened lately, at the top of Ctrl K and in a new Home widget. They're kept in your browser.
 
+## Week of November 23, 2026
+
+- **Submissions:** contact form messages that look like spam (sales pitches, bots) get a Spam badge, send no emails and don't count as unacknowledged. Not spam on the submission sends the emails it missed; Mark as spam and the new Spam filter are there too.
+
 ## Week of November 16, 2026
 
 - **What's new:** this list, in the user menu and Ctrl K. A dot on your photo means there's something you haven't seen.
