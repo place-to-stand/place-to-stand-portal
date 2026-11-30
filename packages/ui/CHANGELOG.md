@@ -1,5 +1,11 @@
 # @placetostand/ui
 
+## 0.1.2
+
+### Patch Changes
+
+- e2b6e36: Update lucide-react to 1.77 and tailwind-merge to 3.7.1.
+
 ## 0.1.1
 
 ### Patch Changes
