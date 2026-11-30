@@ -20,11 +20,12 @@ function zoomFrames(element: HTMLElement, from: DOMRect): Keyframe[] {
   if (!to.width || !to.height) return []
   const scale = from.width / to.width
   const cut = Math.max(0, to.height - from.height / scale)
+  const transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`
+  // Transform alone stays smooth on a large screenshot; the clip is only
+  // needed when the thumbnail crops it.
+  if (cut < 1) return [{ transform }, { transform: 'none' }]
   return [
-    {
-      transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`,
-      clipPath: `inset(0 0 ${cut}px 0 round ${6 / scale}px)`,
-    },
+    { transform, clipPath: `inset(0 0 ${cut}px 0 round ${6 / scale}px)` },
     { transform: 'none', clipPath: 'inset(0 0 0 0 round 6px)' },
   ]
 }
@@ -36,6 +37,8 @@ const settle = (animation: Animation) =>
   )
 
 export function zoomIn(element: HTMLElement, from: DOMRect | null) {
+  // Started again (React runs effects twice in development): start over.
+  for (const animation of element.getAnimations()) animation.cancel()
   if (!from || reducedMotion()) return
   const frames = zoomFrames(element, from)
   if (frames.length) element.animate(frames, { duration: 300, easing: EASE })
@@ -51,7 +54,11 @@ export function zoomOut(
   const frames = zoomFrames(element, from).reverse()
   if (!frames.length) return Promise.resolve()
   return settle(
-    element.animate(frames, { duration: 220, easing: EASE, fill: 'forwards' })
+    element.animate(frames, {
+      duration: 260,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      fill: 'forwards',
+    })
   )
 }
 

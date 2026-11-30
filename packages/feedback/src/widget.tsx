@@ -8,9 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { MessageSquare } from 'lucide-react'
 
-import { Button } from '@placetostand/ui/button'
 import { PopupContainerProvider } from '@placetostand/ui/popup-container'
 import { TooltipProvider } from '@placetostand/ui/tooltip'
 
@@ -29,6 +27,7 @@ import {
   summarizeConsole,
   type ConsoleEntry,
 } from './diagnostics'
+import { CloseConfirm } from './close-confirm'
 import { Editor } from './editor'
 import { screenshotFile } from './encode'
 import { Layer } from './layer'
@@ -38,6 +37,8 @@ import { ShadowHost } from './shadow-host'
 import { initialState, reducer } from './state'
 import { SentNote } from './sent'
 import { themeStyle, useDark } from './theme'
+import { usePreviewUrl } from './use-preview-url'
+import { TriggerButton } from './trigger-button'
 import type { FeedbackWidgetProps } from './types'
 
 const NO_ENTRIES: readonly ConsoleEntry[] = []
@@ -68,7 +69,6 @@ export function FeedbackWidget({
 }: FeedbackWidgetProps) {
   const [state, dispatch] = useReducer(reducer, initialState)
   const [hidden, setHidden] = useState(false)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [popupRoot, setPopupRoot] = useState<HTMLElement | null>(null)
   const hostRef = useRef<HTMLElement | null>(null)
   const openedAt = useRef(0)
@@ -115,6 +115,16 @@ export function FeedbackWidget({
     returnFocus.current = null
   }, [onOpenChange])
 
+  /** The editor is shrinking back into the panel's thumbnail. */
+  const [editorLeaving, setEditorLeaving] = useState(false)
+
+  // Closing keeps what was written, but the marks go with the screenshot.
+  const [confirmingClose, setConfirmingClose] = useState(false)
+  const requestClose = () => {
+    if (state.marks.length > 0) setConfirmingClose(true)
+    else close()
+  }
+
   // Opened or closed by the site (its own menu item).
   useEffect(() => {
     if (openProp && view === 'closed') open()
@@ -144,35 +154,13 @@ export function FeedbackWidget({
     }
   }, [captureToken])
 
-  // A small copy of the marked-up screenshot for the panel.
   const ready = shot.status === 'ready' ? shot.shot : null
-  useEffect(() => {
-    if (!ready) return
-    let url: string | null = null
-    let cancelled = false
-    try {
-      compose(ready, state.marks, pen, 320).toBlob(
-        blob => {
-          if (cancelled || !blob) return
-          url = URL.createObjectURL(blob)
-          setPreviewUrl(url)
-        },
-        'image/jpeg',
-        0.85
-      )
-    } catch {
-      // A canvas the browser won't read back (some images taint it).
-    }
-    return () => {
-      cancelled = true
-      if (url) URL.revokeObjectURL(url)
-      setPreviewUrl(null)
-    }
-  }, [ready, state.marks, pen])
+  const previewUrl = usePreviewUrl(ready, state.marks, pen)
 
-  // The thank-you closes itself.
+  // The thank-you closes itself; the page is usable again meanwhile.
   useEffect(() => {
     if (view !== 'sent') return
+    returnFocus.current?.focus()
     const timer = setTimeout(close, SENT_CLOSE_MS)
     return () => clearTimeout(timer)
   }, [view, close])
@@ -260,44 +248,43 @@ export function FeedbackWidget({
         style={themeStyle(theme)}
       >
         {trigger === 'button' && view === 'closed' ? (
-          <Button
-            type='button'
-            variant='outline'
-            className='fixed bottom-4 rounded-full shadow-(--popover-shadow) data-[side=left]:left-4 data-[side=right]:right-4'
-            data-side={side}
-            onClick={() => {
+          <TriggerButton
+            side={side}
+            label={buttonLabel}
+            onOpen={() => {
               onOpenChange?.(true)
               open()
             }}
-          >
-            <MessageSquare />
-            {buttonLabel}
-          </Button>
+          />
         ) : null}
 
-        {view !== 'closed' ? (
-          <Layer onEscape={() => view !== 'editing' && close()}>
+        {view === 'form' || view === 'editing' ? (
+          <Layer
+            modal
+            onEscape={() =>
+              view !== 'editing' && !confirmingClose && requestClose()
+            }
+            onOutsideClick={requestClose}
+          >
             {/* Popups need their container in the dialog before anything opens. */}
             {popupRoot ? (
               <TooltipProvider>
                 <PopupContainerProvider container={popupRoot}>
-                  {view === 'form' || view === 'editing' ? (
-                    <Panel
-                      state={state}
-                      dispatch={dispatch}
-                      side={side}
-                      askEmail={askEmail}
-                      previewUrl={previewUrl}
-                      canCaptureScreen={canCaptureScreen()}
-                      consoleSummary={consoleSummary}
-                      recipient={recipient}
-                      hidden={view === 'editing'}
-                      thumbRef={thumbRef}
-                      onCaptureScreen={() => void captureFromScreen()}
-                      onSend={() => void send()}
-                      onClose={close}
-                    />
-                  ) : null}
+                  <Panel
+                    state={state}
+                    dispatch={dispatch}
+                    side={side}
+                    askEmail={askEmail}
+                    previewUrl={previewUrl}
+                    canCaptureScreen={canCaptureScreen()}
+                    consoleSummary={consoleSummary}
+                    recipient={recipient}
+                    hidden={view === 'editing' && !editorLeaving}
+                    thumbRef={thumbRef}
+                    onCaptureScreen={() => void captureFromScreen()}
+                    onSend={() => void send()}
+                    onClose={requestClose}
+                  />
 
                   {view === 'editing' && ready ? (
                     <Editor
@@ -307,24 +294,38 @@ export function FeedbackWidget({
                       origin={() =>
                         thumbRef.current?.getBoundingClientRect() ?? null
                       }
+                      onClosing={() => setEditorLeaving(true)}
                       onDone={marks => {
+                        setEditorLeaving(false)
                         dispatch({ kind: 'markupDone', marks })
                         backToPanel()
                       }}
                       onCancel={() => {
+                        setEditorLeaving(false)
                         dispatch({ kind: 'markupCancel' })
                         backToPanel()
                       }}
                     />
                   ) : null}
 
-                  {view === 'sent' ? (
-                    <SentNote side={side} link={link} onClose={close} />
-                  ) : null}
+                  <CloseConfirm
+                    open={confirmingClose}
+                    onKeep={() => setConfirmingClose(false)}
+                    onClose={() => {
+                      setConfirmingClose(false)
+                      close()
+                    }}
+                  />
                 </PopupContainerProvider>
               </TooltipProvider>
             ) : null}
             <div ref={setPopupRoot} />
+          </Layer>
+        ) : null}
+
+        {view === 'sent' ? (
+          <Layer modal={false}>
+            <SentNote side={side} link={link} onClose={close} />
           </Layer>
         ) : null}
       </div>

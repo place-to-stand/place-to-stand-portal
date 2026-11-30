@@ -15,7 +15,14 @@ import {
 import type { useMarkHistory } from './use-mark-history'
 
 export type Draft = Exclude<Mark, { kind: 'text' }>
-export type TextAt = { x: number; y: number; left: number; top: number }
+/** Where a text mark is being typed; `ratio` is screen pixels per image pixel. */
+export type TextAt = {
+  x: number
+  y: number
+  left: number
+  top: number
+  ratio: number
+}
 type Drag = {
   index: number
   handle: Handle | null
@@ -70,6 +77,7 @@ export function useMarkupPointer({
       y: ((event.clientY - rect.top) / rect.height) * image.height,
       left: event.clientX - rect.left,
       top: event.clientY - rect.top,
+      ratio: rect.width / image.width,
     }
   }
 

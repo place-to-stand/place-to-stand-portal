@@ -1,9 +1,18 @@
 import { useRef } from 'react'
 
-/** The field for a text mark, placed where the screenshot was clicked. */
+const PLACEHOLDER = 'Type, then press Enter'
+
+/**
+ * The field for a text mark, drawn as the mark will be: its top left corner
+ * where the screenshot was clicked, at the mark's size and colour, so the
+ * text stays where it was typed.
+ */
 export function EditorTextField({
   left,
   top,
+  size,
+  pen,
+  widthFor,
   value,
   onChange,
   onCommit,
@@ -11,6 +20,11 @@ export function EditorTextField({
 }: {
   left: number
   top: number
+  /** Screen pixels per unit of the mark's own sizes. */
+  size: number
+  pen: string
+  /** The mark's width on screen for a text, to grow the field as it is typed. */
+  widthFor: (text: string) => number
   value: string
   onChange: (value: string) => void
   /** Enter or leaving the field keeps the text. */
@@ -22,12 +36,22 @@ export function EditorTextField({
   const dropped = useRef(false)
   return (
     <input
-      className='bg-popover text-popover-foreground focus-visible:ring-ring/50 absolute w-56 -translate-y-1/2 rounded-md border px-2 py-1 text-sm shadow-md outline-none focus-visible:ring-[3px]'
-      style={{ left, top }}
+      className='absolute border-0 font-semibold text-white shadow-md ring-2 ring-white/60 outline-none placeholder:text-white/70'
+      style={{
+        left,
+        top,
+        width: Math.ceil(widthFor(value || PLACEHOLDER)) + 2,
+        backgroundColor: pen,
+        fontFamily: 'ui-sans-serif, system-ui, sans-serif',
+        fontSize: 15 * size,
+        lineHeight: `${15 * size}px`,
+        padding: 7 * size,
+        borderRadius: 6 * size,
+      }}
       // oxlint-disable-next-line jsx-a11y-js/no-autofocus -- the text was just placed; typing goes straight in
       autoFocus
       aria-label='Text'
-      placeholder='Type, then press Enter'
+      placeholder={PLACEHOLDER}
       value={value}
       maxLength={120}
       onChange={event => onChange(event.target.value)}

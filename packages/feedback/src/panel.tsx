@@ -90,7 +90,7 @@ export function Panel({
 
   return (
     <form
-      className='bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 fixed bottom-4 flex max-h-[calc(100dvh-2rem)] w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-xl border p-4 shadow-(--popover-shadow) duration-200 data-hidden:invisible data-[side=left]:left-4 data-[side=right]:right-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]'
+      className='bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 fixed bottom-4 flex max-h-[calc(100dvh-2rem)] w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-xl border p-4 shadow-(--popover-shadow) transition-none duration-200 data-hidden:invisible data-[side=left]:left-4 data-[side=right]:right-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]'
       data-side={side}
       data-hidden={hidden ? '' : undefined}
       inert={hidden}

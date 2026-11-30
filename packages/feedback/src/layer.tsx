@@ -1,39 +1,78 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
 /**
- * The open widget sits in a modal `<dialog>`, in the browser's top layer:
- * above anything the site draws, and with the rest of the page inert. That
- * also keeps a site's own modal (an open sheet or dialog) from pulling focus
- * back out of the widget.
+ * The open widget sits in the browser's top layer, above anything the site
+ * draws.
+ *
+ * While the panel is open it is a modal `<dialog>`: the page dims and goes
+ * inert, so a site's own modal (an open sheet or dialog) can't pull focus
+ * back out of the widget, and a click on the dimmed page asks to close.
+ *
+ * The thank-you note is a popover instead: on top, but the page stays usable.
  */
 export function Layer({
   children,
+  modal,
   onEscape,
+  onOutsideClick,
 }: {
   children: ReactNode
-  onEscape: () => void
+  modal: boolean
+  onEscape?: () => void
+  /** A click on the dimmed page, outside the panel. */
+  onOutsideClick?: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const dialog = ref.current
+    const dialog = dialogRef.current
     if (dialog && !dialog.open) {
       dialog.showModal()
       // showModal focuses the first button; the panel names its own start.
       dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
     }
-    return () => dialog?.close()
+    const popover = popoverRef.current
+    try {
+      popover?.showPopover()
+    } catch {
+      // No popover support: it still shows, just under a site's modal.
+    }
+    return () => {
+      dialog?.close()
+      try {
+        popover?.hidePopover()
+      } catch {
+        // Already gone.
+      }
+    }
   }, [])
 
+  if (!modal) {
+    return (
+      <div
+        ref={popoverRef}
+        popover='manual'
+        className='pointer-events-none m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit *:pointer-events-auto'
+      >
+        {children}
+      </div>
+    )
+  }
+
   return (
+    // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-element-interactions, jsx-a11y-js/click-events-have-key-events -- a click on the dimmed page; Escape and the panel's own buttons do the same
     <dialog
-      ref={ref}
-      className='m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent'
+      ref={dialogRef}
+      className='animate-in fade-in-0 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-black/50 p-0 text-inherit duration-200 backdrop:bg-transparent'
       aria-label='Feedback'
       // Escape anywhere in the widget, unless the editor took it first.
       onCancel={event => {
         event.preventDefault()
-        onEscape()
+        onEscape?.()
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) onOutsideClick?.()
       }}
     >
       {children}

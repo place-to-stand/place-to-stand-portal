@@ -24,6 +24,7 @@ export function Editor({
   marks: initialMarks,
   pen,
   origin,
+  onClosing,
   onDone,
   onCancel,
 }: {
@@ -32,6 +33,8 @@ export function Editor({
   pen: string
   /** Where the screenshot's thumbnail sits, to grow from and shrink into. */
   origin: () => DOMRect | null
+  /** The screenshot starts shrinking back: show what it shrinks into. */
+  onClosing: () => void
   onDone: (marks: Mark[]) => void
   onCancel: () => void
 }) {
@@ -49,6 +52,10 @@ export function Editor({
   const [textAt, setTextAt] = useState<TextAt | null>(null)
   const [text, setText] = useState('')
   const [confirming, setConfirming] = useState(false)
+  /** Measures the text field, so it grows the way the label will. */
+  const [textContext] = useState(() =>
+    document.createElement('canvas').getContext('2d')
+  )
 
   /** Image pixels per screen pixel. */
   const scale = () => {
@@ -96,6 +103,7 @@ export function Editor({
     const result = withText()
     const from = origin()
     setSelected(null)
+    onClosing()
     void fade(toolbarRef.current, false, { duration: 120 })
     void fade(backdropRef.current, false, { duration: 220 })
     const shrink = stageRef.current
@@ -206,12 +214,10 @@ export function Editor({
       tabIndex={-1}
       onKeyDown={onKeyDown}
       onPointerDown={event => {
-        // A click around the screenshot: let go of the selection, or
-        // close when nothing has changed.
+        // A click around the screenshot closes it, keeping the marks: they
+        // stay editable, so nothing is lost.
         if (!(event.target as HTMLElement).hasAttribute('data-backdrop')) return
-        commitText()
-        if (selected !== null) setSelected(null)
-        else if (!dirty) close(false)
+        close(true)
       }}
     >
       <div
@@ -259,6 +265,13 @@ export function Editor({
             <EditorTextField
               left={textAt.left}
               top={textAt.top}
+              size={unit * textAt.ratio}
+              pen={pen}
+              widthFor={value =>
+                textContext
+                  ? labelSize(textContext, value, unit).width * textAt.ratio
+                  : 0
+              }
               value={text}
               onChange={setText}
               onCommit={refocus => {
