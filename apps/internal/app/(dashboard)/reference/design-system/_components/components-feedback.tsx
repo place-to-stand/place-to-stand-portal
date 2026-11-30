@@ -124,14 +124,14 @@ export function ComponentsEmptyLoading() {
           className='[&>div]:w-full'
         >
           <EmptyState
-            message='Drop files here or click to upload'
+            message='Drop or paste files here, or click to upload'
             onClick={() => undefined}
           >
             <div className='flex items-center gap-2'>
               <Paperclip className='text-muted-foreground/70 h-6 w-6' />
               <div className='text-left'>
                 <p className='font-medium'>
-                  Drop files here or click to upload
+                  Drop or paste files here, or click to upload
                 </p>
                 <p className='text-muted-foreground text-xs'>
                   Images, videos, PDFs, or ZIPs up to 50 MB

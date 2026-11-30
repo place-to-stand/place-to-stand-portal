@@ -186,14 +186,16 @@ export function TaskAttachmentsField({
           disabledReason: addReason,
         }}
         isEmpty={attachments.length === 0}
-        emptyMessage='Drop files here or click to upload'
+        emptyMessage='Drop or paste files here, or click to upload'
         emptyActive={isDragActive}
         emptyContent={
           // The drop zone keeps its own content in the shared empty box.
           <div className='flex items-center gap-2'>
             <CONCEPT_ICONS.attachment className='text-muted-foreground/70 h-6 w-6' />
             <div className='text-left'>
-              <p className='font-medium'>Drop files here or click to upload</p>
+              <p className='font-medium'>
+                Drop or paste files here, or click to upload
+              </p>
               <p className='text-muted-foreground text-xs'>
                 Images, videos, PDFs, or ZIPs up to {maxSizeLabel}
               </p>
