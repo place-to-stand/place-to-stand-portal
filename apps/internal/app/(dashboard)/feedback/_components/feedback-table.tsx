@@ -1,5 +1,7 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
+
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check } from 'lucide-react'
@@ -39,7 +41,6 @@ import {
   reopenFeedback,
 } from '../actions'
 import { bulkCloseFeedback } from '../actions/bulk-close'
-import { FeedbackArchiveDialog } from './feedback-archive-dialog'
 import { FeedbackSheet } from './feedback-sheet'
 import { FeedbackTableRow } from './feedback-table-row'
 
@@ -85,8 +86,7 @@ export function FeedbackTable({
   const searchParams = useSearchParams()
   const { toast } = useToast()
   const startRefresh = useStartRefresh()
-  const [archiveTarget, setArchiveTarget] =
-    useState<FeedbackReportRecord | null>(null)
+  const archivedToast = useArchivedToast()
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
   const selection = useRowSelection(
@@ -148,7 +148,8 @@ export function FeedbackTable({
       report: FeedbackReportRecord,
       action: (input: { id: string }) => Promise<{ error?: string }>,
       errorTitle: string,
-      removesRow: boolean
+      removesRow: boolean,
+      onSuccess?: () => void
     ) => {
       setPendingId(report.id)
       startTransition(async () => {
@@ -164,6 +165,7 @@ export function FeedbackTable({
           router.refresh()
           return
         }
+        onSuccess?.()
         refreshAfterAction(removesRow)
       })
     },
@@ -234,7 +236,24 @@ export function FeedbackTable({
                       showProject={showProject}
                       pending={pendingId === report.id}
                       onOpen={() => select(report.id)}
-                      onArchive={() => setArchiveTarget(report)}
+                      onArchive={() =>
+                        runRowAction(
+                          report,
+                          archiveFeedback,
+                          'Unable to archive the report',
+                          true,
+                          () =>
+                            archivedToast({
+                              entity: 'feedback',
+                              ids: [report.id],
+                              restoredLink: 'feedback',
+                              title: 'Report archived',
+                              link: toastLink('feedback', report.id, {
+                                archived: true,
+                              }),
+                            })
+                        )
+                      }
                       onRestore={() =>
                         runRowAction(
                           report,
@@ -280,23 +299,6 @@ export function FeedbackTable({
         totalItems={totalCount}
         pageSize={pageSize}
         onPageChange={page => goToPage(page)}
-      />
-
-      <FeedbackArchiveDialog
-        open={archiveTarget !== null}
-        confirmDisabled={pendingId !== null}
-        onCancel={() => setArchiveTarget(null)}
-        onConfirm={() => {
-          if (!archiveTarget) return
-          const target = archiveTarget
-          setArchiveTarget(null)
-          runRowAction(
-            target,
-            archiveFeedback,
-            'Unable to archive the report',
-            true
-          )
-        }}
       />
 
       {ownsSheet ? (

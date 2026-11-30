@@ -1,5 +1,6 @@
 'use client'
 
+import { filesFromClipboard } from '@/lib/projects/task-sheet/clipboard-files'
 import { SaveConflictDialog } from '@/components/sheets/save-conflict-dialog'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import { EntityList } from '@/components/sheets/entity-list'
@@ -10,13 +11,13 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent,
   type DragEvent,
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { ClipboardList, HelpCircle } from 'lucide-react'
 
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import {
   Tooltip,
@@ -98,7 +99,6 @@ export function TaskSheet(props: TaskSheetProps) {
   const {
     form,
     isPending,
-    isDeleteDialogOpen,
     assigneeItems,
     homeItems,
     homeGroups,
@@ -114,8 +114,6 @@ export function TaskSheet(props: TaskSheetProps) {
     handleSheetOpenChange,
     handleFormSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     resolveDisabledReason,
     editorKey,
     taskStatuses,
@@ -320,6 +318,23 @@ export function TaskSheet(props: TaskSheetProps) {
     [dropDisabled, handleAttachmentUpload, hasDraggedFiles]
   )
 
+  // A pasted file (a screenshot, a copied file) attaches like a dropped
+  // one. Caught before the text editors see it, so a screenshot pasted into
+  // the description or a comment lands in Attachments; pasted text is left
+  // alone.
+  const handlePaste = useCallback(
+    (event: ClipboardEvent<HTMLDivElement>) => {
+      const files = filesFromClipboard(event.clipboardData)
+      // While attaching is off (an upload running, no rights), the paste
+      // goes on to its own target instead of vanishing.
+      if (files.length === 0 || dropDisabled) return
+      event.preventDefault()
+      event.stopPropagation()
+      handleAttachmentUpload(files)
+    },
+    [dropDisabled, handleAttachmentUpload]
+  )
+
   const taskProject = useMemo(() => {
     if (!props.task) {
       return null
@@ -474,6 +489,7 @@ export function TaskSheet(props: TaskSheetProps) {
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
+                onPasteCapture={handlePaste}
               >
                 <SheetNoticeSlot className='px-6' />
                 <TaskSheetForm
@@ -682,15 +698,6 @@ export function TaskSheet(props: TaskSheetProps) {
           onMutationSuccess={handleTimeLogMutationSuccess}
         />
       ) : null}
-      <ArchiveConfirmDialog
-        open={isDeleteDialogOpen}
-        entity='task'
-        name={props.task?.title || 'this task'}
-        list='the project board'
-        pending={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       {unsavedChangesDialog}
       <SaveConflictDialog
         guard={saveConflict}

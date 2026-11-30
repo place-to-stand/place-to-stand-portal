@@ -1,13 +1,7 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from 'react'
+import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useCallback, useEffect, useMemo, useRef, useTransition } from 'react'
 import {
   useFieldArray,
   useForm,
@@ -95,7 +89,6 @@ type UseInvoiceSheetStateReturn = {
   standardField: FieldState
   submitButton: SubmitButtonState
   deleteButton: DeleteButtonState
-  isDeleteDialogOpen: boolean
   unsavedChangesDialog: SheetLifecycle['unsavedChangesDialog']
   confirmDiscard: SheetLifecycle['confirmDiscard']
   saveConflict: SheetLifecycle['saveConflict']
@@ -107,8 +100,6 @@ type UseInvoiceSheetStateReturn = {
   handleSheetOpenChange: (open: boolean) => void
   handleSubmit: (values: InvoiceFormValues, mode?: SheetSaveMode) => void
   handleRequestDelete: () => void
-  handleCancelDelete: () => void
-  handleConfirmDelete: () => void
   handleAddLineItem: () => void
   handleRemoveLineItem: (index: number) => void
   handleRestoreLineItem: (index: number) => void
@@ -140,7 +131,6 @@ export function useInvoiceSheetState({
   // button label. The save transition and the quiet one come from
   // useSheetLifecycle.
   const [isLoading, startLoadTransition] = useTransition()
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const invoiceWithLineItemsRef = useRef<InvoiceWithLineItems | null>(null)
   // Read inside the load effect without re-running it (a new callback each
   // render would reset the form mid-edit).
@@ -149,6 +139,7 @@ export function useInvoiceSheetState({
     onOpenChangeRef.current = onOpenChange
   }, [onOpenChange])
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   const clientOptions = useMemo<ClientOption[]>(
     () => buildClientOptions(clients),
@@ -570,21 +561,6 @@ export function useInvoiceSheetState({
     if (!invoice || invoice.deleted_at || isPending) {
       return
     }
-
-    setIsDeleteDialogOpen(true)
-  }, [invoice, isPending])
-
-  const handleCancelDelete = useCallback(() => {
-    if (isPending) return
-    setIsDeleteDialogOpen(false)
-  }, [isPending])
-
-  const handleConfirmDelete = useCallback(() => {
-    if (!invoice || invoice.deleted_at || isPending) {
-      return
-    }
-
-    setIsDeleteDialogOpen(false)
     startSave(async () => {
       form.clearErrors()
 
@@ -620,10 +596,11 @@ export function useInvoiceSheetState({
           targetId: invoice.id,
         })
 
-        toast({
+        archivedToast({
+          entity: 'invoice',
+          ids: [invoice.id],
+          restoredLink: 'invoice',
           title: 'Invoice archived',
-          description:
-            'It will be hidden from active views but remains available historically.',
           link: toastLink('invoice', invoice.id, { archived: true }),
         })
 
@@ -644,7 +621,16 @@ export function useInvoiceSheetState({
         })
       }
     })
-  }, [form, invoice, isPending, onComplete, onOpenChange, startSave, toast])
+  }, [
+    archivedToast,
+    form,
+    invoice,
+    isPending,
+    onComplete,
+    onOpenChange,
+    startSave,
+    toast,
+  ])
 
   const handleAddLineItem = useCallback(() => {
     fieldArray.append(createEmptyLineItem())
@@ -769,7 +755,6 @@ export function useInvoiceSheetState({
     standardField,
     submitButton,
     deleteButton,
-    isDeleteDialogOpen,
     unsavedChangesDialog,
     confirmDiscard,
     saveConflict,
@@ -780,8 +765,6 @@ export function useInvoiceSheetState({
     handleSheetOpenChange,
     handleSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     handleAddLineItem,
     handleRemoveLineItem,
     handleRestoreLineItem,

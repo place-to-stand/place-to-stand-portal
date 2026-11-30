@@ -16,6 +16,7 @@
 export type ShortcutGroup =
   | 'Anywhere'
   | 'Sheets and page forms'
+  | 'Lists and boards'
   | 'Project board'
   | 'Planning chat'
   | 'Text editor'
@@ -34,6 +35,7 @@ export type Shortcut = {
 const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   'Anywhere',
   'Sheets and page forms',
+  'Lists and boards',
   'Project board',
   'Planning chat',
   'Text editor',
@@ -80,6 +82,35 @@ export const SHORTCUTS = {
     keys: 'escape',
     label: 'Close',
     group: 'Sheets and page forms',
+  },
+
+  // Lists and boards (lib/keyboard/list-focus.ts). ↓ with nothing focused
+  // starts at the first row or card.
+  nextRow: {
+    keys: 'arrowdown',
+    label: 'Next row or card',
+    group: 'Lists and boards',
+  },
+  previousRow: {
+    keys: 'arrowup',
+    label: 'Previous row or card',
+    group: 'Lists and boards',
+  },
+  leftColumn: {
+    keys: 'arrowleft',
+    label: 'Card in the column to the left',
+    group: 'Lists and boards',
+  },
+  rightColumn: {
+    keys: 'arrowright',
+    label: 'Card in the column to the right',
+    group: 'Lists and boards',
+  },
+  // Handled by the row and card themselves, listed for completeness.
+  openRow: {
+    keys: 'enter',
+    label: 'Open the row or card',
+    group: 'Lists and boards',
   },
 
   // Project board (use-record-cycle)

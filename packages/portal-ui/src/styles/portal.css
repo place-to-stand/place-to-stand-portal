@@ -136,3 +136,48 @@
   --color-email-accent-frame: #62822a;
   --color-email-accent-ink: #4d7c0f;
 }
+
+/* Logo spin, as on the marketing site (BlueprintMark adds .is-spinning when
+   the pointer enters the logo or it gets keyboard focus, and clears it when
+   the spin ends). The dot turns a half turn clockwise and the frame a half
+   turn anticlockwise, together, each overshooting by 12deg before settling
+   (550ms). The dot sits inside the frame, so its keyframes add the frame's
+   turn back in: +360deg against -180deg shows as a clockwise half turn. */
+@keyframes logo-spin-outer {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  70% {
+    transform: rotate(-192deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(-180deg);
+  }
+}
+@keyframes logo-spin-inner {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  70% {
+    transform: rotate(384deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.logo-mark.is-spinning {
+  animation: logo-spin-outer 550ms both;
+}
+.logo-mark.is-spinning .logo-mark-inner {
+  animation: logo-spin-inner 550ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-mark.is-spinning,
+  .logo-mark.is-spinning .logo-mark-inner {
+    animation: none;
+  }
+}

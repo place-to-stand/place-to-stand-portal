@@ -15,7 +15,7 @@ import { setLeadAssignee } from '../_actions/set-lead-assignee'
 /**
  * Right-click on a lead card: Edit, Duplicate, Set assignee, Send to top /
  * bottom, Archive.
- * Archive confirms with the same dialog as the lead sheet's.
+ * Archive acts at once, with Undo in its toast, as the lead sheet does.
  */
 export function LeadContextMenu({
   lead,
@@ -32,10 +32,9 @@ export function LeadContextMenu({
   move?: CardEdgeMoves
   children: ReactElement<Record<string, unknown>>
 }) {
-  const { requestArchive, isPending, dialog } = useRecordArchive({
+  const { requestArchive, isPending } = useRecordArchive({
     entity: 'lead',
     noun: 'lead',
-    list: 'the board',
     archive: async id => {
       const result = await archiveLead({ leadId: id })
       return result.success ? null : (result.error ?? 'Something went wrong.')
@@ -63,7 +62,6 @@ export function LeadContextMenu({
       >
         {children}
       </RecordContextMenu>
-      {dialog}
     </>
   )
 }

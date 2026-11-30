@@ -24,6 +24,8 @@ type ArchiveConfirmDialogProps = {
 }
 
 /**
+ * Only for an archive Undo can't fully reverse (`useArchiveConfirm`), or a
+ * record with no restore; every other archive acts at once with Undo.
  * The one archive confirmation: "Archive <entity>?", then "Archiving <name>
  * hides it from <list>. Its history stays." Archiving is a soft delete, so
  * nothing is lost and it can be restored.

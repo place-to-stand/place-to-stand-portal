@@ -6,6 +6,7 @@ import { HoursWidget } from '../hours-widget'
 import { MyTasksWidget } from '../my-tasks-widget'
 import { NotificationsWidget } from '../notifications-widget'
 import { RecentActivityOverviewWidget } from '../recent-activity-overview-widget'
+import { RecentItemsWidget } from '../recent-items-widget'
 import { PipelineWidget, QuietLeadsWidget } from '../sales-widgets'
 import type { DashboardWidgetData } from './types'
 
@@ -16,6 +17,7 @@ export const DASHBOARD_WIDGET_LABELS: Record<DashboardWidgetId, string> = {
   'recent-activity': 'Recent activity',
   'quiet-leads': 'My aging leads',
   pipeline: 'Leads pipeline',
+  'recent-items': 'Recent items',
 }
 
 type WidgetRendererProps = {
@@ -45,6 +47,8 @@ export function WidgetRenderer({ id, data, className }: WidgetRendererProps) {
       ) : null
     case 'recent-activity':
       return <RecentActivityOverviewWidget className={className} />
+    case 'recent-items':
+      return <RecentItemsWidget className={className} />
     case 'quiet-leads':
       return data.sales ? (
         <QuietLeadsWidget data={data.sales} className={className} />

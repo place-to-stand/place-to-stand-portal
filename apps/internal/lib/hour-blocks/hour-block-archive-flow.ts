@@ -1,4 +1,5 @@
 import { softDeleteHourBlock } from '@/app/(dashboard)/hour-blocks/actions'
+import type { useArchivedToast } from '@/components/table/use-archived-toast'
 import { toastLink, type useToast } from '@/components/ui/use-toast'
 import {
   finishSettingsInteraction,
@@ -8,6 +9,7 @@ import {
 import type { HourBlockWithClient } from './hour-block-form'
 
 type Toast = ReturnType<typeof useToast>['toast']
+type ArchivedToast = ReturnType<typeof useArchivedToast>
 
 /**
  * Archives an hour block from its sheet and reports the result as toasts.
@@ -15,7 +17,8 @@ type Toast = ReturnType<typeof useToast>['toast']
  */
 export async function archiveHourBlockFromSheet(
   hourBlock: HourBlockWithClient,
-  toast: Toast
+  toast: Toast,
+  archivedToast: ArchivedToast
 ): Promise<boolean> {
   const interaction = startSettingsInteraction({
     entity: 'hour_block',
@@ -49,10 +52,11 @@ export async function archiveHourBlockFromSheet(
       targetId: hourBlock.id,
     })
 
-    toast({
+    archivedToast({
+      entity: 'hourBlock',
+      ids: [hourBlock.id],
+      restoredLink: 'hour-block',
       title: 'Hour block archived',
-      description:
-        'It will be hidden from active tracking but remains available historically.',
       link: toastLink('hour-block', hourBlock.id, { archived: true }),
     })
     if (result.warning) {

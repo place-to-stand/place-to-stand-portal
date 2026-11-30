@@ -73,6 +73,18 @@ export const CAPABILITIES = {
     surfaces: ['app'],
   },
 
+  'portal.recent_items': {
+    area: 'Portal',
+    label: 'Recent items',
+    description:
+      'The records you opened lately, in the command palette and on Home. Kept in your browser.',
+    roles: STAFF,
+    surfaces: ['app'],
+    scope: {
+      SALES: { detail: 'Only companies, people and leads.' },
+    },
+  },
+
   // Dashboard
   'dashboard.home': {
     area: 'Dashboard',
@@ -116,6 +128,14 @@ export const CAPABILITIES = {
     description: 'Logged hours across the agency for the month.',
     roles: ADMIN_ONLY,
     surfaces: ['app'],
+  },
+  'widget.recent_items': {
+    area: 'Dashboard',
+    label: 'Recent items widget',
+    description: 'The records you opened lately, newest first.',
+    roles: STAFF,
+    surfaces: ['app'],
+    scope: { SALES: { detail: 'Only companies, people and leads.' } },
   },
   'widget.recent_activity': {
     area: 'Dashboard',

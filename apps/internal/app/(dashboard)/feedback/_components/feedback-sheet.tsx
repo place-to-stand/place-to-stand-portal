@@ -1,5 +1,7 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
+
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -25,7 +27,6 @@ import type { FeedbackReportRecord } from '@/lib/feedback/types'
 import { isSpamReason, SPAM_REASON_LABELS } from '@/lib/form-submissions/spam'
 
 import { archiveFeedback, turnFeedbackIntoTask } from '../actions'
-import { FeedbackArchiveDialog } from './feedback-archive-dialog'
 import { FeedbackReportConsole } from './feedback-sheet-console'
 import {
   FeedbackReportFacts,
@@ -57,7 +58,7 @@ export function FeedbackSheet({
   const router = useRouter()
   const { toast } = useToast()
   const [isPending, startTransition] = useTransition()
-  const [archiveOpen, setArchiveOpen] = useState(false)
+  const archivedToast = useArchivedToast()
   const [retained, setRetained] = useState(report)
 
   // Keep the last report through the close animation.
@@ -68,7 +69,10 @@ export function FeedbackSheet({
     (
       action: (input: { id: string }) => Promise<{ error?: string }>,
       errorTitle: string,
-      { closes = false }: { closes?: boolean } = {}
+      {
+        closes = false,
+        onSuccess,
+      }: { closes?: boolean; onSuccess?: () => void } = {}
     ) => {
       if (!shown) return
       startTransition(async () => {
@@ -83,6 +87,7 @@ export function FeedbackSheet({
           router.refresh()
           return
         }
+        onSuccess?.()
         if (closes) {
           onOpenChange(false)
           if (onRowRemoved) {
@@ -144,7 +149,21 @@ export function FeedbackSheet({
             archived ? null : (
               <SheetRecordMenu
                 noun='Report'
-                onRequestArchive={() => setArchiveOpen(true)}
+                onRequestArchive={() =>
+                  run(archiveFeedback, 'Unable to archive the report', {
+                    closes: true,
+                    onSuccess: () =>
+                      archivedToast({
+                        entity: 'feedback',
+                        ids: [shown.id],
+                        restoredLink: 'feedback',
+                        title: 'Report archived',
+                        link: toastLink('feedback', shown.id, {
+                          archived: true,
+                        }),
+                      }),
+                  })
+                }
                 archiveDisabled={isPending}
               />
             )
@@ -223,18 +242,6 @@ export function FeedbackSheet({
             />
           </div>
         </div>
-
-        <FeedbackArchiveDialog
-          open={archiveOpen}
-          confirmDisabled={isPending}
-          onCancel={() => setArchiveOpen(false)}
-          onConfirm={() => {
-            setArchiveOpen(false)
-            run(archiveFeedback, 'Unable to archive the report', {
-              closes: true,
-            })
-          }}
-        />
       </SheetContent>
     </Sheet>
   )

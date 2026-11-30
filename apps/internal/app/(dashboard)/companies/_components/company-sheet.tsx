@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { cn } from '@/lib/utils'
 import { SHEET_SECTIONS_CLASS } from '@/components/sheets/sheet-section'
 
@@ -16,8 +17,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { archiveCompanyExtra } from '../_lib/archive-copy'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
 import { ARCHIVE_BILLED_REFUSAL } from '@/lib/companies/archive-refusal'
 import { CLIENT_PRIMARY_ADMIN_ONLY } from '@/lib/companies/people-copy'
 import { Skeleton } from '@placetostand/ui/skeleton'
@@ -111,8 +112,8 @@ export function CompanySheet({
   const router = useRouter()
   const queryClient = useQueryClient()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   const [isPending, startTransition] = useTransition()
-  const [archiveOpen, setArchiveOpen] = useState(false)
   // The Client column's billing state (admins); read by Save.
   const billingRef = useRef<CompanyBillingHandle>(null)
   const [billingDirty, setBillingDirty] = useState(false)
@@ -436,12 +437,28 @@ export function CompanySheet({
     historyKey: companyId ?? 'company:new',
   })
 
+  // A former client's people lose portal access on archive, which Undo
+  // can't give back, so that archive asks first.
+  const archiveConfirm = useArchiveConfirm()
+  const requestArchive = () => {
+    if (!company?.formerClientId) {
+      handleArchive()
+      return
+    }
+    archiveConfirm.ask({
+      entity: 'company',
+      name: company.name,
+      list: 'active companies',
+      extra: archiveCompanyExtra(true),
+      run: handleArchive,
+    })
+  }
+
   // Archived companies are restored from the archive list, not here.
   const handleArchive = useCallback(() => {
     if (!companyId || isArchived) return
     startTransition(async () => {
       const result = await archiveCompany(companyId)
-      setArchiveOpen(false)
       if (!result.ok) {
         toast({
           variant: 'destructive',
@@ -451,15 +468,26 @@ export function CompanySheet({
         })
         return
       }
-      toast({
+      archivedToast({
+        entity: 'company',
+        ids: [companyId],
+        name: company?.name,
+        restoredLink: 'company',
         title: 'Company archived',
-        description: company?.name,
         link: toastLink('company', companyId),
       })
       await refresh()
       onClose()
     })
-  }, [company?.name, companyId, isArchived, onClose, refresh, toast])
+  }, [
+    archivedToast,
+    company?.name,
+    companyId,
+    isArchived,
+    onClose,
+    refresh,
+    toast,
+  ])
 
   // Sales builds the directory, client companies included; the staff
   // company's people and a client's primary contact stay admin-only (the
@@ -528,7 +556,7 @@ export function CompanySheet({
               isEditing && company && !isArchived ? (
                 <SheetRecordMenu
                   noun='Company'
-                  onRequestArchive={() => setArchiveOpen(true)}
+                  onRequestArchive={requestArchive}
                   archiveDisabled={isPending || Boolean(archiveRefusal)}
                   archiveDisabledReason={
                     isPending ? PENDING_REASON : archiveRefusal
@@ -672,17 +700,8 @@ export function CompanySheet({
           )}
         </SheetContent>
       </Sheet>
-      <ArchiveConfirmDialog
-        open={archiveOpen}
-        entity='company'
-        name={company?.name || 'this company'}
-        list='the Companies list'
-        extra={archiveCompanyExtra(Boolean(company?.formerClientId))}
-        pending={isPending}
-        onCancel={() => setArchiveOpen(false)}
-        onConfirm={handleArchive}
-      />
       {unsavedChangesDialog}
+      {archiveConfirm.dialog}
       <SaveConflictDialog
         guard={saveConflict}
         yours={() => form.getValues()}

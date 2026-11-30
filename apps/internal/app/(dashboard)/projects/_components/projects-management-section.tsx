@@ -13,7 +13,6 @@ import { sortClientsByName } from '@/lib/projects/sheet/project-sheet-form'
 import type { AdminUserForOwner } from '@/lib/projects/sheet/project-sheet-ui-state'
 
 import { ProjectSheet } from '@/app/(dashboard)/projects/project-sheet'
-import { ProjectLifecycleDialogs } from '@/components/projects/table/project-lifecycle-dialogs'
 import { ProjectsTableSection } from '@/components/projects/table/projects-table-section'
 import { BulkActionBar, useRowSelection } from '@/components/table/bulk-select'
 import { type ContractorUserSummary } from '@/components/projects/table/types'
@@ -64,7 +63,6 @@ export function ProjectsManagementSection({
   const {
     sheetOpen,
     selectedProject,
-    deleteTarget,
     pendingDeleteId,
     pendingRestoreId,
     isPending,
@@ -72,8 +70,6 @@ export function ProjectsManagementSection({
     handleSheetOpenChange,
     handleSheetComplete,
     requestDelete,
-    cancelDelete,
-    confirmDelete,
     restoreProject,
   } = controller
 
@@ -97,12 +93,6 @@ export function ProjectsManagementSection({
   return (
     <div className='space-y-4'>
       <PagePanel className='space-y-4'>
-        <ProjectLifecycleDialogs
-          deleteTarget={deleteTarget}
-          isPending={isPending}
-          onCancelDelete={cancelDelete}
-          onConfirmDelete={confirmDelete}
-        />
         {filters}
         <ProjectsTableSection
           projects={projects}

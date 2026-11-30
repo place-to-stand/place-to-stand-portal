@@ -19,7 +19,7 @@ import {
 export type FeedbackSheetRun = (
   action: (input: { id: string }) => Promise<{ error?: string }>,
   errorTitle: string,
-  options?: { closes?: boolean }
+  options?: { closes?: boolean; onSuccess?: () => void }
 ) => void
 
 /**

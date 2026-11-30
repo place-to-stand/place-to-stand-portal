@@ -100,3 +100,18 @@ test('Enter sends, Shift+Enter does not', () => {
     )
   )
 })
+
+test('arrows move through lists, but not with Shift or ⌘', () => {
+  assert.ok(matchesShortcut(press('ArrowDown'), SHORTCUTS.nextRow))
+  assert.ok(matchesShortcut(press('ArrowUp'), SHORTCUTS.previousRow))
+  assert.ok(matchesShortcut(press('ArrowLeft'), SHORTCUTS.leftColumn))
+  assert.ok(matchesShortcut(press('ArrowRight'), SHORTCUTS.rightColumn))
+  assert.ok(
+    !matchesShortcut(press('ArrowDown', { shiftKey: true }), SHORTCUTS.nextRow)
+  )
+  assert.ok(
+    !matchesShortcut(press('ArrowDown', { metaKey: true }), SHORTCUTS.nextRow)
+  )
+  assert.equal(formatShortcut('arrowdown', true), '↓')
+  assert.equal(formatShortcut('arrowright', false), '→')
+})

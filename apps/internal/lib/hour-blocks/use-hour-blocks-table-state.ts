@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -54,13 +55,11 @@ export function useHourBlocksTableState({
   }
   const sheetOpen = isCreating || Boolean(selectedBlock)
   const sheetBlock = isCreating ? null : (selectedBlock ?? lastOpenedBlock)
-  const [deleteTarget, setDeleteTarget] = useState<HourBlockWithClient | null>(
-    null
-  )
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [pendingRestoreId, setPendingRestoreId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   const sortedClients = useMemo(
     () =>
@@ -90,30 +89,12 @@ export function useHourBlocksTableState({
     router.refresh()
   }
 
-  const handleRequestDelete = (block: HourBlockWithClient) => {
-    if (block.deleted_at || isPending) {
+  const handleRequestDelete = (target: HourBlockWithClient) => {
+    if (target.deleted_at || isPending) {
       return
     }
 
-    setDeleteTarget(block)
-  }
-
-  const handleCancelDelete = () => {
-    if (isPending) {
-      return
-    }
-
-    setDeleteTarget(null)
-  }
-
-  const handleConfirmDelete = () => {
-    if (!deleteTarget || deleteTarget.deleted_at) {
-      setDeleteTarget(null)
-      return
-    }
-
-    const block = deleteTarget
-    setDeleteTarget(null)
+    const block = target
     setPendingDeleteId(block.id)
 
     startTransition(async () => {
@@ -130,10 +111,11 @@ export function useHourBlocksTableState({
           return
         }
 
-        toast({
+        archivedToast({
+          entity: 'hourBlock',
+          ids: [block.id],
+          restoredLink: 'hour-block',
           title: 'Hour block archived',
-          description:
-            'The hour block is hidden from active tracking but remains in history.',
           link: toastLink('hour-block', block.id, { archived: true }),
         })
         if (result.warning) {
@@ -205,12 +187,6 @@ export function useHourBlocksTableState({
     openEdit,
     handleSheetOpenChange,
     handleComplete,
-    deleteDialog: {
-      open: Boolean(deleteTarget),
-      target: deleteTarget,
-      onCancel: handleCancelDelete,
-      onConfirm: handleConfirmDelete,
-    },
     isPending,
     pendingDeleteId,
     pendingRestoreId,

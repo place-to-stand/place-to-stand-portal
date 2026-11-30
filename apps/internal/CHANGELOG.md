@@ -13,6 +13,12 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
+- **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
+- **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
+- **Recent items:** the records you opened lately, at the top of Ctrl K and in a new Home widget. They're kept in your browser.
+- **Lists:** hover the icon beside a count (people on a company, projects on a client) to see the records, as well as the number.
+- **Logo:** the logo matches the new website: a solid frame, and the square spins when you hover it.
 - **Feedback:** a new Feedback list (and a Feedback tab on each project) collects bugs, requests and questions sent from a project's website, with a marked-up screenshot and a link to the visitor's session. Each report is New until you turn it into a task, close it or mark it as spam, and the list shows who did. Tick several to close or archive them together. Each project chooses whether it takes feedback and from which websites.
 - **Send feedback:** report a portal bug, request or question from the user menu or Ctrl K. A screenshot of the page comes attached (switch it off if you like) and you can draw, point, box, write or hide things on it, then move or resize what you added. Bug reports can carry the page's console errors and failed requests, shown on the report. Pick the project these land in on its Feedback tab.
 - **User menu:** split into your own settings and Help (Get help, What's new, Send feedback, Keyboard shortcuts), the same groups as Ctrl K.
