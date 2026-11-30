@@ -179,10 +179,11 @@ test('sales can’t change a client’s primary contact', async ({ page }) => {
   await expect(
     sheet.getByRole('button', { name: 'Add person' }).first()
   ).toBeEnabled()
+  // The seed gives the first client people. Wait for them rather than
+  // count(): the sheet's people load after it opens.
   const stars = sheet.getByRole('button', {
     name: /^Primary contact: .+$/,
   })
-  test.skip((await stars.count()) === 0, 'the client has no people')
   await expect(stars.first()).toBeDisabled()
 })
 
