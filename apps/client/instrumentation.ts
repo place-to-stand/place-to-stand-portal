@@ -24,13 +24,16 @@ export const onRequestError: Instrumentation.onRequestError = async (
 
     const err = error as Error & { digest?: string }
     // Returns void; shutdown() awaits the pending capture and flushes it.
-    client.captureException(err, distinctIdFromCookie(request.headers, key), {
-      digest: err.digest,
-      path: request.path,
-      method: request.method,
-      routePath: context.routePath,
-      routeType: context.routeType,
-      renderSource: context.renderSource,
+    client.captureException(err, {
+      distinctId: distinctIdFromCookie(request.headers, key),
+      properties: {
+        digest: err.digest,
+        path: request.path,
+        method: request.method,
+        routePath: context.routePath,
+        routeType: context.routeType,
+        renderSource: context.renderSource,
+      },
     })
     await client.shutdown()
   } catch (reportError) {

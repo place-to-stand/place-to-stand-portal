@@ -204,6 +204,9 @@ test('sales adds a person to a client company, never with portal access', async 
   await expect(created).toBeHidden()
 
   let companyName: string | null = null
+  // Set once the company save that adds them has gone through, so cleanup
+  // knows there is a membership to end.
+  let joined = false
   try {
     const opened = await openClientPeople(page)
     test.skip(!opened, 'no client company to open')
@@ -228,6 +231,7 @@ test('sales adds a person to a client company, never with portal access', async 
     await sheet.getByRole('button', { name: 'Save and close' }).click()
     const captured = await saveRequest
     await expect(sheet).toBeHidden()
+    joined = true
 
     // Joined, and no portal switch for Sales.
     const reopened = await openClientPeople(page)
@@ -255,24 +259,33 @@ test('sales adds a person to a client company, never with portal access', async 
     )
   } finally {
     // Remove them from the company again, then archive them.
-    if (companyName) {
+    // The sheet's people load after it opens: click() waits for the Remove
+    // button, where count() would read the list before it arrived, skip the
+    // removal and leave them at the company.
+    if (companyName && joined) {
       const opened = await openClientPeople(page)
       const sheet = opened!.sheet
-      const remove = sheet.getByRole('button', {
-        name: `Remove ${personName} from this company`,
-      })
-      if (await remove.count()) {
-        await remove.click()
-        await sheet.getByRole('button', { name: 'Save and close' }).click()
-        await expect(sheet).toBeHidden()
-      }
+      await sheet
+        .getByRole('button', {
+          name: `Remove ${personName} from this company`,
+        })
+        .click()
+      await sheet.getByRole('button', { name: 'Save and close' }).click()
+      await expect(sheet).toBeHidden()
     }
+    // Their name cell: the middle of the row can be a company link, which
+    // opens the company instead of them.
     await page.goto(`/people?q=${encodeURIComponent(personName)}`)
     await page
       .locator('tbody tr')
       .filter({ hasText: personName })
       .first()
+      .locator(FIRST_CELL)
+      .first()
       .click()
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: 'Person actions' })
+    ).toBeVisible()
     await archiveFromSheetMenu(page.getByRole('dialog'))
     await page
       .getByRole('alertdialog')
