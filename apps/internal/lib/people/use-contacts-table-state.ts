@@ -1,5 +1,8 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
+import { ARCHIVE_SIGN_IN_EXTRA } from './archive-copy'
 import type { ContactProfile } from '@/lib/queries/contacts/selectors'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -78,13 +81,12 @@ export function useContactsTableState({
     setLastContact(resolvedContact)
   }
 
-  const [deleteTarget, setDeleteTarget] = useState<ContactsTableContact | null>(
-    null
-  )
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [pendingRestoreId, setPendingRestoreId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
+  const archiveConfirm = useArchiveConfirm()
 
   const pendingReason = PENDING_REASON
 
@@ -113,30 +115,28 @@ export function useContactsTableState({
     }
   }
 
-  const handleRequestDelete = (contact: ContactsTableContact) => {
-    if (contact.deletedAt || isPending) {
+  // Undo can't switch a sign-in back on, so that archive asks first.
+  const handleRequestDelete = (target: ContactsTableContact) => {
+    if (target.deletedAt || isPending) return
+    if (!target.userId) {
+      archiveNow(target)
       return
     }
-
-    setDeleteTarget(contact)
+    archiveConfirm.ask({
+      entity: 'person',
+      name: target.name || target.email || 'this person',
+      list: 'active people',
+      extra: ARCHIVE_SIGN_IN_EXTRA,
+      run: () => archiveNow(target),
+    })
   }
 
-  const handleCancelDelete = () => {
-    if (isPending) {
+  const archiveNow = (target: ContactsTableContact) => {
+    if (target.deletedAt || isPending) {
       return
     }
 
-    setDeleteTarget(null)
-  }
-
-  const handleConfirmDelete = () => {
-    if (!deleteTarget || deleteTarget.deletedAt) {
-      setDeleteTarget(null)
-      return
-    }
-
-    const contact = deleteTarget
-    setDeleteTarget(null)
+    const contact = target
     setPendingDeleteId(contact.id)
 
     startTransition(async () => {
@@ -153,9 +153,12 @@ export function useContactsTableState({
           return
         }
 
-        toast({
+        archivedToast({
+          entity: 'contact',
+          ids: [contact.id],
+          name: contact.name || contact.email || undefined,
+          restoredLink: 'contact',
           title: 'Person archived',
-          description: `${contact.name || contact.email} has been archived.`,
           link: toastLink('contact', contact.id, { archived: true }),
         })
         clearIfSelected(contact.id)
@@ -202,7 +205,6 @@ export function useContactsTableState({
   return {
     sheetOpen,
     selectedContact: sheetOpen ? resolvedContact : lastContact,
-    deleteTarget,
     isPending,
     pendingReason,
     pendingDeleteId,
@@ -213,8 +215,7 @@ export function useContactsTableState({
     handleSheetOpenChange,
     handleSheetComplete,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
+    archiveConfirmDialog: archiveConfirm.dialog,
     handleRestore,
   }
 }

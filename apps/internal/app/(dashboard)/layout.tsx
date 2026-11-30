@@ -12,6 +12,7 @@ import { getChangelog } from '@/lib/help/changelog'
 import { listStaffWithPhotos } from '@/lib/queries/users'
 import { presenceRoomKey } from '@/lib/sheets/presence/room-key'
 import { SheetHost } from '@/lib/sheets/sheet-host'
+import { RecentItemsRecorder } from '@/components/layout/recent-items-recorder'
 
 export default async function DashboardLayout({
   children,
@@ -59,6 +60,7 @@ export default async function DashboardLayout({
           params on routes that don't handle them with their own instances. */}
       <Suspense fallback={null}>
         <SheetHost />
+        <RecentItemsRecorder />
       </Suspense>
     </AppShell>
   )

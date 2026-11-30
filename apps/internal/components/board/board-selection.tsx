@@ -146,7 +146,7 @@ export function useBoardSelection(columns: BoardColumns, enabled: boolean) {
     if (!active) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      // A sheet, dialog (the archive confirmation too) or menu over the
+      // A sheet, dialog or menu over the
       // board takes Escape for itself.
       // Some menus stay mounted while closed (the user menu), so only an
       // overlay on screen counts.

@@ -288,10 +288,6 @@ test('sales adds a person to a client company, never with portal access', async 
       page.getByRole('dialog').getByRole('button', { name: 'Person actions' })
     ).toBeVisible()
     await archiveFromSheetMenu(page.getByRole('dialog'))
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Archive' })
-      .click()
     await expect(page.getByRole('dialog')).toBeHidden()
   }
 })

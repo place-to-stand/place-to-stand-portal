@@ -4,7 +4,6 @@ import { useEffect } from 'react'
 
 import { useRouter } from 'next/navigation'
 import { formatCalendarDate } from '@placetostand/ui/dates'
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { formatHours } from '@placetostand/ui/numbers'
 import { EmptyValue } from '@/components/table/empty-value'
@@ -171,9 +170,7 @@ export function TimeLogsTable({
                     // Archived logs don't open; the list only restores them.
                     editable={!isArchive}
                     onArchive={
-                      isArchive
-                        ? undefined
-                        : () => actions.archiveConfirm.request(item)
+                      isArchive ? undefined : () => actions.archive(item)
                     }
                     onRestore={
                       isArchive ? () => actions.restore(item) : undefined
@@ -334,16 +331,6 @@ export function TimeLogsTable({
         entity='timeLog'
         mode={mode}
         archiveExtra="They no longer count toward their projects' hours."
-      />
-      <ArchiveConfirmDialog
-        open={actions.archiveConfirm.open}
-        entity='time log'
-        name='this time log'
-        list='time logs'
-        extra="It no longer counts toward the project's hours."
-        pending={actions.isMutating}
-        onCancel={actions.archiveConfirm.cancel}
-        onConfirm={actions.archiveConfirm.confirm}
       />
       {editor.entryId ? (
         <TimeLogDialog

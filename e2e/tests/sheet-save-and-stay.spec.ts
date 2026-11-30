@@ -54,13 +54,6 @@ async function closeClean(page: Page, sheet: Locator) {
   await expect(sheet).toBeHidden()
 }
 
-async function confirmArchive(page: Page) {
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: /^Archive/ })
-    .click()
-}
-
 async function pickOption(
   page: Page,
   combobox: Locator,
@@ -98,7 +91,6 @@ test('company: create, then two keep-open edits, then close clean', async ({
   const reopened = sheetOf(page)
   await expect(reopened.getByPlaceholder('acme.com')).toHaveValue(/stay-two/)
   await archiveFromSheetMenu(reopened)
-  await confirmArchive(page)
   await expect(reopened).toBeHidden()
 })
 
@@ -125,7 +117,6 @@ test('person: create, then two keep-open edits, then close clean', async ({
   const reopened = sheetOf(page)
   await expect(reopened.getByPlaceholder('(555) 123-4567')).toHaveValue(/0002/)
   await archiveFromSheetMenu(reopened)
-  await confirmArchive(page)
   await expect(reopened).toBeHidden()
 })
 
@@ -154,7 +145,6 @@ test('task: create, then two keep-open edits, then close clean', async ({
   const reopened = sheetOf(page)
   await expect(reopened.getByLabel('Title')).toHaveValue(`${title} two`)
   await archiveFromSheetMenu(reopened)
-  await confirmArchive(page)
   await expect(reopened).toBeHidden()
 })
 
@@ -190,7 +180,6 @@ test('lead: create, then two keep-open edits, then close clean', async ({
     reopened.getByRole('textbox', { name: 'Source info' })
   ).toHaveValue('second')
   await archiveFromSheetMenu(reopened)
-  await confirmArchive(page)
   await expect(reopened).toBeHidden()
   // Archived from its own link, it stays closed on the board: it must not
   // land on the Archive tab with the sheet open again.
@@ -225,7 +214,6 @@ test('project: create, then two keep-open edits, then close clean', async ({
     `${name} two`
   )
   await archiveFromSheetMenu(reopened)
-  await confirmArchive(page)
   await expect(reopened).toBeHidden()
 })
 
@@ -256,7 +244,6 @@ test('hour block: create, then two keep-open edits, then close clean', async ({
     reopened.getByRole('spinbutton', { name: 'Hours purchased' })
   ).toHaveValue('9')
   await archiveFromSheetMenu(reopened)
-  await confirmArchive(page)
   await expect(reopened).toBeHidden()
 })
 
@@ -296,6 +283,5 @@ test('invoice: a keep-open save never adds its new lines twice', async ({
   await expect(reopenedQty).toHaveCount(2)
   await expect(reopenedQty.last()).toHaveValue('3')
   await archiveFromSheetMenu(reopened)
-  await confirmArchive(page)
   await expect(reopened).toBeHidden()
 })

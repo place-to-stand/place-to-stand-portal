@@ -27,7 +27,7 @@ The data table: plain semantic markup with shadcn styling and three options, `de
 
 ## LinkedRecordsHoverCell
 
-`components/ui/linked-records-hover-cell.tsx`: a count in a table cell (people on a company, projects on a client, tasks on a time log). Hovering or focusing it opens a card listing the records behind it; each row opens its record's sheet over the page (`sheet`); `href` is only for a record with no sheet. A zero is the shared dash with no card; a single record can use a lone icon `trigger` (with `ariaLabel`). `withIcon` puts the entity icon before the count, as list columns do.
+`components/ui/linked-records-hover-cell.tsx`: a count in a table cell (people on a company, projects on a client, tasks on a time log). Hovering or focusing it opens a card listing the records behind it; each row opens its record's sheet over the page (`sheet`); `href` is only for a record with no sheet. A zero is the shared dash with no card; a single record can use a lone icon `trigger` (with `ariaLabel`). `withIcon` puts the entity icon before the count, as list columns do; hovering the icon opens the card too, and only the number is underlined.
 
 **Use it** in list tables, where a row has room for one number. In a sheet, show the records themselves as cards with `EntityList` / `SheetRecordList` instead: a sheet is where you work with them, a table is where you glance. (guard: review)
 

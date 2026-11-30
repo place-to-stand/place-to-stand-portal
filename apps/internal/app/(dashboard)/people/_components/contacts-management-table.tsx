@@ -1,10 +1,13 @@
 'use client'
 
+import {
+  ARCHIVE_SIGN_IN_EXTRA,
+  ARCHIVE_SIGN_INS_EXTRA,
+} from '@/lib/people/archive-copy'
 import { useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 
 import { DeepLinkNotFoundNotice } from '@/components/table/deep-link-not-found'
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { PaginationControls } from '@/components/ui/pagination-controls'
 
 import {
@@ -68,7 +71,6 @@ export function ContactsManagementTable({
   const {
     sheetOpen,
     selectedContact,
-    deleteTarget,
     isPending,
     pendingReason,
     pendingDeleteId,
@@ -78,8 +80,7 @@ export function ContactsManagementTable({
     handleSheetOpenChange,
     handleSheetComplete,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
+    archiveConfirmDialog,
     handleRestore,
   } = useContactsTableState({ contacts, deepLinkedContact })
   // Create-from-picker on this page opens this sheet, not the global one, so
@@ -113,15 +114,6 @@ export function ContactsManagementTable({
       {showContactNotFound ? (
         <DeepLinkNotFoundNotice entity='person' onDismiss={clearSelection} />
       ) : null}
-      <ArchiveConfirmDialog
-        open={Boolean(deleteTarget)}
-        entity='person'
-        name={deleteTarget?.name || deleteTarget?.email || 'this person'}
-        list='active people'
-        pending={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       <ContactsTableSection
         contacts={contacts}
         selection={selection}
@@ -145,6 +137,7 @@ export function ContactsManagementTable({
         pageSize={pageSize}
         onPageChange={handlePageChange}
       />
+      {archiveConfirmDialog}
       <BulkActionBar
         selection={selection}
         entity='contact'
@@ -152,6 +145,12 @@ export function ContactsManagementTable({
         // Users is people who can sign in; a picked role narrows it.
         presetParams={mode === 'users' ? { role: 'any' } : undefined}
         nameOf={id => contacts.find(contact => contact.id === id)?.name}
+        archiveConfirm={{
+          needed: ids =>
+            ids.some(id => contacts.find(contact => contact.id === id)?.userId),
+          extra: many =>
+            many ? ARCHIVE_SIGN_INS_EXTRA : ARCHIVE_SIGN_IN_EXTRA,
+        }}
       />
       <PageSheetEntry entity='contact'>
         <ContactsSheet

@@ -203,10 +203,6 @@ test.describe('writes', () => {
 
       // Put it back: archive the person.
       await archiveFromSheetMenu(sheet)
-      await page
-        .getByRole('button', { name: /^Archive/ })
-        .last()
-        .click()
     })
   }
 
@@ -261,12 +257,13 @@ test.describe('writes', () => {
       row.locator('[data-slot="badge"]', { hasText: 'Client' })
     ).toBeVisible()
 
-    // Put it back: archiving the person switches their sign-in off.
+    // Put it back: archiving the person switches their sign-in off, which
+    // Undo can't reverse, so it asks first.
     await row.locator(FIRST_CELL).first().click()
     await archiveFromSheetMenu(page.getByRole('dialog'))
     await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Archive' })
+      .getByRole('alertdialog', { name: 'Archive person?' })
+      .getByRole('button', { name: 'Archive person' })
       .click()
     await expect(page.getByRole('dialog')).toBeHidden()
   })
@@ -333,10 +330,6 @@ test.describe('writes', () => {
       reopened.getByPlaceholder('linkedin.com/in/jane-doe')
     ).toHaveValue(new RegExp(`linkedin\\.com/in/first-${stamp}$`))
     await archiveFromSheetMenu(reopened)
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Archive' })
-      .click()
     await expect(page.getByRole('dialog')).toBeHidden()
   })
 })

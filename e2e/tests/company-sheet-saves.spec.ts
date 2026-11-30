@@ -86,10 +86,6 @@ async function cleanUp(page: Page, name: string) {
   }
   const reopened = page.getByRole('dialog')
   await archiveFromSheetMenu(reopened)
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Archive company', exact: true })
-    .click()
   await expect(reopened).toBeHidden()
 }
 

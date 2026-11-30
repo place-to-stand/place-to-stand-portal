@@ -63,7 +63,4 @@ test('tags save with the sheet and filter the list', async ({ page }) => {
   await page.goto(`/companies?q=${encodeURIComponent(name)}`)
   await page.getByText(name).click()
   await archiveFromSheetMenu(sheet)
-  await page
-    .getByRole('button', { name: 'Archive company', exact: true })
-    .click()
 })

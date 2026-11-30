@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
+import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useCallback, useEffect, useMemo, useTransition } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 
@@ -43,7 +44,6 @@ export function useLeadSheetState({
   const isEditing = Boolean(lead)
   const [isSaving, startSaveTransition] = useTransition()
   const [isArchiving, startArchiveTransition] = useTransition()
-  const [isArchiveDialogOpen, setArchiveDialogOpen] = useState(false)
   // Making a client is billing, so it's admin-only (`leads.convert`); it
   // happens on the lead's company (its billing, on the company sheet).
   const { role, userId } = useViewerAccess()
@@ -56,6 +56,7 @@ export function useLeadSheetState({
   // make it a client there.
   const canManageClients = roleCan(role, 'clients.manage')
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   // A duplicate starts from its source's values; it is still a new lead.
   const source = lead ?? duplicateOf ?? null
@@ -174,7 +175,6 @@ export function useLeadSheetState({
           link: toastLink('lead', result.leadId ?? lead?.id),
         })
         rebaseline()
-        setArchiveDialogOpen(false)
         // Success first: the board then knows this close follows a save.
         onSuccess()
         onOpenChange(false)
@@ -266,7 +266,6 @@ export function useLeadSheetState({
     // `?lead=` pointing at an archived lead redirects to the Archive tab and
     // opens it again there. A failure says so, with a link back to it.
     const leadId = lead.id
-    setArchiveDialogOpen(false)
     onSuccess()
     onOpenChange(false)
 
@@ -283,13 +282,17 @@ export function useLeadSheetState({
         return
       }
 
-      toast({
+      archivedToast({
+        entity: 'lead',
+        ids: [leadId],
+        name: lead.contactName ?? undefined,
+        restoredLink: 'lead',
         title: 'Lead archived',
         description: 'The lead has been archived and removed from the board.',
         link: toastLink('lead', leadId, { archived: true }),
       })
     })
-  }, [lead, onOpenChange, onSuccess, toast])
+  }, [archivedToast, lead, onOpenChange, onSuccess, toast])
 
   const { requestConfirmation: confirmDiscard, dialog: unsavedChangesDialog } =
     useUnsavedChangesWarning({
@@ -308,7 +311,6 @@ export function useLeadSheetState({
         return
       }
       confirmDiscard(() => {
-        setArchiveDialogOpen(false)
         onOpenChange(false)
       })
     },
@@ -320,8 +322,6 @@ export function useLeadSheetState({
     isEditing,
     isSaving,
     isArchiving,
-    isArchiveDialogOpen,
-    setArchiveDialogOpen,
     canConvert,
     selectedSourceType,
     submitDisabled,

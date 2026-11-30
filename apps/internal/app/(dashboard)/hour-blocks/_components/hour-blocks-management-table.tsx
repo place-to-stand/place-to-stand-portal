@@ -12,7 +12,6 @@ import type {
 import { useHourBlocksTableState } from '@/lib/hour-blocks/use-hour-blocks-table-state'
 import { useDeepLinkNotFound } from '@/lib/sheets/use-sheet-params'
 
-import { HourBlockArchiveDialog } from './hour-block-archive-dialog'
 import { HourBlocksTableSection } from './hour-blocks-table-section'
 import { HourBlockSheet } from '../hour-block-sheet'
 import { usePageParam } from '@/hooks/use-page-param'
@@ -65,7 +64,6 @@ export function HourBlocksManagementTable({
     openEdit,
     handleSheetOpenChange,
     handleComplete,
-    deleteDialog,
     isPending,
     pendingDeleteId,
     pendingRestoreId,
@@ -101,12 +99,6 @@ export function HourBlocksManagementTable({
           onDismiss={clearSelection}
         />
       ) : null}
-      <HourBlockArchiveDialog
-        open={deleteDialog.open}
-        confirmDisabled={isPending}
-        onCancel={deleteDialog.onCancel}
-        onConfirm={deleteDialog.onConfirm}
-      />
       <HourBlocksTableSection
         hourBlocks={hourBlocks}
         selection={selection}

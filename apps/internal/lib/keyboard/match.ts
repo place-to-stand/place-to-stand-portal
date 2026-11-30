@@ -27,7 +27,8 @@ function parseKeys(keys: string): ParsedKeys {
 }
 
 /** A single letter or digit, where Shift is a separate choice. */
-const SHIFT_IS_SEPARATE = /^[a-z0-9]$|^(enter|escape|tab|backspace)$/
+const SHIFT_IS_SEPARATE =
+  /^[a-z0-9]$|^(enter|escape|tab|backspace|arrow(up|down|left|right))$/
 
 function matchesKeys(event: KeyEventLike, keys: string): boolean {
   if (!event.key) return false

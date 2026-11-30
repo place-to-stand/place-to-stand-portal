@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -55,8 +56,6 @@ import {
   restoreSubmission,
   unacknowledgeSubmission,
 } from '../actions'
-
-import { SubmissionArchiveDialog } from './submission-archive-dialog'
 
 type SubmissionDetailSheetProps = {
   submission: FormSubmissionRecord | null
@@ -167,6 +166,7 @@ export function SubmissionDetailSheet({
 }: SubmissionDetailSheetProps) {
   const router = useRouter()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   // Acknowledge/unacknowledge keep the sheet open, so the state is
   // lifted optimistically — the `submission` prop is stale only until the
   // parent re-renders from router.refresh() (selection is derived from
@@ -180,7 +180,6 @@ export function SubmissionDetailSheet({
     id: string
     spam: boolean
   } | null>(null)
-  const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false)
   const [retainedSubmission, setRetainedSubmission] = useState(submission)
   const [isPending, startTransition] = useTransition()
 
@@ -298,7 +297,8 @@ export function SubmissionDetailSheet({
   const runClosingAction = useCallback(
     (
       action: (input: { id: string }) => Promise<{ error?: string }>,
-      errorTitle: string
+      errorTitle: string,
+      onSuccess?: (id: string) => void
     ) => {
       if (!submission) {
         return
@@ -317,6 +317,7 @@ export function SubmissionDetailSheet({
           return
         }
 
+        onSuccess?.(submission.id)
         onOpenChange(false)
 
         // The row left this tab's list — let the parent step pagination
@@ -331,10 +332,17 @@ export function SubmissionDetailSheet({
     [onOpenChange, onRowRemoved, router, submission, toast]
   )
 
-  const handleArchiveConfirm = useCallback(() => {
-    setArchiveConfirmOpen(false)
-    runClosingAction(archiveSubmission, 'Unable to archive submission')
-  }, [runClosingAction])
+  const handleArchive = useCallback(() => {
+    runClosingAction(archiveSubmission, 'Unable to archive submission', id =>
+      archivedToast({
+        entity: 'submission',
+        ids: [id],
+        restoredLink: 'submission',
+        title: 'Submission archived',
+        link: toastLink('submission', id, { archived: true }),
+      })
+    )
+  }, [archivedToast, runClosingAction])
 
   const handleRestore = useCallback(() => {
     runClosingAction(restoreSubmission, 'Unable to restore submission')
@@ -427,7 +435,7 @@ export function SubmissionDetailSheet({
             mode === 'active' ? (
               <SheetRecordMenu
                 noun='Submission'
-                onRequestArchive={() => setArchiveConfirmOpen(true)}
+                onRequestArchive={handleArchive}
                 archiveDisabled={isPending}
               />
             ) : null
@@ -924,13 +932,6 @@ export function SubmissionDetailSheet({
             </div>
           </div>
         </div>
-
-        <SubmissionArchiveDialog
-          open={archiveConfirmOpen}
-          confirmDisabled={isPending}
-          onCancel={() => setArchiveConfirmOpen(false)}
-          onConfirm={handleArchiveConfirm}
-        />
       </SheetContent>
     </Sheet>
   )

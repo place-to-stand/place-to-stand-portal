@@ -13,6 +13,12 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
+- **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
+- **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
+- **Recent items:** the records you opened lately, at the top of Ctrl K and in a new Home widget. They're kept in your browser.
+- **Lists:** hover the icon beside a count (people on a company, projects on a client) to see the records, as well as the number.
+- **Logo:** the logo matches the new website: a solid frame, and the square spins when you hover it.
 - **Leads:** Archiving a lead from its sheet now closes it and keeps you on the board, instead of sometimes jumping to the Archive tab with the lead open again.
 
 ## Week of November 23, 2026
