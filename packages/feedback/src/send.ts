@@ -1,16 +1,24 @@
+import type { ConsoleEntry } from './diagnostics'
+import { safeUrl } from './redact'
 import type { FeedbackType, SessionReplay } from './types'
 
-type PostHogLike = {
+export type PostHogLike = {
   get_session_id?: () => string | null | undefined
   get_session_replay_url?: (options?: { withTimestamp?: boolean }) => string
 }
 
-/** The visitor's PostHog session, when the page loads PostHog as `window.posthog`. */
-export function postHogSessionReplay(): SessionReplay | null {
-  const posthog = (globalThis as { posthog?: PostHogLike }).posthog
+/**
+ * The visitor's PostHog session: from the `posthog` given, else the page's
+ * `window.posthog`.
+ */
+export function postHogSessionReplay(
+  posthog: PostHogLike | undefined = (globalThis as { posthog?: PostHogLike })
+    .posthog
+): SessionReplay | null {
   if (!posthog?.get_session_id) return null
   try {
     const sessionId = posthog.get_session_id() ?? null
+    if (!sessionId) return null
     const replayUrl =
       posthog.get_session_replay_url?.({ withTimestamp: true }) ?? null
     return { sessionId, replayUrl }
@@ -27,6 +35,7 @@ export type FeedbackDraft = {
   /** The hidden field people never see; bots fill it in. */
   website: string
   screenshot: File | null
+  consoleLog: readonly ConsoleEntry[] | null
   /** Milliseconds from opening the panel to sending. */
   elapsedMs: number
   replay: SessionReplay | null
@@ -34,27 +43,10 @@ export type FeedbackDraft = {
 
 export type SendResult = { ok: true; id: string } | { ok: false; error: string }
 
-/** Query keys that tend to carry secrets (sign-in links, signed files). */
-const SECRET_PARAM =
-  /token|code|key|secret|password|passwd|auth|session|sig|signature|credential|otp|nonce|state/i
+/** The page's address with anything that may be a secret taken out. */
+export const pageUrlToSend = (href: string) => safeUrl(href)
 
-/**
- * The page's address with anything that may be a secret taken out: the
- * fragment (OAuth tokens ride there) and query values whose names suggest
- * one. The visitor never sees the address go, so it must be safe to keep.
- */
-export function pageUrlToSend(href: string): string {
-  try {
-    const url = new URL(href)
-    url.hash = ''
-    for (const key of [...url.searchParams.keys()]) {
-      if (SECRET_PARAM.test(key)) url.searchParams.set(key, 'removed')
-    }
-    return url.toString()
-  } catch {
-    return ''
-  }
-}
+const SEND_TIMEOUT_MS = 30_000
 
 /** Posts one report to the portal and says what it answered. */
 export async function sendFeedback(
@@ -82,15 +74,25 @@ export async function sendFeedback(
   set('timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)
   set('posthogSessionId', draft.replay?.sessionId)
   set('posthogReplayUrl', draft.replay?.replayUrl)
+  if (draft.consoleLog?.length) {
+    form.set('consoleLog', JSON.stringify(draft.consoleLog))
+  }
   if (draft.screenshot) form.set('screenshot', draft.screenshot)
 
   let response: Response
   try {
     // Same-site pages send their cookies, so a signed-in portal user is
     // known; other sites send none, and the portal allows none.
-    response = await fetch(endpoint, { method: 'POST', body: form })
+    response = await fetch(endpoint, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    })
   } catch {
-    return { ok: false, error: 'Could not reach the server. Try again.' }
+    return {
+      ok: false,
+      error: 'Couldn’t send. Check your connection and try again.',
+    }
   }
   const body = (await response.json().catch(() => null)) as {
     ok?: boolean
@@ -102,6 +104,6 @@ export async function sendFeedback(
   }
   return {
     ok: false,
-    error: body?.error ?? 'Something went wrong. Try again.',
+    error: body?.error ?? 'Couldn’t send. Try again in a moment.',
   }
 }

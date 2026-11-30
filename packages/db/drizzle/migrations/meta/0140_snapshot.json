@@ -1,5 +1,5 @@
 {
-  "id": "e424af2f-c18f-412a-affb-c4758b5ad69d",
+  "id": "2127ec75-2581-461c-aa5d-69e3cf8fe300",
   "prevId": "41566a4f-1274-445e-9691-3bfd6add160f",
   "version": "7",
   "dialect": "postgresql",
@@ -1681,6 +1681,12 @@
         "posthog_replay_url": {
           "name": "posthog_replay_url",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "console_log": {
+          "name": "console_log",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

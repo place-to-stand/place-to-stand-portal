@@ -2455,6 +2455,10 @@ export const feedbackReports = pgTable(
     timezone: text(),
     posthogSessionId: text('posthog_session_id'),
     posthogReplayUrl: text('posthog_replay_url'),
+    // Console errors, warnings and failed requests from before a bug report
+    // was sent, when the reporter left them in: an array of
+    // `{ level, message, stack?, at, count }` (apps/internal/lib/feedback/console-log.ts).
+    consoleLog: jsonb('console_log'),
     // NULL = not spam; otherwise why (`honeypot`, `too_fast`, `sales_pitch`,
     // `marked`).
     spamReason: text('spam_reason'),

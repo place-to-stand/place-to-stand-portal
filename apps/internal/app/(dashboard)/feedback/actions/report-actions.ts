@@ -67,7 +67,7 @@ export async function acknowledgeFeedback(input: { id: string }) {
       acknowledgedBy: userId,
     }),
     { archived: false },
-    'Unable to mark the report as seen.',
+    'Unable to acknowledge the report.',
     feedbackAcknowledgedEvent
   )
 }

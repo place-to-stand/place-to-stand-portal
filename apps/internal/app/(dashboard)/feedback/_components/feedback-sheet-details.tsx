@@ -8,6 +8,7 @@ import { Separator } from '@placetostand/ui/separator'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
+import { describeUserAgent } from '@/lib/feedback/user-agent'
 import { projectTaskHref, projectTasksHref } from '@/lib/sheets/hrefs'
 import { cn } from '@/lib/utils'
 
@@ -129,7 +130,31 @@ export function FeedbackReportFacts({
   )
 }
 
-/** The screenshot (when there is one) and the reporter's browser session. */
+/** What the reporter saw, first: most reports are read from the picture. */
+export function FeedbackReportScreenshot({
+  shown,
+}: {
+  shown: FeedbackReportRecord
+}) {
+  if (!shown.screenshotPath) return null
+  return (
+    <a
+      href={`/api/storage/feedback-screenshot/${shown.id}`}
+      target='_blank'
+      rel='noopener noreferrer'
+      className='bg-muted/50 block overflow-hidden rounded-md border'
+    >
+      {/* oxlint-disable-next-line next-js/no-img-element -- a private, signed-in image route; next/image can't optimise it */}
+      <img
+        src={`/api/storage/feedback-screenshot/${shown.id}`}
+        alt='What the reporter saw'
+        className='h-auto w-full'
+      />
+    </a>
+  )
+}
+
+/** The reporter's browser session. */
 export function FeedbackReportSession({
   shown,
 }: {
@@ -137,35 +162,23 @@ export function FeedbackReportSession({
 }) {
   return (
     <>
-      {shown.screenshotPath ? (
-        <>
-          <Separator />
-          <SheetSection title='Screenshot'>
-            <a
-              href={`/api/storage/feedback-screenshot/${shown.id}`}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='block overflow-hidden rounded-md border'
-            >
-              {/* oxlint-disable-next-line next-js/no-img-element -- a private, signed-in image route; next/image can't optimise it */}
-              <img
-                src={`/api/storage/feedback-screenshot/${shown.id}`}
-                alt='What the reporter saw'
-                className='h-auto w-full'
-              />
-            </a>
-          </SheetSection>
-        </>
-      ) : null}
-
       <Separator />
       <SheetSection title='Session'>
         <dl className={KV_GRID}>
+          <Kv
+            label='Browser'
+            value={
+              shown.userAgent ? (
+                <span title={shown.userAgent}>
+                  {describeUserAgent(shown.userAgent) ?? shown.userAgent}
+                </span>
+              ) : null
+            }
+          />
+          <Kv label='Screen' value={shown.viewport?.replace('x', ' × ')} />
           <Kv label='Website' value={shown.origin} />
-          <Kv label='Screen' value={shown.viewport} />
           <Kv label='Language' value={shown.language} />
           <Kv label='Time zone' value={shown.timezone} />
-          <Kv label='Browser' value={shown.userAgent} wide />
         </dl>
         {shown.posthogReplayUrl ? (
           <a

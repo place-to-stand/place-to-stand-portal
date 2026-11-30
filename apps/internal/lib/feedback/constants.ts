@@ -34,6 +34,12 @@ export const FEEDBACK_LIMITS = {
   screenshotBytes: 2 * 1024 * 1024,
   /** The whole request, screenshot included. */
   requestBytes: 3 * 1024 * 1024,
+  /** The console log as sent (JSON), before it is read. */
+  consoleLogBytes: 64 * 1024,
+  /** Console lines one report may carry, and each line's caps. */
+  consoleEntries: 50,
+  consoleMessage: 1000,
+  consoleStack: 4000,
   /** Websites one project may list. */
   origins: 20,
 } as const

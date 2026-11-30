@@ -10,6 +10,7 @@ import {
   Megaphone,
   Moon,
   Sun,
+  MessageSquarePlus,
 } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@placetostand/ui/avatar'
@@ -26,17 +27,15 @@ import {
 import { cn } from '@/lib/utils'
 import type { AppUser } from '@/lib/auth/session'
 import { signOut } from '@/app/(dashboard)/_actions/sign-out'
+import { useSidebar } from '@/components/ui/sidebar'
 import { useTheme } from '@/components/providers/theme-provider'
 import { useKeyboardShortcuts } from '@/components/keyboard/keyboard-shortcuts-dialog'
 import { useGetHelp } from '@/components/help/get-help-dialog'
 import { useSendFeedback } from '@/components/help/send-feedback'
-import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { useWhatsNew, WhatsNewDot } from '@/components/help/whats-new-dialog'
 import { ShortcutKeys } from '@/components/keyboard/shortcut-keys'
 import { SHORTCUTS } from '@/lib/keyboard/shortcuts'
 import { openAccountSheet } from '@/lib/account/use-account-sheet'
-
-const FeedbackIcon = ENTITY_ICONS.feedback
 
 // Account is your own settings, not a record: a plain icon, no entity colour.
 const UserIcon = CircleUserRound
@@ -53,6 +52,7 @@ export function UserMenu({ user, align = 'end', inSidebar = false }: Props) {
   const [isPending, startTransition] = useTransition()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
+  const { setOpenMobile } = useSidebar()
   const { setOpen: setShortcutsOpen } = useKeyboardShortcuts()
   const { setOpen: setGetHelpOpen } = useGetHelp()
   const whatsNew = useWhatsNew()
@@ -150,22 +150,9 @@ export function UserMenu({ user, align = 'end', inSidebar = false }: Props) {
               )}
               <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={event => {
-                event.preventDefault()
-                setIsMenuOpen(false)
-                setShortcutsOpen(true)
-              }}
-              className='flex items-center gap-2'
-            >
-              <Keyboard className='h-4 w-4' />
-              <span>Keyboard shortcuts</span>
-              <ShortcutKeys
-                shortcut={SHORTCUTS.showShortcuts}
-                size='sm'
-                className='ml-auto'
-              />
-            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
             <DropdownMenuItem
               onSelect={event => {
                 event.preventDefault()
@@ -194,14 +181,32 @@ export function UserMenu({ user, align = 'end', inSidebar = false }: Props) {
                 onSelect={event => {
                   event.preventDefault()
                   setIsMenuOpen(false)
+                  // On a phone the sidebar covers the page: out of the picture.
+                  setOpenMobile(false)
                   sendFeedback.open()
                 }}
                 className='flex items-center gap-2'
               >
-                <FeedbackIcon className='h-4 w-4' />
+                <MessageSquarePlus className='h-4 w-4' />
                 <span>Send feedback</span>
               </DropdownMenuItem>
             ) : null}
+            <DropdownMenuItem
+              onSelect={event => {
+                event.preventDefault()
+                setIsMenuOpen(false)
+                setShortcutsOpen(true)
+              }}
+              className='flex items-center gap-2'
+            >
+              <Keyboard className='h-4 w-4' />
+              <span>Keyboard shortcuts</span>
+              <ShortcutKeys
+                shortcut={SHORTCUTS.showShortcuts}
+                size='sm'
+                className='ml-auto'
+              />
+            </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>

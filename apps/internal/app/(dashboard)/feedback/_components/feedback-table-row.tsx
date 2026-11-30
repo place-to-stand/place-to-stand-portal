@@ -51,7 +51,7 @@ export function FeedbackTableRow({
   onOpen: () => void
   onArchive: () => void
   onRestore: () => void
-  /** Mark as seen, or back to new. */
+  /** Acknowledge, or back to new. */
   onToggleSeen: () => void
 }) {
   const state = feedbackRowState(report)

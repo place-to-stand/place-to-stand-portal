@@ -222,7 +222,7 @@ export function FeedbackTable({
                         report,
                         unread ? acknowledgeFeedback : unacknowledgeFeedback,
                         unread
-                          ? 'Unable to mark the report as seen'
+                          ? 'Unable to acknowledge the report'
                           : 'Unable to mark the report as new',
                         searchParams.get('state') === 'new'
                       )

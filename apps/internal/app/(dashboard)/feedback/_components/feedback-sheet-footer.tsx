@@ -103,11 +103,11 @@ export function FeedbackSheetFooter({
                 size='sm'
                 disabled={isPending}
                 onClick={() =>
-                  run(acknowledgeFeedback, 'Unable to mark the report as seen')
+                  run(acknowledgeFeedback, 'Unable to acknowledge the report')
                 }
               >
                 <Check />
-                Mark as seen
+                Acknowledge
               </Button>
             ) : state === 'seen' ? (
               <Button

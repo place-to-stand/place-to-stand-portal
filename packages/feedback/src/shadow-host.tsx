@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import { WIDGET_CSS } from './styles'
+import { WIDGET_CSS } from './generated/styles'
 
 const KEY_EVENTS = ['keydown', 'keyup', 'keypress'] as const
 const HIDING_ATTRIBUTES = ['aria-hidden', 'inert', 'data-base-ui-inert']
@@ -25,10 +25,19 @@ export function ShadowHost({
     const host = document.createElement('div')
     host.setAttribute('data-placetostand-feedback', '')
     const shadow = host.attachShadow({ mode: 'open' })
-    const style = document.createElement('style')
-    style.textContent = WIDGET_CSS
     const container = document.createElement('div')
-    shadow.append(style, container)
+    // A constructed sheet where the browser has them: parsed once, and
+    // allowed by sites whose security policy refuses inline <style>.
+    try {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(WIDGET_CSS)
+      shadow.adoptedStyleSheets = [sheet]
+      shadow.append(container)
+    } catch {
+      const style = document.createElement('style')
+      style.textContent = WIDGET_CSS
+      shadow.append(style, container)
+    }
     // Keys typed in the widget stay in it: the site's own shortcuts (a `?`
     // help dialog, Ctrl K) would otherwise see them, since a shadow root
     // hides the input they came from. The widget's handlers run first.

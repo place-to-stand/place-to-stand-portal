@@ -22,6 +22,7 @@ import {
   FEEDBACK_RATE_LIMITS,
   FEEDBACK_SCREENSHOT_PREFIX,
 } from './constants'
+import { parseConsoleLog } from './console-log'
 import { allowedFeedbackOrigins, isFeedbackOriginAllowed } from './origins'
 import {
   feedbackFieldsFromForm,
@@ -98,6 +99,8 @@ export async function takeFeedbackReport(
     return refuse(400, parsed.error.issues[0]?.message ?? 'Invalid report.')
   }
   const payload = parsed.data
+  const consoleLog =
+    payload.type === 'bug' ? parseConsoleLog(form.get('consoleLog')) : null
 
   const project = await getFeedbackIntakeProject(payload.key)
   if (!project?.enabled) {
@@ -194,7 +197,8 @@ export async function takeFeedbackReport(
   const storage = getSupabaseServiceClient()
   let screenshotPath: string | null = null
 
-  if (screenshot) {
+  // A report flagged as spam keeps its text for review, never its picture.
+  if (screenshot && !spamReason) {
     screenshotPath = `${FEEDBACK_SCREENSHOT_PREFIX}/${id}.${SCREENSHOT_EXTENSIONS[screenshot.type]}`
     await ensureTaskAttachmentBucket(storage)
     const { error } = await storage.storage
@@ -218,8 +222,10 @@ export async function takeFeedbackReport(
       pageUrl: payload.pageUrl,
       pageTitle: payload.pageTitle,
       screenshotPath,
-      screenshotMimeType: screenshot?.type ?? null,
-      screenshotSize: screenshot?.bytes.byteLength ?? null,
+      screenshotMimeType: screenshotPath ? (screenshot?.type ?? null) : null,
+      screenshotSize: screenshotPath
+        ? (screenshot?.bytes.byteLength ?? null)
+        : null,
       reporterUserId: staff?.id ?? null,
       reporterName: staff ? null : payload.name,
       reporterEmail: staff ? null : payload.email,
@@ -233,6 +239,7 @@ export async function takeFeedbackReport(
       timezone: payload.timezone,
       posthogSessionId: payload.posthogSessionId,
       posthogReplayUrl: payload.posthogReplayUrl,
+      consoleLog,
       spamReason,
     })
   } catch (error) {

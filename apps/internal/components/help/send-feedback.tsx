@@ -3,16 +3,19 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import dynamic from 'next/dynamic'
 import posthog from 'posthog-js'
 
-import { FeedbackWidget, type SessionReplay } from '@placetostand/feedback'
-
-/** Longer than the menu and palette close animations. */
-const MENU_CLOSE_MS = 300
+import type { SessionReplay } from '@placetostand/feedback'
+import { installFeedbackDiagnostics } from '@placetostand/feedback/diagnostics'
+import { postHogSessionReplay } from '@placetostand/feedback/send'
+import { useTheme } from '@/components/providers/theme-provider'
+import { feedbackHref } from '@/lib/sheets/hrefs'
 
 type SendFeedbackContextValue = {
   /** False when no project takes the portal's feedback (Feedback tab). */
@@ -30,20 +33,23 @@ export function useSendFeedback() {
   return context
 }
 
+/**
+ * The widget and its screenshot library load on first use, not with every
+ * dashboard page.
+ */
+const FeedbackWidget = dynamic(
+  () => import('@placetostand/feedback').then(module => module.FeedbackWidget),
+  { ssr: false }
+)
+
 /** This browser's PostHog recording, so a report links to what led up to it. */
-function portalSessionReplay(): SessionReplay | null {
-  try {
-    const sessionId = posthog.get_session_id?.() ?? null
-    if (!sessionId) return null
-    return {
-      sessionId,
-      replayUrl:
-        posthog.get_session_replay_url?.({ withTimestamp: true }) ?? null,
-    }
-  } catch {
-    return null
-  }
-}
+const portalSessionReplay = (): SessionReplay | null =>
+  postHogSessionReplay(posthog)
+
+const sentLink = (id: string) => ({
+  label: 'Open in Feedback',
+  href: feedbackHref(id),
+})
 
 /**
  * Owns Send feedback for the whole dashboard: the same widget client sites
@@ -60,12 +66,22 @@ export function SendFeedbackProvider({
   children: ReactNode
 }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const { theme } = useTheme()
+
+  // Console errors are kept from page load, before the widget itself loads.
+  useEffect(() => {
+    if (projectId) installFeedbackDiagnostics()
+  }, [projectId])
   const value = useMemo(
     () => ({
       available: Boolean(projectId),
-      // Opening takes a screenshot: wait for the menu or palette to finish
-      // closing, so it isn't in the picture.
-      open: () => window.setTimeout(() => setIsOpen(true), MENU_CLOSE_MS),
+      // The widget waits for the menu or palette to finish closing before
+      // it takes the screenshot.
+      open: () => {
+        setLoaded(true)
+        setIsOpen(true)
+      },
     }),
     [projectId]
   )
@@ -73,7 +89,7 @@ export function SendFeedbackProvider({
   return (
     <SendFeedbackContext.Provider value={value}>
       {children}
-      {projectId ? (
+      {projectId && loaded ? (
         <FeedbackWidget
           projectKey={projectId}
           endpoint='/api/feedback'
@@ -82,6 +98,8 @@ export function SendFeedbackProvider({
           onOpenChange={setIsOpen}
           reporter={reporter}
           sessionReplay={portalSessionReplay}
+          sentLink={sentLink}
+          colorScheme={theme}
         />
       ) : null}
     </SendFeedbackContext.Provider>

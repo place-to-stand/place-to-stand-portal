@@ -2,10 +2,10 @@ export type FeedbackType = 'bug' | 'request' | 'question'
 
 /**
  * Colours and shape for the widget, as CSS values. Anything left out keeps
- * the default, which follows the page's light or dark setting.
+ * the @placetostand/ui default for the light or dark scheme.
  */
 export type FeedbackTheme = {
-  /** Buttons and the selected type. */
+  /** The Send button and other main actions. */
   accent?: string
   /** Text on the accent colour. */
   accentText?: string
@@ -14,14 +14,14 @@ export type FeedbackTheme = {
   /** Hints and secondary text. */
   muted?: string
   border?: string
-  /** Corner radius of the panel, fields and buttons. */
+  /** The base corner radius (buttons and fields use it, the panel a bit more). */
   radius?: string
   font?: string
-  /** The markup pen (boxes, arrows, notes). */
+  /** The markup pen. */
   pen?: string
 }
 
-/** Who is sending, when the site already knows. Hides the name and email fields. */
+/** Who is sending, when the site already knows. Hides the email field. */
 export type FeedbackReporter = {
   name?: string | null
   email?: string | null
@@ -58,4 +58,12 @@ export type FeedbackWidgetProps = {
   sessionReplay?: () => SessionReplay | null
   /** Called with the report's id once the portal has it. */
   onSent?: (id: string) => void
+  /** A link on the sent message, e.g. to the report in the portal. */
+  sentLink?: (id: string) => { label: string; href: string }
+  /**
+   * Keep the page's console errors, warnings and failed requests from load,
+   * to send with bug reports (the visitor can switch it off per report).
+   * Default true.
+   */
+  diagnostics?: boolean
 }

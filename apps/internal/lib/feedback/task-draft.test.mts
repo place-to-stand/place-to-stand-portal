@@ -50,3 +50,24 @@ test('page, reporter and replay go at the end, escaped', () => {
     '<p>Where?</p><p>Page: <a href="https://shop.example.com/cart?a=1&amp;b=&quot;2&quot;">https://shop.example.com/cart?a=1&amp;b=&quot;2&quot;</a><br>From: Dana Example, dana@example.com<br><a href="https://us.posthog.com/replay/abc">Session replay</a></p>'
   )
 })
+
+test('a bug with console lines notes them and the first error', () => {
+  const { description } = feedbackTaskDraft({
+    ...base,
+    message: 'Broken',
+    consoleLog: [
+      { level: 'warn', message: 'Slow', stack: null, at: null, count: 1 },
+      {
+        level: 'error',
+        message: 'TypeError: <x> is undefined',
+        stack: null,
+        at: null,
+        count: 2,
+      },
+    ],
+  })
+  assert.match(
+    description,
+    /Console: 2 errors, 1 warning\. First: <code>TypeError: &lt;x&gt; is undefined<\/code>/
+  )
+})

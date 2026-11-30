@@ -19,6 +19,7 @@ CREATE TABLE "feedback_reports" (
 	"timezone" text,
 	"posthog_session_id" text,
 	"posthog_replay_url" text,
+	"console_log" jsonb,
 	"spam_reason" text,
 	"task_id" uuid,
 	"acknowledged_at" timestamp with time zone,

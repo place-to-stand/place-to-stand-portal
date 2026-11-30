@@ -6,13 +6,21 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 
 import { cn } from './cn'
 import type { PopupAlign } from './popup-align'
+import { usePopupContainer } from './popup-container'
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot='dropdown-menu' {...props} />
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
-  return <MenuPrimitive.Portal data-slot='dropdown-menu-portal' {...props} />
+  const container = usePopupContainer()
+  return (
+    <MenuPrimitive.Portal
+      container={container}
+      data-slot='dropdown-menu-portal'
+      {...props}
+    />
+  )
 }
 
 function DropdownMenuTrigger({
@@ -56,8 +64,9 @@ function DropdownMenuContent({
     /** Keeps the menu mounted while closed. */
     forceMount?: boolean
   }) {
+  const container = usePopupContainer()
   return (
-    <MenuPrimitive.Portal keepMounted={forceMount}>
+    <MenuPrimitive.Portal container={container} keepMounted={forceMount}>
       <MenuPrimitive.Positioner
         align={align ?? 'start'}
         alignOffset={alignOffset}
@@ -313,8 +322,9 @@ function DropdownMenuSubContent({
     MenuPrimitive.Positioner.Props,
     'alignOffset' | 'side' | 'sideOffset'
   > & { align?: PopupAlign }) {
+  const container = usePopupContainer()
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal container={container}>
       <MenuPrimitive.Positioner
         align={align ?? 'start'}
         alignOffset={alignOffset}

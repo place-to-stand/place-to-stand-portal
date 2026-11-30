@@ -1,38 +1,52 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { MessageSquare } from 'lucide-react'
 
-import type { Mark } from './annotate'
+import { Button } from '@placetostand/ui/button'
+import { PopupContainerProvider } from '@placetostand/ui/popup-container'
+import { TooltipProvider } from '@placetostand/ui/tooltip'
+
 import {
   canCaptureScreen,
   capturePage,
   captureScreen,
   nextFrame,
 } from './capture'
-import { compose, penFor } from './compose'
+import { compose, penFor, type Shot } from './compose'
+import {
+  ignoreDiagnosticsFor,
+  installFeedbackDiagnostics,
+  readConsoleEntries,
+  subscribeConsoleEntries,
+  summarizeConsole,
+  type ConsoleEntry,
+} from './diagnostics'
 import { Editor } from './editor'
 import { screenshotFile } from './encode'
 import { Layer } from './layer'
-import { Panel, type PanelValues } from './panel'
+import { Panel } from './panel'
 import { postHogSessionReplay, sendFeedback } from './send'
 import { ShadowHost } from './shadow-host'
-import { themeStyle } from './styles'
+import { initialState, reducer } from './state'
+import { SentNote } from './sent'
+import { themeStyle, useDark } from './theme'
 import type { FeedbackWidgetProps } from './types'
 
-type Phase = 'closed' | 'capturing' | 'form' | 'editing' | 'sent'
-
-const EMPTY: PanelValues = {
-  type: 'bug',
-  message: '',
-  name: '',
-  email: '',
-  website: '',
-}
+const NO_ENTRIES: readonly ConsoleEntry[] = []
+const SENT_CLOSE_MS = 4000
 
 /**
  * A feedback widget: a corner button (or the site's own menu item) opens a
- * panel that takes a screenshot of the page, lets the visitor mark it up,
- * and sends the report to the portal.
+ * panel with a screenshot of the page already attached. The visitor can
+ * mark it up or leave it out, and sends the report to the portal.
  */
 export function FeedbackWidget({
   projectKey,
@@ -47,88 +61,116 @@ export function FeedbackWidget({
   theme,
   sessionReplay = postHogSessionReplay,
   onSent,
+  sentLink,
+  diagnostics = true,
 }: FeedbackWidgetProps) {
-  const [phase, setPhase] = useState<Phase>('closed')
-  const [values, setValues] = useState<PanelValues>(EMPTY)
-  const [base, setBase] = useState<HTMLCanvasElement | null>(null)
-  const [marks, setMarks] = useState<Mark[]>([])
+  const [state, dispatch] = useReducer(reducer, initialState)
   const [hidden, setHidden] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [popupRoot, setPopupRoot] = useState<HTMLElement | null>(null)
   const hostRef = useRef<HTMLElement | null>(null)
   const openedAt = useRef(0)
+  /** Where focus was before the panel opened, to hand it back on close. */
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const dark = useDark(colorScheme)
+  const pen = penFor(theme?.pen, dark)
   const side = position === 'bottom-left' ? 'left' : 'right'
-  const askWho = !reporter?.name && !reporter?.email
-  const pen = penFor(theme, colorScheme)
+  const askEmail = !reporter?.email
+  const entries = useSyncExternalStore(
+    subscribeConsoleEntries,
+    readConsoleEntries,
+    () => NO_ENTRIES
+  )
+  const consoleSummary = diagnostics ? summarizeConsole(entries) : null
+  const { view, shot } = state
 
   const onHost = useCallback((host: HTMLElement | null) => {
     hostRef.current = host
   }, [])
 
-  const preview = useMemo(() => {
-    if (!base) return null
-    try {
-      return compose(base, marks, pen, 760).toDataURL('image/jpeg', 0.85)
-    } catch {
-      // A canvas the browser won't read back (some images taint it).
-      return null
-    }
-  }, [base, marks, pen])
-  /** Where focus was before the panel opened, to hand it back on close. */
-  const returnFocus = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!diagnostics) return
+    installFeedbackDiagnostics()
+    ignoreDiagnosticsFor(endpoint)
+  }, [diagnostics, endpoint])
 
-  const setOpen = useCallback(
-    (next: boolean) => {
-      onOpenChange?.(next)
-    },
-    [onOpenChange]
-  )
-
-  const start = useCallback(async () => {
+  const open = useCallback(() => {
     returnFocus.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null
-    setError(null)
-    setMarks([])
-    setPhase('capturing')
     openedAt.current = performance.now()
-    // Out of the picture while the page is drawn.
-    setHidden(true)
-    await nextFrame()
-    await nextFrame()
-    let shot: HTMLCanvasElement | null = null
-    try {
-      shot = hostRef.current ? await capturePage(hostRef.current) : null
-    } catch {
-      shot = null
-    }
-    setHidden(false)
-    setBase(shot)
-    setPhase('form')
+    dispatch({ kind: 'open' })
   }, [])
 
   const close = useCallback(() => {
-    setPhase('closed')
-    setBase(null)
-    setMarks([])
-    setError(null)
-    setOpen(false)
+    dispatch({ kind: 'close' })
+    onOpenChange?.(false)
     returnFocus.current?.focus()
     returnFocus.current = null
-  }, [setOpen])
+  }, [onOpenChange])
 
-  // Opened by the site (its own menu item).
+  // Opened or closed by the site (its own menu item).
   useEffect(() => {
-    // Starting reads the page (a screenshot) and can't happen during render.
-    // oxlint-disable-next-line react-compiler/set-state-in-effect -- the site opened it from its own menu
-    if (openProp && phase === 'closed') void start()
-    if (openProp === false && phase !== 'closed') {
-      setPhase('closed')
-      setBase(null)
-      setMarks([])
+    if (openProp && view === 'closed') open()
+    if (openProp === false && view !== 'closed') dispatch({ kind: 'close' })
+  }, [openProp, view, open])
+
+  // The screenshot is taken as the panel opens; the panel is left out of it.
+  const captureToken = shot.status === 'capturing' ? shot.token : null
+  useEffect(() => {
+    if (captureToken === null) return
+    let cancelled = false
+    const take = async (): Promise<Shot | null> => {
+      try {
+        if (!hostRef.current) return null
+        const canvas = await capturePage(hostRef.current)
+        return { canvas, unit: canvas.width / Math.max(1, window.innerWidth) }
+      } catch {
+        return null
+      }
     }
-  }, [openProp, phase, start])
+    void take().then(next => {
+      if (!cancelled)
+        dispatch({ kind: 'captured', token: captureToken, shot: next })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [captureToken])
+
+  // A small copy of the marked-up screenshot for the panel.
+  const ready = shot.status === 'ready' ? shot.shot : null
+  useEffect(() => {
+    if (!ready) return
+    let url: string | null = null
+    let cancelled = false
+    try {
+      compose(ready, state.marks, pen, 320).toBlob(
+        blob => {
+          if (cancelled || !blob) return
+          url = URL.createObjectURL(blob)
+          setPreviewUrl(url)
+        },
+        'image/jpeg',
+        0.85
+      )
+    } catch {
+      // A canvas the browser won't read back (some images taint it).
+    }
+    return () => {
+      cancelled = true
+      if (url) URL.revokeObjectURL(url)
+      setPreviewUrl(null)
+    }
+  }, [ready, state.marks, pen])
+
+  // The thank-you closes itself.
+  useEffect(() => {
+    if (view !== 'sent') return
+    const timer = setTimeout(close, SENT_CLOSE_MS)
+    return () => clearTimeout(timer)
+  }, [view, close])
 
   /** Focus back in the panel once the editor has gone. */
   const backToPanel = () =>
@@ -138,12 +180,18 @@ export function FeedbackWidget({
         ?.focus()
     )
 
-  const retakeFromScreen = async () => {
+  const captureFromScreen = async () => {
+    // Out of the picture while the browser shares the tab.
     setHidden(true)
     await nextFrame()
     try {
-      setBase(await captureScreen())
-      setMarks([])
+      const canvas = await captureScreen()
+      dispatch({ kind: 'retaking' })
+      dispatch({
+        kind: 'captured',
+        token: state.token,
+        shot: { canvas, unit: canvas.width / Math.max(1, window.innerWidth) },
+      })
     } catch {
       // The visitor said no, or the browser can't: keep what there was.
     }
@@ -151,20 +199,21 @@ export function FeedbackWidget({
   }
 
   const send = async () => {
-    setSending(true)
-    setError(null)
+    if (state.sending || !state.message.trim()) return
+    dispatch({ kind: 'sending' })
     let file: File | null = null
-    if (base) {
+    if (ready && state.includeShot) {
       try {
-        file = await screenshotFile(compose(base, marks, pen))
+        file = await screenshotFile(compose(ready, state.marks, pen))
       } catch {
         file = null
       }
       if (!file) {
-        setSending(false)
-        setError(
-          'The screenshot can’t be sent from this page. Remove it, or retake it from your screen.'
-        )
+        dispatch({
+          kind: 'sendFailed',
+          error:
+            'This page’s screenshot can’t be sent. Switch it off, or capture your screen instead.',
+        })
         return
       }
     }
@@ -175,128 +224,93 @@ export function FeedbackWidget({
       replay = null
     }
     const result = await sendFeedback(endpoint, projectKey, {
-      ...values,
-      name: reporter?.name ?? values.name,
-      email: reporter?.email ?? values.email,
+      type: state.type,
+      message: state.message,
+      name: reporter?.name ?? '',
+      email: reporter?.email ?? state.email,
+      website: state.website,
       screenshot: file,
+      consoleLog:
+        state.type === 'bug' && state.includeConsole && entries.length
+          ? entries
+          : null,
       elapsedMs: performance.now() - openedAt.current,
       replay,
     })
-    setSending(false)
     if (!result.ok) {
-      setError(result.error)
+      dispatch({ kind: 'sendFailed', error: result.error })
       return
     }
-    setValues(current => ({
-      ...EMPTY,
-      name: current.name,
-      email: current.email,
-    }))
-    setBase(null)
-    setMarks([])
-    setPhase('sent')
+    dispatch({ kind: 'sent', id: result.id })
     onSent?.(result.id)
   }
+
+  const link = state.sentId && sentLink ? sentLink(state.sentId) : null
 
   return (
     <ShadowHost onHost={onHost}>
       <div
-        className='root'
-        data-scheme={colorScheme}
+        className={`fb-root text-foreground antialiased data-[hidden]:invisible${dark ? ' dark' : ''}`}
         data-hidden={hidden || undefined}
         style={themeStyle(theme)}
       >
-        {trigger === 'button' && phase === 'closed' ? (
-          <button
+        {trigger === 'button' && view === 'closed' ? (
+          <Button
             type='button'
-            className='trigger'
+            variant='outline'
+            className='fixed bottom-4 rounded-full shadow-(--popover-shadow) data-[side=left]:left-4 data-[side=right]:right-4'
             data-side={side}
             onClick={() => {
-              setOpen(true)
-              void start()
+              onOpenChange?.(true)
+              open()
             }}
           >
+            <MessageSquare />
             {buttonLabel}
-          </button>
+          </Button>
         ) : null}
 
-        {phase !== 'closed' ? (
-          <Layer onEscape={() => phase !== 'editing' && close()}>
-            {phase === 'form' ||
-            phase === 'capturing' ||
-            phase === 'editing' ? (
-              <Panel
-                side={side}
-                values={values}
-                onChange={setValues}
-                askWho={askWho}
-                screenshotUrl={preview}
-                capturing={phase === 'capturing'}
-                canCaptureScreen={canCaptureScreen()}
-                sending={sending}
-                error={error}
-                onMarkUp={() => setPhase('editing')}
-                onRemoveScreenshot={() => {
-                  setBase(null)
-                  setMarks([])
-                }}
-                onCaptureScreen={() => void retakeFromScreen()}
-                onSend={() => void send()}
-                onClose={close}
-              />
-            ) : null}
+        {view !== 'closed' ? (
+          <Layer onEscape={() => view !== 'editing' && close()}>
+            <TooltipProvider>
+              <PopupContainerProvider container={popupRoot}>
+                {view === 'form' ? (
+                  <Panel
+                    state={state}
+                    dispatch={dispatch}
+                    side={side}
+                    askEmail={askEmail}
+                    previewUrl={previewUrl}
+                    canCaptureScreen={canCaptureScreen()}
+                    consoleSummary={consoleSummary}
+                    onCaptureScreen={() => void captureFromScreen()}
+                    onSend={() => void send()}
+                    onClose={close}
+                  />
+                ) : null}
 
-            {phase === 'editing' && base ? (
-              <Editor
-                image={base}
-                marks={marks}
-                pen={pen}
-                onDone={next => {
-                  setMarks(next)
-                  setPhase('form')
-                  backToPanel()
-                }}
-                onCancel={() => {
-                  setPhase('form')
-                  backToPanel()
-                }}
-              />
-            ) : null}
+                {view === 'editing' && ready ? (
+                  <Editor
+                    shot={ready}
+                    marks={state.marks}
+                    pen={pen}
+                    onDone={marks => {
+                      dispatch({ kind: 'markupDone', marks })
+                      backToPanel()
+                    }}
+                    onCancel={() => {
+                      dispatch({ kind: 'markupCancel' })
+                      backToPanel()
+                    }}
+                  />
+                ) : null}
 
-            {phase === 'sent' ? (
-              <div
-                className='panel'
-                data-side={side}
-                role='dialog'
-                aria-label='Feedback sent'
-              >
-                <div className='head'>
-                  <h2 className='title'>Thanks, we got it.</h2>
-                  <button
-                    type='button'
-                    className='icon-button'
-                    aria-label='Close'
-                    onClick={close}
-                  >
-                    ✕
-                  </button>
-                </div>
-                <p className='hint'>
-                  It goes straight to the team building this site.
-                </p>
-                <div className='actions'>
-                  <button
-                    type='button'
-                    className='primary'
-                    // oxlint-disable-next-line jsx-a11y-js/no-autofocus -- the panel just changed under the person; this is where they are
-                    autoFocus
-                    onClick={close}
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            ) : null}
+                {view === 'sent' ? (
+                  <SentNote side={side} link={link} onClose={close} />
+                ) : null}
+              </PopupContainerProvider>
+            </TooltipProvider>
+            <div ref={setPopupRoot} />
           </Layer>
         ) : null}
       </div>

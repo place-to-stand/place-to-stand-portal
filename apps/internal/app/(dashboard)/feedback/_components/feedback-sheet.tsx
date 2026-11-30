@@ -11,6 +11,7 @@ import { SheetSection } from '@/components/sheets/sheet-section'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { emitSheetRecordSaved } from '@/lib/sheets/record-saved'
 import { FEEDBACK_TYPE_LABELS } from '@/lib/feedback/constants'
+import { feedbackHeadline } from '@/lib/feedback/task-draft'
 import {
   FEEDBACK_STATE_LABELS,
   FEEDBACK_STATE_TOKENS,
@@ -22,8 +23,10 @@ import { isSpamReason, SPAM_REASON_LABELS } from '@/lib/form-submissions/spam'
 
 import { archiveFeedback, turnFeedbackIntoTask } from '../actions'
 import { FeedbackArchiveDialog } from './feedback-archive-dialog'
+import { FeedbackReportConsole } from './feedback-sheet-console'
 import {
   FeedbackReportFacts,
+  FeedbackReportScreenshot,
   FeedbackReportSession,
 } from './feedback-sheet-details'
 import {
@@ -122,6 +125,7 @@ export function FeedbackSheet({
   const archived = shown.deletedAt !== null
   const state = feedbackRowState(shown)
   const isSpam = state === 'spam'
+  const headline = feedbackHeadline(shown.message)
 
   return (
     <Sheet open={Boolean(report)} onOpenChange={onOpenChange}>
@@ -131,7 +135,7 @@ export function FeedbackSheet({
       >
         <SheetFormHeader
           entity='feedback'
-          title={`${FEEDBACK_TYPE_LABELS[shown.type]} report`}
+          title={headline || `${FEEDBACK_TYPE_LABELS[shown.type]} report`}
           menu={
             archived ? null : (
               <SheetRecordMenu
@@ -164,9 +168,13 @@ export function FeedbackSheet({
                 </div>
               }
             >
-              <p className='bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap'>
-                {shown.message}
-              </p>
+              <FeedbackReportScreenshot shown={shown} />
+              {/* A one-line message is already the sheet's title. */}
+              {shown.message.trim() !== headline ? (
+                <p className='bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap'>
+                  {shown.message}
+                </p>
+              ) : null}
               {isSpam && shown.spamReason ? (
                 <p className='text-muted-foreground text-sm'>
                   {isSpamReason(shown.spamReason)
@@ -177,6 +185,7 @@ export function FeedbackSheet({
               <FeedbackReportFacts shown={shown} />
             </SheetSection>
 
+            <FeedbackReportConsole shown={shown} />
             <FeedbackReportSession shown={shown} />
           </div>
 

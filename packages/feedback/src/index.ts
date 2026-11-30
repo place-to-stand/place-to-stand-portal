@@ -7,6 +7,8 @@ import { FeedbackWidget } from './widget'
 import type { FeedbackWidgetProps } from './types'
 
 export { FeedbackWidget }
+export { installFeedbackDiagnostics } from './diagnostics'
+export { postHogSessionReplay, type PostHogLike } from './send'
 export type {
   FeedbackReporter,
   FeedbackTheme,

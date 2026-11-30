@@ -28,7 +28,7 @@ export function Layer({
   return (
     <dialog
       ref={ref}
-      className='layer'
+      className='m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit backdrop:bg-transparent'
       aria-label='Feedback'
       // Escape anywhere in the widget, unless the editor took it first.
       onCancel={event => {

@@ -14,7 +14,8 @@ here, unless its description says `Changelog: none`.
 ## Week of November 30, 2026
 
 - **Feedback:** a new Feedback list (and a Feedback tab on each project) collects bugs, requests and questions sent from a project's website, with a marked-up screenshot and a link to the visitor's session. Turn a report into a task with one click. Each project chooses whether it takes feedback and from which websites.
-- **Send feedback:** report a portal bug, request or question from the user menu or Ctrl K. It takes a screenshot of the page, which you can mark up with boxes, arrows, blurs and notes. Pick the project these land in on its Feedback tab.
+- **Send feedback:** report a portal bug, request or question from the user menu or Ctrl K. A screenshot of the page comes attached (switch it off if you like) and you can draw, point, box, write or hide things on it. Bug reports can carry the page's console errors and failed requests, shown on the report. Pick the project these land in on its Feedback tab.
+- **User menu:** split into your own settings and Help (Get help, What's new, Send feedback, Keyboard shortcuts), the same groups as Ctrl K.
 
 ## Week of November 23, 2026
 

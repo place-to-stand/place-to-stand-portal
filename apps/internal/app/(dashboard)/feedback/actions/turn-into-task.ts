@@ -9,6 +9,7 @@ import { logFeedbackActivity } from '@/lib/activity/feedback-log'
 import { requirePage } from '@/lib/auth/session'
 import { feedbackTaskDraft } from '@/lib/feedback/task-draft'
 import {
+  getFeedbackConsoleLog,
   getFeedbackReportById,
   updateFeedbackReport,
 } from '@/lib/queries/feedback'
@@ -78,7 +79,10 @@ export async function turnFeedbackIntoTask(input: {
     }
   }
 
-  const draft = feedbackTaskDraft(report)
+  const draft = feedbackTaskDraft({
+    ...report,
+    consoleLog: await getFeedbackConsoleLog(report.id),
+  })
   const result = await saveTaskForActor(
     user,
     {

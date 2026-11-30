@@ -16,6 +16,7 @@ import {
   LifeBuoy,
   Megaphone,
   Plug,
+  MessageSquarePlus,
 } from 'lucide-react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
@@ -33,7 +34,6 @@ import { roleCan } from '@/lib/auth/capabilities'
 import { filterNavGroupsForRole } from '@/lib/auth/roles'
 import { useGetHelp } from '@/components/help/get-help-dialog'
 import { useSendFeedback } from '@/components/help/send-feedback'
-import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { useWhatsNew } from '@/components/help/whats-new-dialog'
 import type { PaletteSearchResult } from '@/lib/command-palette/types'
 import { CommandPaletteRecords } from '@/components/layout/command-palette-records'
@@ -47,8 +47,6 @@ import {
 import { parseSheetStack } from '@/lib/sheets/stack'
 import { SHORTCUTS } from '@/lib/keyboard/shortcuts'
 import { openAccountSheet } from '@/lib/account/use-account-sheet'
-
-const FeedbackIcon = ENTITY_ICONS.feedback
 
 // Account is your own settings, not a record: a plain icon, no entity colour.
 const UserIcon = CircleUserRound
@@ -304,7 +302,7 @@ function CommandPalette() {
                 sendFeedback.open()
               }}
             >
-              <FeedbackIcon className='size-4' />
+              <MessageSquarePlus className='size-4' />
               <span>Send feedback</span>
             </CommandItem>
           ) : null}

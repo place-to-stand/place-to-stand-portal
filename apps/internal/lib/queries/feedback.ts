@@ -22,6 +22,10 @@ import {
   tasks,
   users,
 } from '@/lib/db/schema'
+import {
+  readConsoleLog,
+  type ConsoleLogEntry,
+} from '@/lib/feedback/console-log'
 import type { FeedbackType } from '@/lib/feedback/constants'
 import type { FeedbackReportRecord, FeedbackState } from '@/lib/feedback/types'
 import { createSearchPattern } from '@/lib/pagination/cursor'
@@ -96,6 +100,20 @@ function buildFilters({
   )
 }
 
+/** The outer row's log, named in full so the subquery can't rebind it. */
+const CONSOLE_LOG_COLUMN = sql.raw('"feedback_reports"."console_log"')
+
+/** How many times console lines of one level happened, from `console_log`. */
+const consoleTotal = (level: string) =>
+  sql<number>`coalesce((
+    select sum(case when jsonb_typeof(entry->'count') = 'number' then (entry->>'count')::numeric else 1 end)
+    from jsonb_array_elements(
+      case when jsonb_typeof(${CONSOLE_LOG_COLUMN}) = 'array'
+        then ${CONSOLE_LOG_COLUMN} else '[]'::jsonb end
+    ) as entry
+    where entry->>'level' = ${level}
+  ), 0)::int`
+
 const recordColumns = {
   id: feedbackReports.id,
   type: feedbackReports.type,
@@ -114,6 +132,11 @@ const recordColumns = {
   language: feedbackReports.language,
   timezone: feedbackReports.timezone,
   posthogReplayUrl: feedbackReports.posthogReplayUrl,
+  consoleCounts: {
+    errors: consoleTotal('error'),
+    warnings: consoleTotal('warn'),
+    requests: consoleTotal('request'),
+  },
   spamReason: feedbackReports.spamReason,
   taskId: feedbackReports.taskId,
   taskTitle: tasks.title,
@@ -174,6 +197,18 @@ export async function countNewFeedbackReports(): Promise<number> {
     .from(feedbackReports)
     .where(and(isNull(feedbackReports.deletedAt), newReportSql))
   return Number(row?.value ?? 0)
+}
+
+/** A report's console lines (left out of the list: they can be long). */
+export async function getFeedbackConsoleLog(
+  id: string
+): Promise<ConsoleLogEntry[] | null> {
+  const [row] = await db
+    .select({ consoleLog: feedbackReports.consoleLog })
+    .from(feedbackReports)
+    .where(eq(feedbackReports.id, id))
+    .limit(1)
+  return row ? readConsoleLog(row.consoleLog) : null
 }
 
 export async function getFeedbackReportById(

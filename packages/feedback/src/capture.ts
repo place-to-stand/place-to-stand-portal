@@ -3,16 +3,37 @@ import { domToCanvas } from 'modern-screenshot'
 const nextFrame = () =>
   new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 
+/** Fields whose contents never go in a screenshot. */
+const PRIVATE_FIELD =
+  'input[type="password"], input[autocomplete^="cc-"], [data-feedback-private]'
+
+/** Waits for menus and dialogs to finish closing (at most `limit` ms). */
+async function settle(limit = 400) {
+  const running = document
+    .getAnimations()
+    .filter(animation => animation.playState === 'running')
+    .map(animation => animation.finished.catch(() => undefined))
+  await Promise.race([
+    Promise.all(running),
+    new Promise(resolve => setTimeout(resolve, limit)),
+  ])
+}
+
 /**
  * The visible part of the page, drawn from the page itself, without asking
  * the visitor for anything. `exclude` is the widget's own element, left out
- * of the picture. Throws when the page can't be drawn (some cross-origin
- * images and frames block it); the panel then offers `captureScreen`.
+ * of the picture. Passwords, card fields and anything marked
+ * `data-feedback-private` are blurred. Throws when the page can't be drawn
+ * (some cross-origin images and frames block it); the panel then offers
+ * `captureScreen`.
  */
 export async function capturePage(
   exclude: Element
 ): Promise<HTMLCanvasElement> {
+  await settle()
   const { innerWidth: width, innerHeight: height, scrollX, scrollY } = window
+  const isPrivate = (node: Node) =>
+    node instanceof Element && node.matches(PRIVATE_FIELD)
   return domToCanvas(document.documentElement, {
     width,
     height,
@@ -24,6 +45,11 @@ export async function capturePage(
     timeout: 8000,
     // Lists and panels scrolled inside the page show where they are.
     features: { restoreScrollPosition: true },
+    onCloneEachNode: cloned => {
+      if (isPrivate(cloned) && cloned instanceof HTMLElement) {
+        cloned.style.filter = 'blur(6px)'
+      }
+    },
   })
 }
 

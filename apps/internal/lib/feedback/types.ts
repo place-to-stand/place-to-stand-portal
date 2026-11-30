@@ -23,6 +23,8 @@ export type FeedbackReportRecord = {
   language: string | null
   timezone: string | null
   posthogReplayUrl: string | null
+  /** How often each kind of console line happened (lines load separately). */
+  consoleCounts: { errors: number; warnings: number; requests: number }
   spamReason: string | null
   taskId: string | null
   taskTitle: string | null

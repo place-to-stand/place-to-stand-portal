@@ -1268,6 +1268,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/feedback-reports/[reportId]/console",
+    "file": "apps/internal/app/api/feedback-reports/[reportId]/console/route.ts",
+    "kind": "capability",
+    "capability": "feedback.manage"
+  },
+  {
+    "type": "route",
     "name": "POST /api/feedback",
     "file": "apps/internal/app/api/feedback/route.ts",
     "kind": "public",

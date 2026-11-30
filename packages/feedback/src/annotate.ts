@@ -3,7 +3,8 @@ export type Mark =
   | { kind: 'box'; x: number; y: number; w: number; h: number }
   | { kind: 'blur'; x: number; y: number; w: number; h: number }
   | { kind: 'arrow'; x1: number; y1: number; x2: number; y2: number }
-  | { kind: 'note'; x: number; y: number; text: string }
+  | { kind: 'pen'; points: readonly { x: number; y: number }[] }
+  | { kind: 'text'; x: number; y: number; text: string }
 
 export type Tool = Mark['kind']
 
@@ -22,7 +23,16 @@ export function normalizeRect<
 
 /** Too small to be meant: a click, not a drag. */
 export function isTiny(mark: Mark, unit: number): boolean {
-  if (mark.kind === 'note') return mark.text.trim().length === 0
+  if (mark.kind === 'text') return mark.text.trim().length === 0
+  if (mark.kind === 'pen') {
+    let length = 0
+    for (let i = 1; i < mark.points.length; i++) {
+      const a = mark.points[i - 1]!
+      const b = mark.points[i]!
+      length += Math.hypot(b.x - a.x, b.y - a.y)
+    }
+    return length < 6 * unit
+  }
   if (mark.kind === 'arrow') {
     return Math.hypot(mark.x2 - mark.x1, mark.y2 - mark.y1) < 6 * unit
   }
@@ -77,7 +87,7 @@ function arrow(
   context.fill()
 }
 
-function note(
+function label(
   context: CanvasRenderingContext2D,
   { x, y, text }: { x: number; y: number; text: string },
   unit: number,
@@ -97,9 +107,33 @@ function note(
   context.fillText(text, x + pad, y + pad)
 }
 
+/** A freehand line, smoothed through the midpoints of its samples. */
+function stroke(
+  context: CanvasRenderingContext2D,
+  points: readonly { x: number; y: number }[]
+) {
+  const [first] = points
+  if (!first) return
+  context.beginPath()
+  context.moveTo(first.x, first.y)
+  for (let i = 1; i < points.length - 1; i++) {
+    const point = points[i]!
+    const next = points[i + 1]!
+    context.quadraticCurveTo(
+      point.x,
+      point.y,
+      (point.x + next.x) / 2,
+      (point.y + next.y) / 2
+    )
+  }
+  const last = points.at(-1)!
+  context.lineTo(last.x, last.y)
+  context.stroke()
+}
+
 /**
  * Draws the screenshot and its marks. Blurs go first, from the original
- * pixels, so a box or note over a blurred area stays sharp. `unit` scales
+ * pixels, so a mark over a hidden area stays sharp. `unit` scales
  * lines and text with the image (2 on a retina capture).
  */
 export function drawMarks(
@@ -126,8 +160,10 @@ export function drawMarks(
       context.strokeRect(x, y, w, h)
     } else if (mark.kind === 'arrow') {
       arrow(context, mark, unit)
-    } else if (mark.kind === 'note') {
-      note(context, mark, unit, pen)
+    } else if (mark.kind === 'pen') {
+      stroke(context, mark.points)
+    } else if (mark.kind === 'text') {
+      label(context, mark, unit, pen)
       context.fillStyle = pen
     }
   }
