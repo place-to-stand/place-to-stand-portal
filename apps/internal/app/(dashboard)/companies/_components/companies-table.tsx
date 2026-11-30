@@ -1,10 +1,10 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Star } from 'lucide-react'
 
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { EmptyState } from '@pts/ui/empty-state'
 import {
   Table,
@@ -81,11 +81,9 @@ export function CompaniesTable({
   const { isAdmin: seesBilling } = useViewerAccess()
   const router = useRouter()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   const [isPending, startTransition] = useTransition()
   const [pendingId, setPendingId] = useState<string | null>(null)
-  const [archiveTarget, setArchiveTarget] = useState<CompanyListItem | null>(
-    null
-  )
 
   const runAction = (
     company: CompanyListItem,
@@ -98,7 +96,6 @@ export function CompaniesTable({
           ? await archiveCompany(company.id)
           : await restoreCompany(company.id)
       setPendingId(null)
-      setArchiveTarget(null)
       if (!result.ok) {
         toast({
           variant: 'destructive',
@@ -108,11 +105,25 @@ export function CompaniesTable({
         })
         return
       }
-      toast({
-        title: action === 'archive' ? 'Company archived' : 'Company restored',
+      const done = {
         description: company.name,
         link: toastLink('company', company.id),
-      })
+      }
+      if (action === 'archive') {
+        archivedToast({
+          entity: 'company',
+          ids: [company.id],
+          name: company.name,
+          restoredLink: 'company',
+          title: 'Company archived',
+          ...done,
+          ...(company.formerClient
+            ? { description: archiveCompanyExtra(true) }
+            : {}),
+        })
+      } else {
+        toast({ title: 'Company restored', ...done })
+      }
       router.refresh()
     })
   }
@@ -186,7 +197,7 @@ export function CompaniesTable({
                   onEdit={() => open('company', company.id)}
                   onArchive={
                     mode === 'active'
-                      ? () => setArchiveTarget(company)
+                      ? () => runAction(company, 'archive')
                       : undefined
                   }
                   onRestore={
@@ -423,16 +434,6 @@ export function CompaniesTable({
         presetParams={bulkPreset}
         archiveExtra={BULK_ARCHIVE_EXTRA}
         nameOf={id => companies.find(company => company.id === id)?.name}
-      />
-      <ArchiveConfirmDialog
-        open={Boolean(archiveTarget)}
-        entity='company'
-        name={archiveTarget?.name || 'this company'}
-        list='the Companies list'
-        extra={archiveCompanyExtra(Boolean(archiveTarget?.formerClient))}
-        pending={isPending}
-        onCancel={() => setArchiveTarget(null)}
-        onConfirm={() => archiveTarget && runAction(archiveTarget, 'archive')}
       />
     </div>
   )

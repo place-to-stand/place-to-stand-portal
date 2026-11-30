@@ -92,9 +92,5 @@ test('project: create with a member in one save', async ({ page }) => {
 
   // Put it back: archive the project.
   await archiveFromSheetMenu(edit)
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Archive project', exact: true })
-    .click()
   await expect(edit).toBeHidden()
 })

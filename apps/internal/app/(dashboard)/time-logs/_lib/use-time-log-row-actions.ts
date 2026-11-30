@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useRouter } from 'next/navigation'
 import { useMutation } from '@tanstack/react-query'
 
@@ -22,14 +22,13 @@ const SUCCESS_TOAST: Record<Change, { title: string; description: string }> = {
 }
 
 /**
- * Archive (confirm first) and restore for the Time logs list rows, with the
+ * Archive (with Undo in its toast) and restore for the Time logs list rows, with the
  * same toasts and closed-month warning as the project time-log history.
  */
 export function useTimeLogRowActions() {
   const router = useRouter()
   const { toast } = useToast()
-  const [pendingArchive, setPendingArchive] =
-    useState<DashboardTimeLogEntry | null>(null)
+  const archivedToast = useArchivedToast()
 
   const mutation = useMutation({
     mutationFn: ({
@@ -42,7 +41,16 @@ export function useTimeLogRowActions() {
     onSuccess: (data, { entry, change }) => {
       // A time log has no sheet of its own: link its project.
       const link = toastLink('project', entry.projectId)
-      toast({ ...SUCCESS_TOAST[change], link })
+      if (change === 'archive') {
+        archivedToast({
+          entity: 'timeLog',
+          ids: [entry.id],
+          ...SUCCESS_TOAST.archive,
+          link,
+        })
+      } else {
+        toast({ ...SUCCESS_TOAST.restore, link })
+      }
       if (data.warning) {
         toast({
           title: 'Closed month',
@@ -51,7 +59,6 @@ export function useTimeLogRowActions() {
           link,
         })
       }
-      setPendingArchive(null)
       router.refresh()
     },
     onError: (error, { entry, change }) => {
@@ -74,17 +81,8 @@ export function useTimeLogRowActions() {
     /** Row whose archive/restore request is in flight. */
     busyEntryId: busyEntryId ?? null,
     isMutating: mutation.isPending,
-    archiveConfirm: {
-      open: pendingArchive !== null,
-      request: (entry: DashboardTimeLogEntry) => setPendingArchive(entry),
-      cancel: () => {
-        if (!mutation.isPending) setPendingArchive(null)
-      },
-      confirm: () => {
-        if (pendingArchive && !mutation.isPending) {
-          mutation.mutate({ entry: pendingArchive, change: 'archive' })
-        }
-      },
+    archive: (entry: DashboardTimeLogEntry) => {
+      if (!mutation.isPending) mutation.mutate({ entry, change: 'archive' })
     },
     restore: (entry: DashboardTimeLogEntry) => {
       if (!mutation.isPending) mutation.mutate({ entry, change: 'restore' })

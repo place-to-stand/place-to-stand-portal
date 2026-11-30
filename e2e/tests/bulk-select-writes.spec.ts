@@ -30,11 +30,9 @@ async function tick(page: Page, names: string[]) {
   await expect(bar(page)).toContainText(`${names.length} `)
 }
 
+/** Archive acts at once: no confirm, Undo in its toast. */
 async function confirmArchive(page: Page) {
   await bar(page).getByRole('button', { name: 'Archive' }).click()
-  const dialog = page.getByRole('alertdialog')
-  await dialog.getByRole('button', { name: /^Archive/ }).click()
-  await expect(dialog).toHaveCount(0)
 }
 
 async function expectToast(page: Page, text: string | RegExp) {

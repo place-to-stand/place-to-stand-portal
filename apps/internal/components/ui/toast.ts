@@ -35,6 +35,15 @@ export const toastLink = (
 ): ToastLink | undefined =>
   id ? { entity, id, archived: options?.archived } : undefined
 
+/**
+ * The one action a toast may carry: Undo, after an archive. It runs once;
+ * the toast closes when it's pressed.
+ */
+export type ToastAction = {
+  label: string
+  onClick: () => void
+}
+
 type Listener = (toast: ToastMessage) => void
 
 const listeners = new Set<Listener>()
@@ -48,6 +57,7 @@ export type ToastOptions = {
   variant?: ToastVariant
   duration?: number
   link?: ToastLink
+  action?: ToastAction
 }
 
 export type ToastMessage = Required<Pick<ToastOptions, 'title'>> &
@@ -63,6 +73,7 @@ export function toast(options: ToastOptions): string {
     description: options.description,
     title: options.title,
     link: options.link,
+    action: options.action,
     id,
   }
 

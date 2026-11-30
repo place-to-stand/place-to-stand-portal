@@ -16,7 +16,6 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { ClipboardList, HelpCircle } from 'lucide-react'
 
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import {
   Tooltip,
@@ -98,7 +97,6 @@ export function TaskSheet(props: TaskSheetProps) {
   const {
     form,
     isPending,
-    isDeleteDialogOpen,
     assigneeItems,
     homeItems,
     homeGroups,
@@ -114,8 +112,6 @@ export function TaskSheet(props: TaskSheetProps) {
     handleSheetOpenChange,
     handleFormSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     resolveDisabledReason,
     editorKey,
     taskStatuses,
@@ -682,15 +678,6 @@ export function TaskSheet(props: TaskSheetProps) {
           onMutationSuccess={handleTimeLogMutationSuccess}
         />
       ) : null}
-      <ArchiveConfirmDialog
-        open={isDeleteDialogOpen}
-        entity='task'
-        name={props.task?.title || 'this task'}
-        list='the project board'
-        pending={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       {unsavedChangesDialog}
       <SaveConflictDialog
         guard={saveConflict}

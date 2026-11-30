@@ -30,9 +30,6 @@ export function LeadSheet(props: LeadSheetProps) {
   const {
     form,
     isEditing,
-    isArchiving,
-    isArchiveDialogOpen,
-    setArchiveDialogOpen,
     canConvert,
     selectedSourceType,
     submitDisabled,
@@ -93,7 +90,7 @@ export function LeadSheet(props: LeadSheetProps) {
                       ? () => duplicate('lead', lead.id)
                       : undefined
                   }
-                  onRequestArchive={() => setArchiveDialogOpen(true)}
+                  onRequestArchive={handleArchive}
                   archiveDisabled={submitDisabled}
                   archiveDisabledReason={archiveDisabledReason}
                 />
@@ -163,18 +160,7 @@ export function LeadSheet(props: LeadSheetProps) {
           </Form>
         </SheetContent>
       </Sheet>
-      <LeadSheetDialogs
-        isArchiveDialogOpen={isArchiveDialogOpen}
-        leadName={lead?.contactName}
-        isArchiving={isArchiving}
-        onArchiveCancel={() => {
-          if (!isArchiving) {
-            setArchiveDialogOpen(false)
-          }
-        }}
-        onArchiveConfirm={handleArchive}
-        unsavedChangesDialog={unsavedChangesDialog}
-      />
+      <LeadSheetDialogs unsavedChangesDialog={unsavedChangesDialog} />
       <SaveConflictDialog
         guard={saveConflict}
         yours={() => form.getValues()}

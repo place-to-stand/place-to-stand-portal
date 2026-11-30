@@ -115,6 +115,17 @@ export function Toaster() {
             description={name ? undefined : toast.description}
             variant={toast.variant}
             link={link}
+            action={
+              toast.action
+                ? {
+                    label: toast.action.label,
+                    onClick: () => {
+                      dismiss(toast.id)
+                      toast.action?.onClick()
+                    },
+                  }
+                : undefined
+            }
             onDismiss={() => dismiss(toast.id)}
           />
         )

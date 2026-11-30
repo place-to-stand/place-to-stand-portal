@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import type { ContactProfile } from '@/lib/queries/contacts/selectors'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -78,13 +79,11 @@ export function useContactsTableState({
     setLastContact(resolvedContact)
   }
 
-  const [deleteTarget, setDeleteTarget] = useState<ContactsTableContact | null>(
-    null
-  )
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [pendingRestoreId, setPendingRestoreId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   const pendingReason = PENDING_REASON
 
@@ -113,30 +112,12 @@ export function useContactsTableState({
     }
   }
 
-  const handleRequestDelete = (contact: ContactsTableContact) => {
-    if (contact.deletedAt || isPending) {
+  const handleRequestDelete = (target: ContactsTableContact) => {
+    if (target.deletedAt || isPending) {
       return
     }
 
-    setDeleteTarget(contact)
-  }
-
-  const handleCancelDelete = () => {
-    if (isPending) {
-      return
-    }
-
-    setDeleteTarget(null)
-  }
-
-  const handleConfirmDelete = () => {
-    if (!deleteTarget || deleteTarget.deletedAt) {
-      setDeleteTarget(null)
-      return
-    }
-
-    const contact = deleteTarget
-    setDeleteTarget(null)
+    const contact = target
     setPendingDeleteId(contact.id)
 
     startTransition(async () => {
@@ -153,7 +134,11 @@ export function useContactsTableState({
           return
         }
 
-        toast({
+        archivedToast({
+          entity: 'contact',
+          ids: [contact.id],
+          name: contact.name || contact.email || undefined,
+          restoredLink: 'contact',
           title: 'Person archived',
           description: `${contact.name || contact.email} has been archived.`,
           link: toastLink('contact', contact.id, { archived: true }),
@@ -202,7 +187,6 @@ export function useContactsTableState({
   return {
     sheetOpen,
     selectedContact: sheetOpen ? resolvedContact : lastContact,
-    deleteTarget,
     isPending,
     pendingReason,
     pendingDeleteId,
@@ -213,8 +197,6 @@ export function useContactsTableState({
     handleSheetOpenChange,
     handleSheetComplete,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     handleRestore,
   }
 }

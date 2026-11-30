@@ -42,10 +42,9 @@ export function TaskContextMenu({
   markDone?: () => (() => void) | null
   children: ReactElement<Record<string, unknown>>
 }) {
-  const { requestArchive, isPending, dialog } = useRecordArchive({
+  const { requestArchive, isPending } = useRecordArchive({
     entity: 'task',
     noun: 'task',
-    list: 'the project board',
     archive: async id => (await removeTask({ taskId: id })).error ?? null,
   })
   return (
@@ -89,7 +88,6 @@ export function TaskContextMenu({
       >
         {children}
       </RecordContextMenu>
-      {dialog}
     </>
   )
 }

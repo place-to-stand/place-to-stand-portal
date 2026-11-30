@@ -11,6 +11,7 @@ import {
   Pencil,
   TriangleAlert,
   Paperclip,
+  Trash2,
 } from 'lucide-react'
 
 import {
@@ -73,7 +74,7 @@ import { Progress } from '@pts/ui/progress'
 import { Skeleton } from '@pts/ui/skeleton'
 import { useKeyboardShortcuts } from '@/components/keyboard/keyboard-shortcuts-dialog'
 import { ShortcutKeys } from '@/components/keyboard/shortcut-keys'
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
+import { UNDO_TOAST_DURATION } from '@/components/table/use-archived-toast'
 import { SaveSideEffect } from '@/components/sheets/save-side-effect'
 import { DeepLinkNotFoundNotice } from '@/components/table/deep-link-not-found'
 import { DisabledFieldTooltip } from '@/components/ui/disabled-field-tooltip'
@@ -257,6 +258,13 @@ export function ComponentsFeedback() {
           onDismiss={() => {}}
         />
         <ToastCard
+          title='Task archived'
+          // An archive's toast is the one with an action: Undo.
+          link={<SpecimenToastLink entity='task' name='Fix checkout bug' />}
+          action={{ label: 'Undo', onClick: () => {} }}
+          onDismiss={() => {}}
+        />
+        <ToastCard
           variant='destructive'
           title='Unable to save invoice'
           description='The billing email is missing.'
@@ -293,6 +301,21 @@ export function ComponentsFeedback() {
             }
           >
             Failure toast
+          </Button>
+          <Button
+            variant='outline'
+            onClick={() =>
+              toast({
+                title: 'Task archived',
+                duration: UNDO_TOAST_DURATION,
+                action: {
+                  label: 'Undo',
+                  onClick: () => toast({ title: 'Task restored' }),
+                },
+              })
+            }
+          >
+            Archive toast with Undo
           </Button>
         </div>
       </Specimen>
@@ -474,7 +497,7 @@ function SpecimenToastLink({
   entity,
   name,
 }: {
-  entity: 'invoice' | 'company'
+  entity: 'invoice' | 'company' | 'task'
   name?: string
 }) {
   return (
@@ -486,7 +509,6 @@ function SpecimenToastLink({
 
 export function ComponentsDialogs() {
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [archiveOpen, setArchiveOpen] = useState(false)
   const { toast } = useToast()
   return (
     <DesignSection
@@ -496,18 +518,18 @@ export function ComponentsDialogs() {
     >
       <Specimen label='ConfirmDialog, AlertDialog, Dialog' note='@pts/ui'>
         <Button variant='destructive' onClick={() => setConfirmOpen(true)}>
-          <Archive />
-          Archive company
+          <Trash2 />
+          Delete comment
         </Button>
         <ConfirmDialog
           open={confirmOpen}
-          title='Archive Acme Industries?'
-          description='It leaves every list. You can restore it from the archive.'
-          confirmLabel='Archive company'
+          title='Delete this comment?'
+          description='It can’t be brought back.'
+          confirmLabel='Delete comment'
           confirmVariant='destructive'
           onConfirm={() => {
             setConfirmOpen(false)
-            toast({ title: 'Company archived' })
+            toast({ title: 'Comment deleted' })
           }}
           onCancel={() => setConfirmOpen(false)}
         />
@@ -560,24 +582,30 @@ export function ComponentsDialogs() {
         </Dialog>
       </Specimen>
       <Specimen
-        label='ArchiveConfirmDialog'
-        note='components/sheets/archive-confirm-dialog.tsx'
+        label='Archive: no dialog, Undo in the toast'
+        note='components/table/use-archived-toast.ts'
       >
-        <Button variant='destructive' onClick={() => setArchiveOpen(true)}>
+        <Button
+          variant='destructive'
+          onClick={() =>
+            toast({
+              title: 'Project archived',
+              description: 'Website refresh',
+              duration: UNDO_TOAST_DURATION,
+              action: {
+                label: 'Undo',
+                onClick: () =>
+                  toast({
+                    title: 'Project restored',
+                    description: 'Website refresh',
+                  }),
+              },
+            })
+          }
+        >
           <Archive />
           Archive project
         </Button>
-        <ArchiveConfirmDialog
-          open={archiveOpen}
-          entity='project'
-          name='Website refresh'
-          list='active projects'
-          onConfirm={() => {
-            setArchiveOpen(false)
-            toast({ title: 'Project archived' })
-          }}
-          onCancel={() => setArchiveOpen(false)}
-        />
       </Specimen>
     </DesignSection>
   )

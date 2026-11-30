@@ -36,7 +36,6 @@ export type UseHourBlockSheetStateReturn = {
   notesField: FieldState
   submitButton: SubmitButtonState
   deleteButton: DeleteButtonState
-  isDeleteDialogOpen: boolean
   unsavedChangesDialog: ReturnType<typeof useUnsavedChangesWarning>['dialog']
   confirmDiscard: (next: () => void) => void
   saveConflict: SaveConflictGuard
@@ -44,6 +43,4 @@ export type UseHourBlockSheetStateReturn = {
   handleSheetOpenChange: (open: boolean) => void
   handleSubmit: (values: HourBlockFormValues, mode?: SheetSaveMode) => void
   handleRequestDelete: () => void
-  handleCancelDelete: () => void
-  handleConfirmDelete: () => void
 }

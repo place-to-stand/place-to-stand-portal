@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, Mail, ThumbsDown, ThumbsUp } from 'lucide-react'
@@ -62,7 +63,6 @@ import {
   restoreSubmission,
 } from '../actions'
 
-import { SubmissionArchiveDialog } from './submission-archive-dialog'
 import { SubmissionDetailSheet } from './submission-detail-sheet'
 import { ARCHIVED_ROW_CLASS } from '@/lib/table/archived-row'
 import { UNREAD_ROW_CLASS } from '@/lib/table/unread-row'
@@ -155,6 +155,7 @@ export function SubmissionsTable({
   const router = useRouter()
   const searchParams = useSearchParams()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   // Selection by id, derived from fresh props: after router.refresh() the
   // open sheet re-renders with the server's latest row instead of a stale
   // snapshot. The shared hook owns the `?submission=` mirroring — local state
@@ -175,8 +176,6 @@ export function SubmissionsTable({
     (deepLinkedSubmission && deepLinkedSubmission.id === selectedId
       ? deepLinkedSubmission
       : null)
-  const [archiveTarget, setArchiveTarget] =
-    useState<FormSubmissionRecord | null>(null)
   const [pendingId, setPendingId] = useState<string | null>(null)
   const [, startTransition] = useTransition()
   const selection = useRowSelection(
@@ -318,7 +317,8 @@ export function SubmissionsTable({
       submission: FormSubmissionRecord,
       run: () => Promise<{ error?: string }>,
       errorTitle: string,
-      removesRow: boolean
+      removesRow: boolean,
+      onSuccess?: () => void
     ) => {
       setPendingId(submission.id)
       startTransition(async () => {
@@ -338,6 +338,7 @@ export function SubmissionsTable({
           return
         }
 
+        onSuccess?.()
         refreshAfterAction(removesRow)
       })
     },
@@ -374,20 +375,24 @@ export function SubmissionsTable({
     [runRowAction, searchParams]
   )
 
-  const handleArchiveConfirm = useCallback(() => {
-    if (!archiveTarget) {
-      return
-    }
-
-    const target = archiveTarget
-    setArchiveTarget(null)
-    runRowAction(
-      target,
-      () => archiveSubmission({ id: target.id }),
-      'Unable to archive submission',
-      true
-    )
-  }, [archiveTarget, runRowAction])
+  const handleArchive = useCallback(
+    (target: FormSubmissionRecord) =>
+      runRowAction(
+        target,
+        () => archiveSubmission({ id: target.id }),
+        'Unable to archive submission',
+        true,
+        () =>
+          archivedToast({
+            entity: 'submission',
+            ids: [target.id],
+            restoredLink: 'submission',
+            title: 'Submission archived',
+            link: toastLink('submission', target.id, { archived: true }),
+          })
+      ),
+    [archivedToast, runRowAction]
+  )
 
   const handleRestore = useCallback(
     (submission: FormSubmissionRecord) =>
@@ -468,7 +473,7 @@ export function SubmissionsTable({
                       onEdit={() => handleSelect(submission.id)}
                       onArchive={
                         mode === 'active'
-                          ? () => setArchiveTarget(submission)
+                          ? () => handleArchive(submission)
                           : undefined
                       }
                       onRestore={
@@ -705,13 +710,6 @@ export function SubmissionsTable({
           const row = submissions.find(submission => submission.id === id)
           return row?.contactName ?? row?.contactEmail ?? undefined
         }}
-      />
-
-      <SubmissionArchiveDialog
-        open={archiveTarget !== null}
-        confirmDisabled={pendingId !== null}
-        onCancel={() => setArchiveTarget(null)}
-        onConfirm={handleArchiveConfirm}
       />
 
       <PageSheetEntry entity='submission'>

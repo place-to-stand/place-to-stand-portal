@@ -58,7 +58,6 @@ import {
 } from '@/lib/invoices/use-invoice-sheet-state'
 import { cn } from '@/lib/utils'
 
-import { InvoiceArchiveDialog } from './_components/invoice-archive-dialog'
 import { SortableLineItemRow } from './_components/invoice-line-item-row'
 import { InvoiceSheetRightColumn } from './_components/invoice-sheet-right-column'
 import { useInvoiceStatusActions } from './_lib/use-invoice-status-actions'
@@ -103,7 +102,6 @@ export function InvoiceSheet({
     standardField,
     submitButton,
     deleteButton,
-    isDeleteDialogOpen,
     unsavedChangesDialog,
     saveConflict,
     handleLoadTheirs,
@@ -113,8 +111,6 @@ export function InvoiceSheet({
     handleSheetOpenChange,
     handleSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     handleAddLineItem,
     handleRemoveLineItem,
     handleRestoreLineItem,
@@ -517,12 +513,6 @@ export function InvoiceSheet({
         </SheetContent>
       </Sheet>
 
-      <InvoiceArchiveDialog
-        open={isDeleteDialogOpen}
-        confirmDisabled={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       {statusActions.dialogs}
       <ConfirmDialog
         open={pendingDirtyAction !== null}

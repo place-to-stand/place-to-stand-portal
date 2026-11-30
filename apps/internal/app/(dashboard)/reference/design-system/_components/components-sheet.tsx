@@ -1,11 +1,11 @@
 'use client'
 
+import { UNDO_TOAST_DURATION } from '@/components/table/use-archived-toast'
 import { useState } from 'react'
 import { type LucideIcon } from 'lucide-react'
 
 import { Badge } from '@pts/ui/badge'
 import { Button } from '@pts/ui/button'
-import { ConfirmDialog } from '@pts/ui/confirm-dialog'
 import { Input } from '@pts/ui/input'
 import { Label } from '@pts/ui/label'
 import {
@@ -157,7 +157,6 @@ function SampleEntitySheet({
   onClose: () => void
 }) {
   const { toast } = useToast()
-  const [archiveOpen, setArchiveOpen] = useState(false)
   const [name, setName] = useState('')
   const [lastVariant, setLastVariant] = useState<Variant | null>(null)
 
@@ -209,7 +208,18 @@ function SampleEntitySheet({
                 onDuplicate={() =>
                   toast({ title: `${capitalise(shown.noun)} duplicated` })
                 }
-                onRequestArchive={() => setArchiveOpen(true)}
+                onRequestArchive={() => {
+                  toast({
+                    title: `${capitalise(shown.noun)} archived`,
+                    duration: UNDO_TOAST_DURATION,
+                    action: {
+                      label: 'Undo',
+                      onClick: () =>
+                        toast({ title: `${capitalise(shown.noun)} restored` }),
+                    },
+                  })
+                  onClose()
+                }}
               />
             }
           />
@@ -349,19 +359,6 @@ function SampleEntitySheet({
           </form>
         </SheetContent>
       </Sheet>
-      <ConfirmDialog
-        open={archiveOpen}
-        title={`Archive ${name || shown.title}?`}
-        description='It leaves every list. You can restore it from the archive.'
-        confirmLabel={`Archive ${shown.noun}`}
-        confirmVariant='destructive'
-        onConfirm={() => {
-          setArchiveOpen(false)
-          toast({ title: `${capitalise(shown.noun)} archived` })
-          onClose()
-        }}
-        onCancel={() => setArchiveOpen(false)}
-      />
     </>
   )
 }

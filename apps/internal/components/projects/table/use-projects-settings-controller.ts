@@ -4,6 +4,7 @@ import {
   restoreProject as restoreProjectAction,
   softDeleteProject,
 } from '@/app/(dashboard)/projects/project-sheet-actions'
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { toastLink, type ToastOptions } from '@/components/ui/use-toast'
 
 import type { ProjectWithClient } from './types'
@@ -18,7 +19,6 @@ type UseProjectsSettingsControllerParams = {
 type UseProjectsSettingsControllerReturn = {
   sheetOpen: boolean
   selectedProject: ProjectWithClient | null
-  deleteTarget: ProjectWithClient | null
   pendingDeleteId: string | null
   pendingRestoreId: string | null
   isPending: boolean
@@ -26,8 +26,6 @@ type UseProjectsSettingsControllerReturn = {
   handleSheetOpenChange: (open: boolean) => void
   handleSheetComplete: () => void
   requestDelete: (project: ProjectWithClient) => void
-  cancelDelete: () => void
-  confirmDelete: () => void
   restoreProject: (project: ProjectWithClient) => void
 }
 
@@ -35,12 +33,10 @@ export function useProjectsSettingsController({
   toast,
   onRefresh,
 }: UseProjectsSettingsControllerParams): UseProjectsSettingsControllerReturn {
+  const archivedToast = useArchivedToast()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [selectedProject, setSelectedProject] =
     useState<ProjectWithClient | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<ProjectWithClient | null>(
-    null
-  )
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [pendingRestoreId, setPendingRestoreId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -63,30 +59,12 @@ export function useProjectsSettingsController({
     onRefresh()
   }
 
-  const requestDelete = (project: ProjectWithClient) => {
-    if (project.deleted_at || isPending) {
+  const requestDelete = (target: ProjectWithClient) => {
+    if (target.deleted_at || isPending) {
       return
     }
 
-    setDeleteTarget(project)
-  }
-
-  const cancelDelete = () => {
-    if (isPending) {
-      return
-    }
-
-    setDeleteTarget(null)
-  }
-
-  const confirmDelete = () => {
-    if (!deleteTarget || deleteTarget.deleted_at) {
-      setDeleteTarget(null)
-      return
-    }
-
-    const project = deleteTarget
-    setDeleteTarget(null)
+    const project = target
     setPendingDeleteId(project.id)
 
     startTransition(async () => {
@@ -103,7 +81,10 @@ export function useProjectsSettingsController({
           return
         }
 
-        toast({
+        archivedToast({
+          entity: 'project',
+          ids: [project.id],
+          name: project.name,
           title: 'Project archived',
           description: `${project.name} is hidden from active views but remains in historical reporting.`,
           link: toastLink('project', project.id, { archived: true }),
@@ -150,7 +131,6 @@ export function useProjectsSettingsController({
   return {
     sheetOpen,
     selectedProject,
-    deleteTarget,
     pendingDeleteId,
     pendingRestoreId,
     isPending,
@@ -158,8 +138,6 @@ export function useProjectsSettingsController({
     handleSheetOpenChange,
     handleSheetComplete,
     requestDelete,
-    cancelDelete,
-    confirmDelete,
     restoreProject,
   }
 }

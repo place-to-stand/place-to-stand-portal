@@ -4,7 +4,6 @@ import { useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 
 import { DeepLinkNotFoundNotice } from '@/components/table/deep-link-not-found'
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { PaginationControls } from '@/components/ui/pagination-controls'
 
 import {
@@ -68,7 +67,6 @@ export function ContactsManagementTable({
   const {
     sheetOpen,
     selectedContact,
-    deleteTarget,
     isPending,
     pendingReason,
     pendingDeleteId,
@@ -78,8 +76,6 @@ export function ContactsManagementTable({
     handleSheetOpenChange,
     handleSheetComplete,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     handleRestore,
   } = useContactsTableState({ contacts, deepLinkedContact })
   // Create-from-picker on this page opens this sheet, not the global one, so
@@ -113,15 +109,6 @@ export function ContactsManagementTable({
       {showContactNotFound ? (
         <DeepLinkNotFoundNotice entity='person' onDismiss={clearSelection} />
       ) : null}
-      <ArchiveConfirmDialog
-        open={Boolean(deleteTarget)}
-        entity='person'
-        name={deleteTarget?.name || deleteTarget?.email || 'this person'}
-        list='active people'
-        pending={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       <ContactsTableSection
         contacts={contacts}
         selection={selection}

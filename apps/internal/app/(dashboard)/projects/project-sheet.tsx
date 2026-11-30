@@ -45,7 +45,6 @@ export function ProjectSheet(props: Props) {
     clientOptions,
     submitButton,
     deleteButton,
-    isDeleteDialogOpen,
     unsavedChangesDialog,
     saveConflict,
     hasUnsavedChanges,
@@ -54,8 +53,6 @@ export function ProjectSheet(props: Props) {
     handleSubmit,
     handleReposDirtyChange,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
   } = useProjectSheetState(props)
 
   const fieldState = useMemo(
@@ -132,14 +129,7 @@ export function ProjectSheet(props: Props) {
           />
         </SheetContent>
       </Sheet>
-      <ProjectSheetDialogs
-        isDeleteDialogOpen={isDeleteDialogOpen}
-        projectName={props.project?.name}
-        isPending={isPending}
-        unsavedChangesDialog={unsavedChangesDialog}
-        onCancelDelete={handleCancelDelete}
-        onConfirmDelete={handleConfirmDelete}
-      />
+      <ProjectSheetDialogs unsavedChangesDialog={unsavedChangesDialog} />
     </>
   )
 }

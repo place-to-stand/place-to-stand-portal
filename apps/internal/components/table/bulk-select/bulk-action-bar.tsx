@@ -7,8 +7,8 @@ import { Archive, CheckCheck, Loader2, RefreshCw, X } from 'lucide-react'
 
 import { Button } from '@pts/ui/button'
 import { RowActionButton } from '@pts/ui/row-action-button'
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { useToast } from '@/components/ui/use-toast'
+import { useArchivedToast } from '../use-archived-toast'
 import {
   BULK_ARCHIVE_ENTITIES,
   countLabel,
@@ -62,7 +62,11 @@ export type RunBulkAction = (
    * Keeps the rows ticked after the change lands, for an edit that leaves
    * them on screen (a board's Set assignee and Set due date).
    */
-  options?: { keepSelection?: boolean }
+  options?: {
+    keepSelection?: boolean
+    /** An archive: its result toast offers Undo for the rows it changed. */
+    undoable?: boolean
+  }
 ) => void
 
 /** What the bar reads of a selection: a list's ticks or a board's cards. */
@@ -88,7 +92,7 @@ type BulkActionBarProps = {
    * means clients): the URL's filters narrow it further.
    */
   presetParams?: Record<string, string>
-  /** Extra sentence for the archive confirmation (a list's consequences). */
+  /** A list's archive consequences, said in the archived toast. */
   archiveExtra?: string
   /** A row's name, for naming refused rows in the result toast. */
   nameOf?: (id: string) => string | undefined
@@ -131,7 +135,7 @@ export function BulkActionBar({
   const router = useRouter()
   const searchParams = useSearchParams()
   const { toast } = useToast()
-  const [confirming, setConfirming] = useState(false)
+  const archivedToast = useArchivedToast()
   const [isPending, startTransition] = useTransition()
   const [pendingLabel, setPendingLabel] = useState<string | null>(null)
   const words = BULK_ARCHIVE_ENTITIES[entity]
@@ -157,6 +161,7 @@ export function BulkActionBar({
     setPendingLabel(label)
     startTransition(async () => {
       let result: BulkActionResult
+      let actedOn: string[] = pageIds
       try {
         const resolved = allMatching
           ? await resolveMatching({
@@ -165,24 +170,34 @@ export function BulkActionBar({
               archived: mode === 'archive',
             })
           : { ids: pageIds }
-        result =
-          'error' in resolved
-            ? { done: 0, failed: [], warnings: [], error: resolved.error }
-            : await runInChunks(resolved.ids, action)
+        if ('error' in resolved) {
+          result = { done: 0, failed: [], warnings: [], error: resolved.error }
+        } else {
+          actedOn = resolved.ids
+          result = await runInChunks(resolved.ids, action)
+        }
       } catch {
         result = { done: 0, failed: [], warnings: [], error: CHUNK_FAILED }
       }
       settle?.(result)
-      setConfirming(false)
       setPendingLabel(null)
-      for (const message of describeBulkResult({
-        result,
-        entity,
-        verb,
-        nameOf,
-      })) {
-        toast(message)
+      const messages = describeBulkResult({ result, entity, verb, nameOf })
+      // An archive that changed rows offers Undo for the rows it changed.
+      const undoable =
+        options?.undoable && result.done > 0 && !result.error
+          ? messages.shift()
+          : undefined
+      if (undoable) {
+        const refused = new Set(result.failed.map(row => row.id))
+        archivedToast({
+          entity,
+          ids: actedOn.filter(id => !refused.has(id)),
+          title: undoable.title,
+          description: undoable.description ?? archiveExtra,
+          variant: undoable.variant,
+        })
       }
+      for (const message of messages) toast(message)
       // Rows done before a failure changed too, so the list refreshes.
       if (result.done > 0 || result.error === CHUNK_FAILED) {
         if (!options?.keepSelection) selection.clear()
@@ -199,7 +214,8 @@ export function BulkActionBar({
         : { verb: 'restore', past: 'restored' },
       archive ? 'archive' : 'restore',
       input => runAction({ entity, archive, selection: input }),
-      archive ? optimisticArchive : undefined
+      archive ? optimisticArchive : undefined,
+      { undoable: archive }
     )
 
   // The bar renders into <body>: as the list card's last child it would
@@ -257,10 +273,14 @@ export function BulkActionBar({
                   variant='destructive'
                   size='sm'
                   disabled={isPending}
-                  onClick={() => setConfirming(true)}
+                  onClick={run}
                 >
-                  <Archive />
-                  Archive
+                  {pendingLabel === 'archive' ? (
+                    <Loader2 className='animate-spin' />
+                  ) : (
+                    <Archive />
+                  )}
+                  {pendingLabel === 'archive' ? 'Archiving…' : 'Archive'}
                 </Button>
               ) : (
                 <Button
@@ -290,25 +310,6 @@ export function BulkActionBar({
         </div>,
         document.body
       )}
-      <ArchiveConfirmDialog
-        open={confirming}
-        many={selection.count !== 1}
-        entity={selection.count === 1 ? words.singular : selected}
-        name={
-          selection.count === 1
-            ? `this ${words.singular}`
-            : selection.allMatching
-              ? `all ${selected} matching your filters`
-              : `these ${selected}`
-        }
-        list={words.list}
-        extra={archiveExtra}
-        pending={isPending}
-        onCancel={() => {
-          if (!isPending) setConfirming(false)
-        }}
-        onConfirm={run}
-      />
     </>
   )
 }

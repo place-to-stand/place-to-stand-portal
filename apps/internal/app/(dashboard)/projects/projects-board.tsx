@@ -9,7 +9,6 @@ import { crumbsForNav } from '@/lib/navigation/breadcrumbs'
 import { useRecordCycle } from '@/hooks/use-record-cycle'
 import { ProjectSheet } from '@/app/(dashboard)/projects/project-sheet'
 import { toastLink, useToast } from '@/components/ui/use-toast'
-import { ProjectLifecycleDialogs } from '@/components/projects/table/project-lifecycle-dialogs'
 import { useProjectsSettingsController } from '@/components/projects/table/use-projects-settings-controller'
 import type {
   ClientPickerRow,
@@ -64,14 +63,11 @@ export function ProjectsBoard(props: ProjectsBoardComponentProps) {
   const {
     sheetOpen,
     selectedProject,
-    deleteTarget,
     isPending: projectMutationPending,
     openEdit,
     requestDelete,
     handleSheetOpenChange,
     handleSheetComplete,
-    cancelDelete,
-    confirmDelete,
   } = controller
 
   const activeProject = viewModel.dialogs.activeProject
@@ -178,12 +174,6 @@ export function ProjectsBoard(props: ProjectsBoardComponentProps) {
         onProjectStatusChange={handleProjectStatusChange}
       />
       <ProjectsBoardDialogs {...viewModel.dialogs} />
-      <ProjectLifecycleDialogs
-        deleteTarget={deleteTarget}
-        isPending={projectMutationPending}
-        onCancelDelete={cancelDelete}
-        onConfirmDelete={confirmDelete}
-      />
       <ProjectSheet
         open={sheetOpen}
         onOpenChange={handleSheetOpenChange}

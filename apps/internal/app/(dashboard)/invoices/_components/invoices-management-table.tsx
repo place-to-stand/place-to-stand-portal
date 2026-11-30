@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useCallback, useMemo, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 
@@ -20,7 +21,6 @@ import type { TaxRateData } from '@/lib/invoices/use-invoice-sheet-state'
 import { isInvoiceStatus } from '@/lib/invoices/filters'
 import { archiveInvoice, restoreInvoice } from '../actions'
 
-import { InvoiceArchiveDialog } from './invoice-archive-dialog'
 import { InvoicesTableSection } from './invoices-table-section'
 import { InvoiceSheet } from '../invoice-sheet'
 import { PENDING_REASON } from '@/lib/forms/form-controls'
@@ -71,14 +71,12 @@ export function InvoicesManagementTable({
   const router = useRouter()
   const searchParams = useSearchParams()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   // `?invoice=` drives the sheet so an open invoice is a shareable link.
   const { selectedId, isCreating, select, clear } =
     useSheetParamSelection('invoice')
   const showInvoiceNotFound = useDeepLinkNotFound('invoice', invoiceNotFound)
-  const [deleteTarget, setDeleteTarget] = useState<InvoiceWithClient | null>(
-    null
-  )
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [pendingRestoreId, setPendingRestoreId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -151,24 +149,12 @@ export function InvoicesManagementTable({
     [clear, selectedId]
   )
 
-  const handleRequestDelete = (invoice: InvoiceWithClient) => {
-    if (invoice.deleted_at || isPending) return
-    setDeleteTarget(invoice)
-  }
-
-  const handleCancelDelete = () => {
-    if (isPending) return
-    setDeleteTarget(null)
-  }
-
-  const handleConfirmDelete = () => {
-    if (!deleteTarget || deleteTarget.deleted_at) {
-      setDeleteTarget(null)
+  const handleRequestDelete = (target: InvoiceWithClient) => {
+    if (target.deleted_at || isPending) {
       return
     }
 
-    const invoice = deleteTarget
-    setDeleteTarget(null)
+    const invoice = target
     setPendingDeleteId(invoice.id)
 
     startTransition(async () => {
@@ -185,7 +171,10 @@ export function InvoicesManagementTable({
           return
         }
 
-        toast({
+        archivedToast({
+          entity: 'invoice',
+          ids: [invoice.id],
+          restoredLink: 'invoice',
           title: 'Invoice archived',
           description:
             'The invoice is hidden from active views but remains in history.',
@@ -247,12 +236,6 @@ export function InvoicesManagementTable({
       {showInvoiceNotFound ? (
         <DeepLinkNotFoundNotice entity='invoice' onDismiss={clear} />
       ) : null}
-      <InvoiceArchiveDialog
-        open={Boolean(deleteTarget)}
-        confirmDisabled={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       <InvoicesTableSection
         invoices={invoices}
         selection={selection}

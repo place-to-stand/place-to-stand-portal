@@ -1,6 +1,6 @@
 /**
  * House rules that say "use the component": a Save is never gated on
- * isDirty (rule 6), archive confirmations are ArchiveConfirmDialog, list
+ * isDirty (rule 6), archive acts at once with Undo (no confirm), list
  * filters are FilterSelect (docs/design-system/README.md). Each message quotes
  * its rule and says what to write instead.
  */
@@ -14,24 +14,36 @@ import {
   staticStrings,
 } from './utils.mjs'
 
-/** Archive confirms all read the same way. */
+/**
+ * Archive never asks first: it acts at once and its toast offers Undo
+ * (`useArchivedToast`). Only a record that has no restore (a lead update)
+ * confirms, with ArchiveConfirmDialog.
+ */
+const NO_RESTORE_FILES = /lead-update-item\.tsx$/
+
 export const archiveConfirm = {
   meta: {
     type: 'suggestion',
     docs: {
-      description: 'Archive confirmations use ArchiveConfirmDialog',
+      description: 'Archive acts at once, with Undo in its toast',
     },
     schema: [],
     messages: {
-      archive: `Archive confirmations use ArchiveConfirmDialog (@/components/sheets/archive-confirm-dialog), so every archive asks the same way. Pass entity, name, list and, for extra consequences, extra.`,
+      archive: `Archive never confirms first: archive at once and show the toast with Undo (useArchivedToast, @/components/table/use-archived-toast), which runs the list's own restore. Only a record with no restore (a lead update) asks, with ArchiveConfirmDialog (docs/design-system/components/dialog.md).`,
     },
   },
   create(context) {
     const file = context.filename ?? context.getFilename()
     if (/archive-confirm-dialog\.tsx$|\/design-system\//.test(file)) return {}
+    const noRestore = NO_RESTORE_FILES.test(file)
     return {
       JSXOpeningElement(node) {
-        if (jsxName(node.name) !== 'ConfirmDialog') return
+        const name = jsxName(node.name)
+        if (name === 'ArchiveConfirmDialog') {
+          if (!noRestore) context.report({ node, messageId: 'archive' })
+          return
+        }
+        if (name !== 'ConfirmDialog') return
         const title = findAttr(node, 'title')
         if (!title) return
         const texts = staticStrings(attrValue(title))

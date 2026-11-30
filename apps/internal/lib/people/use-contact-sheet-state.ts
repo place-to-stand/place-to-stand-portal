@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
@@ -121,7 +122,6 @@ export function useContactSheetState({
 }: UseContactSheetStateOptions) {
   const [isTransitionPending, startTransition] = useTransition()
   const isPending = isTransitionPending
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   // An edit's Companies list arrives after the sheet opens. Until it has,
   // a save leaves their companies alone rather than sending an empty list.
   const [companiesLoaded, setCompaniesLoaded] = useState(false)
@@ -141,6 +141,7 @@ export function useContactSheetState({
   >(null)
 
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
   const queryClient = useQueryClient()
   const isEditing = Boolean(contact?.id)
   // Sign-ins and portal access are for people who manage clients
@@ -545,33 +546,16 @@ export function useContactSheetState({
     ]
   )
 
-  const handleRequestDelete = useCallback(() => {
-    if (!isEditing || isPending) {
-      return
-    }
-    setIsDeleteDialogOpen(true)
-  }, [isEditing, isPending])
-
-  const handleCancelDelete = useCallback(() => {
-    if (isPending) {
-      return
-    }
-    setIsDeleteDialogOpen(false)
-  }, [isPending])
-
   // Their sign-in, if they have one (`contacts.user_id`).
   const portalUserId = contact?.userId ?? null
 
-  const handleConfirmDelete = useCallback(() => {
+  const handleRequestDelete = useCallback(() => {
     const contactId = contact?.id
     const displayName = contact?.name || contact?.email || 'this person'
 
     if (!contactId || isPending) {
-      setIsDeleteDialogOpen(false)
       return
     }
-
-    setIsDeleteDialogOpen(false)
     startTransition(async () => {
       const result = await softDeleteContact({ id: contactId })
 
@@ -585,14 +569,18 @@ export function useContactSheetState({
         return
       }
 
-      toast({
+      archivedToast({
+        entity: 'contact',
+        ids: [contactId],
+        name: displayName,
+        restoredLink: 'contact',
         title: 'Person archived',
         description: `${displayName} has been archived.`,
         link: toastLink('contact', contactId, { archived: true }),
       })
       onComplete()
     })
-  }, [contact, isPending, toast, onComplete])
+  }, [archivedToast, contact, isPending, toast, onComplete])
 
   // Drop the edits and read the person again (the open-time reads re-run).
   const handleLoadTheirs = useCallback(() => {
@@ -618,14 +606,11 @@ export function useContactSheetState({
     submitDisabledReason,
     deleteDisabled,
     deleteDisabledReason,
-    isDeleteDialogOpen,
     portalUserId,
     unsavedChangesDialog,
     handleSheetOpenChange,
     handleFormSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     signInAccount,
     savedSignInRole,
     roleMonths,

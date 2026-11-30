@@ -32,10 +32,9 @@ export function LeadContextMenu({
   move?: CardEdgeMoves
   children: ReactElement<Record<string, unknown>>
 }) {
-  const { requestArchive, isPending, dialog } = useRecordArchive({
+  const { requestArchive, isPending } = useRecordArchive({
     entity: 'lead',
     noun: 'lead',
-    list: 'the board',
     archive: async id => {
       const result = await archiveLead({ leadId: id })
       return result.success ? null : (result.error ?? 'Something went wrong.')
@@ -63,7 +62,6 @@ export function LeadContextMenu({
       >
         {children}
       </RecordContextMenu>
-      {dialog}
     </>
   )
 }

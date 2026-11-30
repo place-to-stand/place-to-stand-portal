@@ -1,5 +1,6 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import {
   isQuarterHours,
   QUARTER_HOURS_MESSAGE,
@@ -89,11 +90,9 @@ type ProjectTimeLogDialogState = {
     confirm: () => void
     cancel: () => void
   }
+  /** Archive from the edit dialog: acts at once, Undo in its toast. */
   deleteDialog: {
-    isOpen: boolean
     request: () => void
-    confirm: () => void
-    cancel: () => void
     isDeleting: boolean
   }
 }
@@ -126,6 +125,7 @@ export function useProjectTimeLogDialog(
   const router = useRouter()
   const queryClient = useQueryClient()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   const getToday = useCallback(() => todayCalendarDate(), [])
   const normalizeLoggedOnValue = useCallback(
@@ -355,9 +355,8 @@ export function useProjectTimeLogDialog(
 
   const timeLogMutation = useProjectTimeLogMutation(mutationOptions)
 
-  // Edit-mode delete: confirm-guarded, through the same DELETE endpoint and
+  // Edit-mode archive (Undo in its toast), through the same DELETE endpoint and
   // activity event as the time-log lists' row delete.
-  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -368,15 +367,21 @@ export function useProjectTimeLogDialog(
       return requestTimeLogArchiveChange(projectId, timeLogEntry.id, 'archive')
     },
     onSuccess: async data => {
+      const archivedId = timeLogEntry?.id
       await queryClient.invalidateQueries({ queryKey: baseQueryKey })
       onMutationSuccess?.()
-      setIsDeleteConfirmOpen(false)
       handleSuccessReset()
       handleClose()
-      toast({
+      archivedToast({
+        entity: 'timeLog',
+        ids: archivedId ? [archivedId] : [],
         title: 'Time log archived',
         description: 'The log no longer counts toward the burndown total.',
         link: toastLink('project', projectId),
+        onRestored: () => {
+          void queryClient.invalidateQueries({ queryKey: baseQueryKey })
+          onMutationSuccess?.()
+        },
       })
       if (data?.warning) {
         toast({
@@ -390,7 +395,6 @@ export function useProjectTimeLogDialog(
     },
     onError: error => {
       console.error('Failed to delete time log', error)
-      setIsDeleteConfirmOpen(false)
       toast({
         title: 'Unable to delete time log',
         description: 'Please try again. If the issue persists contact support.',
@@ -637,20 +641,6 @@ export function useProjectTimeLogDialog(
     }
   }, [showDiscardDialog, handleDiscardConfirm, handleDiscardCancel])
 
-  const requestDelete = useCallback(() => {
-    if (deleteMutation.isPending) {
-      return
-    }
-    setIsDeleteConfirmOpen(true)
-  }, [deleteMutation.isPending])
-
-  const cancelDelete = useCallback(() => {
-    if (deleteMutation.isPending) {
-      return
-    }
-    setIsDeleteConfirmOpen(false)
-  }, [deleteMutation.isPending])
-
   const confirmDelete = useCallback(() => {
     if (deleteMutation.isPending || !timeLogEntry?.id) {
       return
@@ -658,21 +648,10 @@ export function useProjectTimeLogDialog(
     deleteMutation.mutate()
   }, [deleteMutation, timeLogEntry?.id])
 
-  const deleteDialog = useMemo(() => {
-    return {
-      isOpen: isDeleteConfirmOpen,
-      request: requestDelete,
-      confirm: confirmDelete,
-      cancel: cancelDelete,
-      isDeleting: deleteMutation.isPending,
-    }
-  }, [
-    cancelDelete,
-    confirmDelete,
-    deleteMutation.isPending,
-    isDeleteConfirmOpen,
-    requestDelete,
-  ])
+  const deleteDialog = useMemo(
+    () => ({ request: confirmDelete, isDeleting: deleteMutation.isPending }),
+    [confirmDelete, deleteMutation.isPending]
+  )
 
   return {
     projectLabel,

@@ -1,7 +1,8 @@
 'use client'
 
+import { useArchivedToast } from '@/components/table/use-archived-toast'
 import Link from 'next/link'
-import { useCallback, useMemo, useState, useTransition } from 'react'
+import { useCallback, useMemo, useTransition } from 'react'
 import type { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarClock, Users } from 'lucide-react'
@@ -16,7 +17,6 @@ import { IntegrationProviderIcon } from '@/components/integrations/provider-icon
 import { formatIntegrationLinkLabel } from '@/lib/types/integrations'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@pts/ui/tooltip'
 
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { EmptyState } from '@pts/ui/empty-state'
 import { Progress } from '@pts/ui/progress'
 import { formatHours } from '@pts/ui/numbers'
@@ -224,35 +224,20 @@ export function ProjectsLanding({
 }: ProjectsLandingProps) {
   const router = useRouter()
   const { toast } = useToast()
+  const archivedToast = useArchivedToast()
 
   // Edit opens the global `?project=` sheet: the landing rows omit fields the
   // sheet needs, so the dashboard SheetHost resolves the id server-side.
   const { select: openProjectSheet } = useSheetParamSelection('project')
 
-  const [deleteTarget, setDeleteTarget] = useState<LandingProject | null>(null)
   const [isArchivePending, startArchiveTransition] = useTransition()
 
-  const handleRequestDelete = (project: LandingProject) => {
+  const handleRequestDelete = (target: LandingProject) => {
     if (isArchivePending) {
       return
     }
-    setDeleteTarget(project)
-  }
 
-  const handleCancelDelete = () => {
-    if (isArchivePending) {
-      return
-    }
-    setDeleteTarget(null)
-  }
-
-  const handleConfirmDelete = () => {
-    if (!deleteTarget) {
-      return
-    }
-
-    const project = deleteTarget
-    setDeleteTarget(null)
+    const project = target
 
     startArchiveTransition(async () => {
       const result = await softDeleteProject({ id: project.id })
@@ -267,7 +252,10 @@ export function ProjectsLanding({
         return
       }
 
-      toast({
+      archivedToast({
+        entity: 'project',
+        ids: [project.id],
+        name: project.name,
         title: 'Project archived',
         description: `${project.name} is hidden from active views but remains in historical reporting.`,
         link: toastLink('project', project.id, { archived: true }),
@@ -802,15 +790,6 @@ export function ProjectsLanding({
             }
           />
         ) : null}
-        <ArchiveConfirmDialog
-          open={Boolean(deleteTarget)}
-          entity='project'
-          name={deleteTarget?.name ?? 'this project'}
-          list='active projects'
-          pending={isArchivePending}
-          onCancel={handleCancelDelete}
-          onConfirm={handleConfirmDelete}
-        />
         <div className='space-y-6'>{clientSectionContent}</div>
         {sectionConfigs.map(
           ({ key, title, icon: Icon, count, content, className }) => (

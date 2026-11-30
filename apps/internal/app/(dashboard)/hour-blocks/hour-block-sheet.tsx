@@ -34,7 +34,6 @@ import type {
   HourBlockClient,
   HourBlockWithClient,
 } from '@/lib/hour-blocks/hour-block-form'
-import { HourBlockArchiveDialog } from './_components/hour-block-archive-dialog'
 import { HourBlockInvoiceSection } from './_components/hour-block-invoice-section'
 
 type Props = {
@@ -62,22 +61,18 @@ export function HourBlockSheet({
   const {
     form,
     isEditing,
-    isPending,
     clientOptions,
     clientField,
     hoursField,
     notesField,
     submitButton,
     deleteButton,
-    isDeleteDialogOpen,
     unsavedChangesDialog,
     saveConflict,
     handleLoadTheirs,
     handleSheetOpenChange,
     handleSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
   } = useHourBlockSheetState({
     open,
     onOpenChange,
@@ -276,12 +271,6 @@ export function HourBlockSheet({
           </Form>
         </SheetContent>
       </Sheet>
-      <HourBlockArchiveDialog
-        open={isDeleteDialogOpen}
-        confirmDisabled={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       {unsavedChangesDialog}
       <SaveConflictDialog
         guard={saveConflict}

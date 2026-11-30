@@ -3,7 +3,6 @@
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { ArchiveConfirmDialog } from '@/components/sheets/archive-confirm-dialog'
 import { SaveConflictDialog } from '@/components/sheets/save-conflict-dialog'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
@@ -48,7 +47,6 @@ export function ContactsSheet(props: ContactsSheetProps) {
     submitDisabledReason,
     deleteDisabled,
     deleteDisabledReason,
-    isDeleteDialogOpen,
     portalUserId,
     unsavedChangesDialog,
     saveConflict,
@@ -56,8 +54,6 @@ export function ContactsSheet(props: ContactsSheetProps) {
     handleSheetOpenChange,
     handleFormSubmit,
     handleRequestDelete,
-    handleCancelDelete,
-    handleConfirmDelete,
     signInAccount,
     roleMonths,
     canManageSignIn,
@@ -161,15 +157,6 @@ export function ContactsSheet(props: ContactsSheetProps) {
           />
         </SheetContent>
       </Sheet>
-      <ArchiveConfirmDialog
-        open={isDeleteDialogOpen}
-        entity='person'
-        name={contactDisplayName}
-        list='active people'
-        pending={isPending}
-        onCancel={handleCancelDelete}
-        onConfirm={handleConfirmDelete}
-      />
       {unsavedChangesDialog}
       <SaveConflictDialog
         guard={saveConflict}
