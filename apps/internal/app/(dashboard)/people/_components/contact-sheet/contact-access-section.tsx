@@ -391,12 +391,15 @@ function ManagedSignIn({
             </div>
           ) : null}
           {enabled && live && account && contactId ? (
-            <ContactTwoFactorRow
-              contactId={contactId}
-              account={account}
-              who={personName || personEmail}
-              isSelf={isSelf}
-            />
+            // Left column only, under "Signs in as", like the fields above.
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              <ContactTwoFactorRow
+                contactId={contactId}
+                account={account}
+                who={personName || personEmail}
+                isSelf={isSelf}
+              />
+            </div>
           ) : null}
           {enabled && account?.scheduledRole && !roleChanged ? (
             <p className='text-muted-foreground text-sm'>
