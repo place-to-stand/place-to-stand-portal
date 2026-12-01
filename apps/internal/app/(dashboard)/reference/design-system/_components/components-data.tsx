@@ -236,6 +236,7 @@ export function ComponentsRecordRows() {
               id: 'design-task',
               title: 'Checkout button does nothing on Safari',
               status: 'IN_PROGRESS',
+              projectName: 'Online store',
             }}
             openable={false}
           />

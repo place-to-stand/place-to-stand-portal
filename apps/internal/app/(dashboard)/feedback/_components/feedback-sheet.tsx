@@ -236,6 +236,7 @@ export function FeedbackSheet({
                       id: shown.taskId,
                       title: shown.taskTitle ?? 'Task',
                       status: shown.taskStatus,
+                      projectName: shown.projectName,
                     }}
                     note={shown.taskArchived ? 'Archived' : undefined}
                   />

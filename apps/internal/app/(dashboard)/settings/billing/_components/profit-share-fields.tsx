@@ -236,7 +236,7 @@ function PartnerList({
           key={person.id}
           icon={ENTITY_ICONS.contact}
           title={person.name}
-          description={person.email !== person.name ? person.email : null}
+          description={person.email !== person.name ? person.email : 'Partner'}
           pendingRemoval={
             pending
               ? {

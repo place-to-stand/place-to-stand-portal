@@ -14,7 +14,7 @@ import { useSheetParams } from '@/lib/sheets/use-sheet-params'
  * Preview rows for tasks and leads' sources (feedback reports, website form
  * submissions), in the same shape as the rows in entity-record-rows.
  */
-/** A task: its title and status. Archived tasks open too. */
+/** A task: its title, project and status. Archived tasks open too. */
 export function TaskRecordRow({
   task,
   note,
@@ -22,14 +22,19 @@ export function TaskRecordRow({
   openable = true,
   className,
 }: RowExtras & {
-  task: { id: string; title: string; status: string | null }
+  task: {
+    id: string
+    title: string
+    status: string | null
+    projectName?: string | null
+  }
 }) {
   const { open } = useSheetParams()
   return (
     <SheetRecordRow
       icon={ENTITY_ICONS.task}
       title={task.title}
-      description={note}
+      description={note ?? (task.projectName || 'Task')}
       onOpen={openable ? () => open('task', task.id) : undefined}
       openLabel={`Open task ${task.title}`}
       badge={
@@ -60,7 +65,7 @@ export function FeedbackRecordRow({
     <SheetRecordRow
       icon={ENTITY_ICONS.feedback}
       title={report.message}
-      description={note ?? report.description}
+      description={note ?? (report.description || 'Feedback')}
       onOpen={openable ? () => open('feedback', report.id) : undefined}
       openLabel={`Open feedback ${report.message}`}
       actions={actions}
@@ -84,7 +89,7 @@ export function SubmissionRecordRow({
     <SheetRecordRow
       icon={ENTITY_ICONS.submission}
       title={submission.title}
-      description={note ?? submission.description}
+      description={note ?? (submission.description || 'Submission')}
       onOpen={openable ? () => open('submission', submission.id) : undefined}
       openLabel={`Open submission ${submission.title}`}
       actions={actions}
