@@ -47,7 +47,7 @@ export function markBounds(mark: Mark, measure: Measure): Bounds {
 }
 
 /** True when `p` is on the mark, within `tolerance`. */
-export function isOnMark(
+function isOnMark(
   mark: Mark,
   p: Point,
   tolerance: number,

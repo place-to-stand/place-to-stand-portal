@@ -24,7 +24,7 @@ import {
   occurredAtSchema,
 } from './lead-update-shared'
 
-export const createLeadUpdateSchema = z.object({
+const createLeadUpdateSchema = z.object({
   leadId: z.string().uuid(),
   type: leadUpdateTypeSchema,
   /** TipTap HTML, like `task_comments`. */

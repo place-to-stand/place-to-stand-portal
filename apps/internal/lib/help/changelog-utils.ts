@@ -1,5 +1,5 @@
 /** One line of What's new: the area it touches (bold lead) and the change. */
-export type ChangelogItem = {
+type ChangelogItem = {
   area: string | null
   text: string
 }

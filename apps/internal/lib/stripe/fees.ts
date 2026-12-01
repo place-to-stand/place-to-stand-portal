@@ -4,7 +4,7 @@ import { getStripe } from './client'
 import { serverEnv } from '@/lib/env.server'
 
 /** Stripe's fees for one month, in dollars. */
-export type StripeFeesData = {
+type StripeFeesData = {
   /** Card payments collected (balance `charge` category). */
   grossPayments: number
   paymentCount: number

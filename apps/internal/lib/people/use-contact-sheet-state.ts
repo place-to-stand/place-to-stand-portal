@@ -32,7 +32,7 @@ import type { SheetSaveMode } from '@/lib/sheets/save-mode'
 import { useSaveAndStay } from '@/lib/sheets/use-save-and-stay'
 
 /** The record handed to `onCreated` (and to a host picker underneath). */
-export type CreatedContact = ContactSheetInput
+type CreatedContact = ContactSheetInput
 
 const contactFormSchema = z.object({
   email: z.union([

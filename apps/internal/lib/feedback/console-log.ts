@@ -4,7 +4,7 @@ import { redactText } from '@placetostand/feedback/redact'
 
 import { FEEDBACK_LIMITS } from './constants'
 
-export const CONSOLE_LEVELS = ['error', 'warn', 'request'] as const
+const CONSOLE_LEVELS = ['error', 'warn', 'request'] as const
 export type ConsoleLevel = (typeof CONSOLE_LEVELS)[number]
 
 /** One line of what went wrong on the reporter's page before they sent it. */

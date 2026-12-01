@@ -71,7 +71,7 @@ export const isValidSheetParamValue = (value: string, entity: string) =>
  * worth is its tasks, which a copy of its details wouldn't carry, so those
  * have no Duplicate.
  */
-export const DUPLICABLE_SHEET_ENTITIES = [
+const DUPLICABLE_SHEET_ENTITIES = [
   'task',
   'lead',
   'invoice',

@@ -82,8 +82,6 @@ export const feedbackPayloadSchema = z.object({
   elapsedMs: z.coerce.number().int().nonnegative().nullable().optional(),
 })
 
-export type FeedbackPayload = z.infer<typeof feedbackPayloadSchema>
-
 const TEXT_FIELDS = [
   'key',
   'type',

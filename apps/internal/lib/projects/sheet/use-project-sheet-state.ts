@@ -77,7 +77,7 @@ type PendingRepo = {
   sourceId?: string
 }
 
-export type PendingIntegrationLink = {
+type PendingIntegrationLink = {
   provider: IntegrationProvider
   externalId: string
   externalName: string

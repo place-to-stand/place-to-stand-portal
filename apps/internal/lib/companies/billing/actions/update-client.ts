@@ -74,7 +74,7 @@ export class ClosedMonthError extends Error {
   }
 }
 
-export type ExistingClientRecord = {
+type ExistingClientRecord = {
   id: string
   name: string
   slug: string | null

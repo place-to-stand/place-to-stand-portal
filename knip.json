@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [
     "apps/internal/components/ui/**",
     "apps/internal/components/tiptap-*/**",
@@ -7,10 +7,8 @@
   ],
   "ignoreDependencies": [
     "server-only",
-    "postcss",
     "postcss-load-config",
     "postgres",
-    "eslint",
     "@next/eslint-plugin-next",
     "eslint-plugin-jsx-a11y",
     "eslint-plugin-react",
@@ -19,7 +17,7 @@
   ],
   "workspaces": {
     ".": {
-      "entry": ["oxlint.config.mjs", "scripts/*.mjs", "e2e/global-setup.ts"]
+      "entry": ["oxlint.config.mjs", "scripts/*.mjs"]
     },
     "apps/*": {
       "entry": ["oxlint.config.mjs"]
@@ -36,9 +34,17 @@
     },
     "packages/lint-config": {
       "entry": ["oxlint.config.mjs", "scripts/*.mjs"]
+    },
+    "packages/feedback": {
+      "entry": ["oxlint.config.mjs", "scripts/*.mjs"],
+      "ignore": ["src/styles.css"],
+      "ignoreDependencies": ["tailwindcss"],
+      "ignoreBinaries": ["tsx"]
     }
   },
   "ignoreIssues": {
-    "packages/lint-config/plugin.mjs": ["duplicates"]
-  }
+    "packages/lint-config/plugin.mjs": ["duplicates"],
+    "apps/internal/lib/form-submissions/filters.ts": ["duplicates"]
+  },
+  "ignoreBinaries": ["psql"]
 }
