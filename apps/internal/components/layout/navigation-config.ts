@@ -8,6 +8,10 @@ import {
   Settings as SettingsIcon,
 } from 'lucide-react'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
+import {
+  REFERENCE_HOME_CAPABILITY,
+  REFERENCE_HOME_HREF,
+} from '@/lib/navigation/reference-tabs'
 
 type NavItem = {
   href: string
@@ -138,8 +142,11 @@ export const NAV_GROUPS: NavGroup[] = [
         // One item for every reference page (tabs on the page), so the
         // sidebar doesn't grow with each new topic. Nothing there changes
         // the portal; it shows how it's set up and whether it's healthy.
-        href: '/reference',
-        capability: 'settings.permissions',
+        // Links straight to the first tab: `/reference` redirects on the
+        // server, and that round trip blanked the page on every click.
+        href: REFERENCE_HOME_HREF,
+        matchHrefs: ['/reference'],
+        capability: REFERENCE_HOME_CAPABILITY,
         label: 'Reference',
         icon: BookOpen,
       },

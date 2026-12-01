@@ -261,30 +261,36 @@ export function useLeadSheetState({
   const handleArchive = useCallback(() => {
     if (!lead) return
 
+    // Close first, so the URL no longer names the lead when the archive
+    // request goes out. The action re-renders the page for that URL, and a
+    // `?lead=` pointing at an archived lead redirects to the Archive tab and
+    // opens it again there. A failure says so, with a link back to it.
+    const leadId = lead.id
+    onSuccess()
+    onOpenChange(false)
+
     startArchiveTransition(async () => {
-      const result = await archiveLead({ leadId: lead.id })
+      const result = await archiveLead({ leadId })
 
       if (!result.success) {
         toast({
           variant: 'destructive',
           title: 'Unable to archive lead',
           description: result.error ?? 'Please try again.',
-          link: toastLink('lead', lead.id),
+          link: toastLink('lead', leadId),
         })
         return
       }
 
       archivedToast({
         entity: 'lead',
-        ids: [lead.id],
+        ids: [leadId],
         name: lead.contactName ?? undefined,
         restoredLink: 'lead',
         title: 'Lead archived',
         description: 'The lead has been archived and removed from the board.',
-        link: toastLink('lead', lead.id, { archived: true }),
+        link: toastLink('lead', leadId, { archived: true }),
       })
-      onSuccess()
-      onOpenChange(false)
     })
   }, [archivedToast, lead, onOpenChange, onSuccess, toast])
 

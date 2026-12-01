@@ -242,7 +242,10 @@ export function LeadUpdateDialog({
             <div className='min-w-0 space-y-4'>
               <div className='flex gap-3'>
                 <div className='flex-1 space-y-1'>
-                  <Label htmlFor={`${fieldId}-type`} className='text-xs'>
+                  <Label
+                    htmlFor={`${fieldId}-type`}
+                    className='text-xs leading-4'
+                  >
                     Type
                   </Label>
                   <Select
@@ -267,7 +270,10 @@ export function LeadUpdateDialog({
                   </Select>
                 </div>
                 <div className='flex-1 space-y-1'>
-                  <Label htmlFor={`${fieldId}-date`} className='text-xs'>
+                  <Label
+                    htmlFor={`${fieldId}-date`}
+                    className='text-xs leading-4'
+                  >
                     Date
                   </Label>
                   <DatePicker
@@ -284,7 +290,10 @@ export function LeadUpdateDialog({
               </div>
 
               <div className='space-y-1'>
-                <Label htmlFor={`${fieldId}-body`} className='text-xs'>
+                <Label
+                  htmlFor={`${fieldId}-body`}
+                  className='text-xs leading-4'
+                >
                   What happened
                 </Label>
                 <RichTextEditor

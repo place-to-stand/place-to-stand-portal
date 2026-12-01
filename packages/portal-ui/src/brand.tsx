@@ -221,7 +221,7 @@ export function BrandLogo({
       ) : null}
       <span
         className={cn(
-          'leading-none font-bold tracking-tight whitespace-nowrap',
+          'font-bold tracking-tight whitespace-nowrap',
           text,
           TONE_CLASSES[tone].word
         )}

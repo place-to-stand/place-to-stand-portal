@@ -42,11 +42,13 @@ test('client portal: a Net 30 client sees hours by month', async ({ page }) => {
     .click()
   await page.waitForLoadState('networkidle')
   await page.reload()
+  // Scoped to main: right after the reload the page can hold a second copy
+  // of this line outside it for a moment (seen once in a full run).
+  const main = page.getByRole('main')
   await expect(
-    page.getByText('Hours logged on your projects, by month.')
+    main.getByText('Hours logged on your projects, by month.')
   ).toBeVisible()
 
-  const main = page.getByRole('main')
   // This month's hours lead.
   await expect(
     main.getByText(/^logged in [A-Z][a-z]+ \d{4}$/).first()

@@ -33,6 +33,9 @@ test('a combobox opens on its selection, and a scrolled-to option can be picked'
   await expect(list.locator('[cmdk-item][data-selected="true"]')).toContainText(
     'Ada Lovelace'
   )
+  // The popup moves focus into its search box as it opens: type only once it
+  // has, or the first letters go nowhere and the list stays unfiltered.
+  await expect(page.locator('[cmdk-input]')).toBeFocused()
   await page.keyboard.type('grace')
   await expect(list.locator('[cmdk-item][data-selected="true"]')).toContainText(
     'Grace Hopper'

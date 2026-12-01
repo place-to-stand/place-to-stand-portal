@@ -109,7 +109,7 @@ export function PasswordResetForm({ redirectTo, email }: Props) {
             name='password'
             render={({ field }) => (
               <FormItem>
-                <FormLabel className={authFieldLabelClass}>
+                <FormLabel className={`${authFieldLabelClass} leading-4`}>
                   New password
                 </FormLabel>
                 <FormControl>
@@ -135,7 +135,7 @@ export function PasswordResetForm({ redirectTo, email }: Props) {
             name='confirmPassword'
             render={({ field }) => (
               <FormItem>
-                <FormLabel className={authFieldLabelClass}>
+                <FormLabel className={`${authFieldLabelClass} leading-4`}>
                   Confirm password
                 </FormLabel>
                 <FormControl>

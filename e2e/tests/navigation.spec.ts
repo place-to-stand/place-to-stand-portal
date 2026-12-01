@@ -13,6 +13,12 @@ test('admin sidebar: Admin holds Settings and one Reference item', async ({
     'Settings',
     'Reference',
   ])
+  // Straight to the first tab: a link to /reference redirects on the server
+  // and showed an empty page in between.
+  await expect(admin.getByRole('link', { name: 'Reference' })).toHaveAttribute(
+    'href',
+    '/reference/health'
+  )
 })
 
 test('Reference is one tabbed page; /reference lands on its first tab', async ({
