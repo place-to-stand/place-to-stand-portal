@@ -1,7 +1,7 @@
 {
   "name": "place-to-stand",
   "private": true,
-  "packageManager": "npm@11.12.1",
+  "packageManager": "npm@12.2.3",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -44,5 +44,11 @@
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^6.1.6"
     }
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "@posthog/cli": true,
+    "core-js": false,
+    "fsevents": false
   }
 }
