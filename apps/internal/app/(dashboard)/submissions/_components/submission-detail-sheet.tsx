@@ -304,6 +304,12 @@ export function SubmissionDetailSheet({
         return
       }
 
+      // Close first, so the URL no longer names the submission when the
+      // request goes out. The action re-renders the page for that URL, and a
+      // link to a submission on the other tab sends the page there (or
+      // reloads it, losing the toast and its Undo). A failure says so, with
+      // a link back to it.
+      onOpenChange(false)
       startTransition(async () => {
         const result = await action({ id: submission.id })
 
@@ -318,7 +324,6 @@ export function SubmissionDetailSheet({
         }
 
         onSuccess?.(submission.id)
-        onOpenChange(false)
 
         // The row left this tab's list — let the parent step pagination
         // back if that emptied the page.

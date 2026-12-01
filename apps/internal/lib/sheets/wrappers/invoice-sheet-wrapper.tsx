@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { InvoiceSheet } from '@/app/(dashboard)/invoices/invoice-sheet'
 
 import { parseDuplicateSourceId } from '../entities'
@@ -13,7 +11,6 @@ export function InvoiceSheetWrapper({
   open,
   onRequestClose,
 }: SheetWrapperProps) {
-  const router = useRouter()
   // A duplicate loads its source invoice and opens it as a new draft.
   const sourceId = parseDuplicateSourceId(value)
   const data = useSheetInit('invoice', sourceId ?? value)
@@ -31,7 +28,10 @@ export function InvoiceSheetWrapper({
         }
       }}
       onComplete={() => {
-        router.refresh()
+        // No router.refresh(): the sheet's actions revalidate, so their
+        // response already re-renders this page. A second refresh, sent once
+        // the sheet has closed, made Next fall back to a full page load,
+        // which dropped the archive toast and its Undo.
         onRequestClose()
       }}
       invoice={sourceId ? null : data.invoice}

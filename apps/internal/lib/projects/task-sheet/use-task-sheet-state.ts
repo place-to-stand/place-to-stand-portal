@@ -291,34 +291,44 @@ export const useTaskSheetState = ({
     if (!task?.id || !canManage || isPending) {
       return
     }
-    startSave(async () => {
-      const result = await removeTask({ taskId: task.id })
-
-      if (result.error) {
-        toast({
-          title: 'Unable to delete task',
-          description: result.error,
-          variant: 'destructive',
-          link: toastLink('task', task.id),
-        })
-        return
-      }
-
-      archivedToast({
-        entity: 'task',
-        ids: [task.id],
-        name: task.title,
-        restoredLink: 'task',
-        title: 'Task archived',
-        description: 'The task has been removed from the board.',
-        link: toastLink('task', task.id, { archived: true }),
-      })
-
-      router.refresh()
+    // Close first, so the URL no longer names the task when the archive
+    // request goes out. The action re-renders the page for that URL, and a
+    // link to an archived task sends the page to the Archive tab (or reloads
+    // it, losing this toast and its Undo). A failure says so, with a link
+    // back to it.
+    // Closing drops unsaved edits even if the archive is refused, so
+    // edits ask to be discarded first.
+    confirmDiscard(() => {
       resetFormState()
       onOpenChange(false)
+      startSave(async () => {
+        const result = await removeTask({ taskId: task.id })
+
+        if (result.error) {
+          toast({
+            title: 'Unable to delete task',
+            description: result.error,
+            variant: 'destructive',
+            link: toastLink('task', task.id),
+          })
+          return
+        }
+
+        archivedToast({
+          entity: 'task',
+          ids: [task.id],
+          name: task.title,
+          restoredLink: 'task',
+          title: 'Task archived',
+          description: 'The task has been removed from the board.',
+          link: toastLink('task', task.id, { archived: true }),
+        })
+
+        router.refresh()
+      })
     })
   }, [
+    confirmDiscard,
     archivedToast,
     canManage,
     isPending,

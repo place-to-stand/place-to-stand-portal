@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { SubmissionDetailSheet } from '@/app/(dashboard)/submissions/_components/submission-detail-sheet'
 
 import { useSheetInit } from './use-sheet-init'
@@ -12,7 +10,6 @@ export function SubmissionSheetWrapper({
   open,
   onRequestClose,
 }: SheetWrapperProps) {
-  const router = useRouter()
   const data = useSheetInit('submission', value)
 
   if (!data) {
@@ -31,7 +28,10 @@ export function SubmissionSheetWrapper({
         }
       }}
       onRowRemoved={() => {
-        router.refresh()
+        // No router.refresh(): the sheet's actions revalidate, so their
+        // response already re-renders this page. A second refresh, sent once
+        // the sheet has closed, made Next fall back to a full page load,
+        // which dropped the archive toast and its Undo.
         onRequestClose()
       }}
     />

@@ -1,6 +1,7 @@
 'use client'
 
 import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useOpenRef } from '@/lib/sheets/use-open-ref'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
@@ -142,6 +143,7 @@ export function useContactSheetState({
 
   const { toast } = useToast()
   const archivedToast = useArchivedToast()
+  const openRef = useOpenRef(open)
   const queryClient = useQueryClient()
   const isEditing = Boolean(contact?.id)
   // Sign-ins and portal access are for people who manage clients
@@ -556,30 +558,53 @@ export function useContactSheetState({
     if (!contactId || isPending) {
       return
     }
-    startTransition(async () => {
-      const result = await softDeleteContact({ id: contactId })
+    // Close first, so the URL no longer names the person when the archive
+    // request goes out. The action re-renders the page for that URL, and a
+    // link to an archived person sends the page to the Archive tab (or reloads
+    // it, losing this toast and its Undo). A failure says so, with a link
+    // back to it.
+    // Closing drops unsaved edits even if the archive is refused, so
+    // edits ask to be discarded first.
+    requestConfirmation(() => {
+      onOpenChange(false)
+      startTransition(async () => {
+        const result = await softDeleteContact({ id: contactId })
 
-      if (result.error) {
-        toast({
-          title: 'Unable to archive person',
-          description: result.error,
-          variant: 'destructive',
-          link: toastLink('contact', contactId),
+        if (result.error) {
+          toast({
+            title: 'Unable to archive person',
+            description: result.error,
+            variant: 'destructive',
+            link: toastLink('contact', contactId),
+          })
+          return
+        }
+
+        archivedToast({
+          entity: 'contact',
+          ids: [contactId],
+          name: displayName,
+          restoredLink: 'contact',
+          title: 'Person archived',
+          link: toastLink('contact', contactId, { archived: true }),
         })
-        return
-      }
-
-      archivedToast({
-        entity: 'contact',
-        ids: [contactId],
-        name: displayName,
-        restoredLink: 'contact',
-        title: 'Person archived',
-        link: toastLink('contact', contactId, { archived: true }),
+        // The sheet closed before the request. If another record's sheet opened
+        // since, leave it open: the action's revalidation refreshed the page.
+        if (!openRef.current) {
+          onComplete()
+        }
       })
-      onComplete()
     })
-  }, [archivedToast, contact, isPending, toast, onComplete])
+  }, [
+    openRef,
+    requestConfirmation,
+    archivedToast,
+    contact,
+    isPending,
+    toast,
+    onComplete,
+    onOpenChange,
+  ])
 
   // Drop the edits and read the person again (the open-time reads re-run).
   const handleLoadTheirs = useCallback(() => {

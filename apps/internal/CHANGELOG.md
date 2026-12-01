@@ -20,6 +20,7 @@ here, unless its description says `Changelog: none`.
 - **Lists:** hover the icon beside a count (people on a company, projects on a client) to see the records, as well as the number.
 - **Logo:** the logo matches the new website: a solid frame, and the square spins when you hover it.
 - **Leads:** Archiving a lead from its sheet now closes it and keeps you on the board, instead of sometimes jumping to the Archive tab with the lead open again.
+- **Archive:** archiving a person, task, project, invoice, hour block or submission from its sheet now closes it and keeps you on the list, with the Undo toast. Before, the page could reload (losing the toast) or jump to the Archive tab with the record open again.
 - **Reference:** opening Reference from the sidebar no longer flashes an empty gray page first.
 - **Fixes:** keyboard shortcut keys, the logo and a few small labels are back to their usual size after a library update shrank their line height.
 
