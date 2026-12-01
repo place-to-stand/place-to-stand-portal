@@ -160,6 +160,15 @@ begin
   select id, 'net_30', '2026-01-01', ada from companies where name = 'Company 010';
  insert into projects (company_id, name, slug, status, type, created_by, owner_id)
   select id, 'Project 01', 'project-01', 'ACTIVE', 'CLIENT', ada, ada from companies where name = 'Company 010';
+ -- It is the first client on /companies/clients, which the Sales tests open:
+ -- give it people, one of them its primary contact.
+ insert into contacts (name, email) values
+  ('Mona Vale', 'mona@company010.example'), ('Ike Dunmore', 'ike@company010.example');
+ insert into memberships (contact_id, company_id, title, is_primary)
+  select ct.id, co.id, v.title, v.prim
+  from (values ('mona@company010.example', 'Owner', true), ('ike@company010.example', 'Bookkeeper', false)) v(email, title, prim)
+  join contacts ct on ct.email = v.email
+  join companies co on co.name = 'Company 010';
  insert into projects (name, slug, status, type, created_by, owner_id)
   values ('Internal tools', 'internal-tools', 'ACTIVE', 'INTERNAL', ada, ada);
 

@@ -188,6 +188,6 @@ export function captureServerException(
 ) {
   const client = createPostHogClient()
 
-  client.captureException(error, distinctId, properties)
+  client.captureException(error, { distinctId, properties })
   flushAndCloseAfterResponse(client)
 }

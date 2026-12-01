@@ -15,6 +15,12 @@ test.skip(!process.env.E2E_WRITES, 'set E2E_WRITES=1 on a throwaway database')
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const CLIENT = process.env.E2E_CLIENT_NAME ?? 'Harbor & Pine Coffee'
 
+/**
+ * The open sheet. Not `getByRole('dialog')`: a picker's popup is a dialog too,
+ * and one still closing after a pick would make that match two.
+ */
+const sheetOf = (page: Page) => page.locator('[data-slot="sheet-content"]')
+
 const keepOpenButton = (sheet: Locator) =>
   sheet.getByRole('button', { name: /^(Save|Create) and keep open/ })
 
@@ -62,7 +68,7 @@ test('company: create, then two keep-open edits, then close clean', async ({
 }) => {
   const name = `E2E stay company ${Date.now()}`
   await page.goto('/companies?company=new')
-  const sheet = page.getByRole('dialog')
+  const sheet = sheetOf(page)
   await sheet.getByPlaceholder('Acme Inc.').fill(name)
   await keepOpen(page, sheet, /Company created/)
   const id = await expectBecameRecord(page, sheet, 'company')
@@ -82,7 +88,7 @@ test('company: create, then two keep-open edits, then close clean', async ({
   await closeClean(page, sheet)
 
   await page.goto(`/companies?company=${id}`)
-  const reopened = page.getByRole('dialog')
+  const reopened = sheetOf(page)
   await expect(reopened.getByPlaceholder('acme.com')).toHaveValue(/stay-two/)
   await archiveFromSheetMenu(reopened)
   await expect(reopened).toBeHidden()
@@ -93,7 +99,7 @@ test('person: create, then two keep-open edits, then close clean', async ({
 }) => {
   const stamp = Date.now()
   await page.goto('/people?contact=new')
-  const sheet = page.getByRole('dialog')
+  const sheet = sheetOf(page)
   await sheet.getByPlaceholder('John Doe').fill(`E2E stay person ${stamp}`)
   await sheet
     .getByPlaceholder('contact@example.com')
@@ -108,7 +114,7 @@ test('person: create, then two keep-open edits, then close clean', async ({
   await closeClean(page, sheet)
 
   await page.goto(`/people?contact=${id}`)
-  const reopened = page.getByRole('dialog')
+  const reopened = sheetOf(page)
   await expect(reopened.getByPlaceholder('(555) 123-4567')).toHaveValue(/0002/)
   await archiveFromSheetMenu(reopened)
   await expect(reopened).toBeHidden()
@@ -119,7 +125,7 @@ test('task: create, then two keep-open edits, then close clean', async ({
 }) => {
   const title = `E2E stay task ${Date.now()}`
   await page.goto('/my/tasks?task=new')
-  const sheet = page.getByRole('dialog')
+  const sheet = sheetOf(page)
   await sheet.getByLabel('Title').fill(title)
   await pickOption(
     page,
@@ -136,7 +142,7 @@ test('task: create, then two keep-open edits, then close clean', async ({
   await closeClean(page, sheet)
 
   await page.goto(`/my/tasks?task=${id}`)
-  const reopened = page.getByRole('dialog')
+  const reopened = sheetOf(page)
   await expect(reopened.getByLabel('Title')).toHaveValue(`${title} two`)
   await archiveFromSheetMenu(reopened)
   await expect(reopened).toBeHidden()
@@ -146,7 +152,7 @@ test('lead: create, then two keep-open edits, then close clean', async ({
   page,
 }) => {
   await page.goto('/leads?lead=new')
-  const sheet = page.getByRole('dialog')
+  const sheet = sheetOf(page)
   await sheet.getByRole('combobox', { name: 'Person' }).click()
   await page
     .getByRole('option')
@@ -169,12 +175,21 @@ test('lead: create, then two keep-open edits, then close clean', async ({
   await closeClean(page, sheet)
 
   await page.goto(`/leads?lead=${id}`)
-  const reopened = page.getByRole('dialog')
+  const reopened = sheetOf(page)
   await expect(
     reopened.getByRole('textbox', { name: 'Source info' })
   ).toHaveValue('second')
   await archiveFromSheetMenu(reopened)
   await expect(reopened).toBeHidden()
+  // The sheet closes before the request goes out, so wait for the result
+  // before checking where the page ended up.
+  await expect(
+    page.locator('div[aria-live=polite]', { hasText: 'Lead archived' })
+  ).not.toHaveCount(0)
+  // Archived from its own link, it stays closed on the board: it must not
+  // land on the Archive tab with the sheet open again.
+  await expect(page).toHaveURL(/\/leads$/)
+  await expect(sheetOf(page)).toHaveCount(0)
 })
 
 test('project: create, then two keep-open edits, then close clean', async ({
@@ -182,7 +197,7 @@ test('project: create, then two keep-open edits, then close clean', async ({
 }) => {
   const name = `E2E stay project ${Date.now()}`
   await page.goto('/projects?project=new')
-  const sheet = page.getByRole('dialog')
+  const sheet = sheetOf(page)
   await sheet.getByRole('textbox', { name: 'Name' }).fill(name)
   await pickOption(
     page,
@@ -199,7 +214,7 @@ test('project: create, then two keep-open edits, then close clean', async ({
   await closeClean(page, sheet)
 
   await page.goto(`/projects?project=${id}`)
-  const reopened = page.getByRole('dialog')
+  const reopened = sheetOf(page)
   await expect(reopened.getByRole('textbox', { name: 'Name' })).toHaveValue(
     `${name} two`
   )
@@ -211,7 +226,7 @@ test('hour block: create, then two keep-open edits, then close clean', async ({
   page,
 }) => {
   await page.goto('/hour-blocks?hour-block=new')
-  const sheet = page.getByRole('dialog')
+  const sheet = sheetOf(page)
   await pickOption(
     page,
     sheet.getByRole('combobox', { name: 'Client' }),
@@ -229,7 +244,7 @@ test('hour block: create, then two keep-open edits, then close clean', async ({
   await closeClean(page, sheet)
 
   await page.goto(`/hour-blocks?hour-block=${id}`)
-  const reopened = page.getByRole('dialog')
+  const reopened = sheetOf(page)
   await expect(
     reopened.getByRole('spinbutton', { name: 'Hours purchased' })
   ).toHaveValue('9')
@@ -241,7 +256,7 @@ test('invoice: a keep-open save never adds its new lines twice', async ({
   page,
 }) => {
   await page.goto('/invoices?invoice=new')
-  const sheet = page.getByRole('dialog')
+  const sheet = sheetOf(page)
   await pickOption(
     page,
     sheet.getByRole('combobox', { name: 'Client' }),
@@ -268,7 +283,7 @@ test('invoice: a keep-open save never adds its new lines twice', async ({
   await closeClean(page, sheet)
 
   await page.goto(`/invoices?invoice=${id}`)
-  const reopened = page.getByRole('dialog')
+  const reopened = sheetOf(page)
   const reopenedQty = reopened.getByRole('spinbutton', { name: 'Qty' })
   await expect(reopenedQty).toHaveCount(2)
   await expect(reopenedQty.last()).toHaveValue('3')

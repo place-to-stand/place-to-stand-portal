@@ -114,7 +114,7 @@ Place To Stand is a small software agency. This system describes its two Next.js
   - Nothing else: no `text-[10px]`, `text-[11px]` or `text-[13px]`. The two utilities live in `theme.css` `@theme`, and `cn` knows they are sizes. The shared invoice is exempt. (guard: lint `pts/class-names`)
   - Inputs use `body` (16px) below the `md` breakpoint so iOS doesn't zoom, then 14px.
 - **Space Grotesk (`font-display`) is the brand face**, used only for:
-  - the wordmark (`wordmark`: bold, tracking-tight, leading-none)
+  - the wordmark (`wordmark`: bold, tracking-tight)
   - signed-out headlines (`auth-title`)
   - public share-page and email headings (`share-headline`)
 
