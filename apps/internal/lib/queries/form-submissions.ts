@@ -14,7 +14,13 @@ import {
 } from 'drizzle-orm'
 
 import { db, type DbTx } from '@/lib/db'
-import { formSubmissions, leads, users } from '@/lib/db/schema'
+import {
+  companies,
+  contacts,
+  formSubmissions,
+  leads,
+  users,
+} from '@/lib/db/schema'
 import { personAvatarSql, personNameSql } from '@pts/db/names'
 import {
   DEFAULT_SUBMISSIONS_SORT,
@@ -321,8 +327,17 @@ export async function upsertFormSubmission(
         // The latest push decides. Only a contact submission carries a
         // verdict, and a replay of one is the visitor resending it (often
         // edited), so the flag follows the message that is now stored. The
-        // email claim refuses a flagged row, so the two always agree.
-        spamReason: sql`excluded.spam_reason`,
+        // email claim refuses a flagged row, so the two always agree. A
+        // person's call stands, though: a Lead is never spam, and a row
+        // someone marked as spam stays spam.
+        spamReason: sql`
+          CASE
+            WHEN ${formSubmissions.leadId} IS NOT NULL
+              OR ${formSubmissions.spamReason} = 'marked'
+              THEN ${formSubmissions.spamReason}
+            ELSE excluded.spam_reason
+          END
+        `,
 
         // First request wins and is never cleared: a later beacon without
         // `deliver` must not cancel an email the retry sweep still owes.
@@ -370,6 +385,16 @@ const SORT_EXPRESSIONS: Record<SqlSortField, (dir: 'asc' | 'desc') => SQL[]> = {
     sql`${formSubmissions.status} ${sqlDir(dir)}`,
     sql`lower(coalesce(nullif(trim(${formSubmissions.subject}), ''), nullif(${formSubmissions.result}->>'phaseName', ''), nullif(${formSubmissions.phaseId}, ''))) ${sqlDir(dir)} nulls last`,
     sql`${formSubmissions.percentComplete} ${sqlDir(dir)} nulls last`,
+  ],
+  // The State column's order (New, Lead, Closed, Spam), the same rules as
+  // `submissionRowState`; a row with no state sorts last either way.
+  state: dir => [
+    sql`CASE
+      WHEN ${formSubmissions.spamReason} IS NOT NULL THEN 3
+      WHEN ${formSubmissions.leadId} IS NOT NULL THEN 1
+      WHEN ${formSubmissions.acknowledgedAt} IS NOT NULL THEN 2
+      WHEN ${newPredicate} THEN 0
+    END ${sqlDir(dir)} nulls last`,
   ],
   archived: dir => [
     sql`${formSubmissions.deletedAt} ${sqlDir(dir)} nulls last`,
@@ -753,4 +778,35 @@ export async function getFormSubmissionHandlers(
     ),
     archivedLeadIds: new Set(archived.map(row => row.id)),
   }
+}
+
+/**
+ * What Turn into lead must know before it trusts a visitor's details: is
+ * the email already a person (archived ones too, as the lead save matches
+ * them), and does the typed company name the staff company.
+ */
+export async function findSubmissionLeadMatches(
+  email: string | null,
+  company: string | null
+): Promise<{ knownPerson: boolean; staffCompany: boolean }> {
+  const [person] = email
+    ? await db
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(sql`lower(${contacts.email}) = lower(${email})`)
+        .limit(1)
+    : []
+  const [staff] = company
+    ? await db
+        .select({ id: companies.id })
+        .from(companies)
+        .where(
+          and(
+            eq(companies.isStaff, true),
+            sql`lower(${companies.name}) = lower(${company})`
+          )
+        )
+        .limit(1)
+    : []
+  return { knownPerson: Boolean(person), staffCompany: Boolean(staff) }
 }

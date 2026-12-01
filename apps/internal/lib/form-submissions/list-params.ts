@@ -21,13 +21,16 @@ export function parseSubmissionsListParams(
   const kindParam = firstParam(params.kind)
   const statusParam = firstParam(params.status)
   const stateParam = firstParam(params.state)
-  // Links from before the State filter: ?unacknowledged=1 and ?spam=1.
+  // Links from before the State filter: ?unacknowledged=1|0 and ?spam=1.
+  const unacknowledged = firstParam(params.unacknowledged)
   const legacyState =
-    mode === 'active' && firstParam(params.unacknowledged) === '1'
+    mode === 'active' && unacknowledged === '1'
       ? 'new'
-      : firstParam(params.spam) === '1'
-        ? 'spam'
-        : undefined
+      : mode === 'active' && unacknowledged === '0'
+        ? 'closed'
+        : firstParam(params.spam) === '1'
+          ? 'spam'
+          : undefined
 
   return {
     page: Math.max(1, Number.parseInt(firstParam(params.page) ?? '1', 10) || 1),

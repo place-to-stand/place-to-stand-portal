@@ -50,6 +50,13 @@ async function setSpam(
     }
   }
 
+  // Nothing changed: a double-click, or someone turned it into a lead
+  // meanwhile, which a spam mark must not pretend to have done.
+  if (!updated && spam) {
+    const now = await getFormSubmissionById(parsed.data.id)
+    if (now?.leadId) return { error: 'This submission is already a lead.' }
+  }
+
   // Log only on a real change: a double-click is a no-op.
   if (updated) {
     const args = {

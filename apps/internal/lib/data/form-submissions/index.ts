@@ -67,7 +67,14 @@ async function toRecords(
     ids(rows.map(row => row.leadId))
   )
   return rows.map(row => {
-    const handler = row.acknowledgedBy ? people.get(row.acknowledgedBy) : null
+    // Spam the checks caught was nobody's call: whoever closed the row
+    // before did not mark it.
+    const caughtByChecks =
+      row.spamReason !== null && row.spamReason !== 'marked'
+    const handler =
+      row.acknowledgedBy && !caughtByChecks
+        ? people.get(row.acknowledgedBy)
+        : null
     return {
       ...row,
       responses: extractAuditResponses(row.responses),

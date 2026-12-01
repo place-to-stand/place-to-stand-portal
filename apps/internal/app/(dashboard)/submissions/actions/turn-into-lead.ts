@@ -7,10 +7,11 @@ import { logActivity } from '@/lib/activity/logger'
 import { assertAdmin } from '@/lib/auth/permissions'
 import { requireUser } from '@/lib/auth/session'
 import { FORM_SUBMISSION_KIND_LABELS } from '@/lib/form-submissions/constants'
-import { submissionMessageToNotesHtml } from '@/lib/form-submissions/lead-notes'
+import { submissionLeadFields } from '@/lib/form-submissions/lead-notes'
 import { saveLeadForActor } from '@/lib/leads/save-lead-core'
 import { revalidateLeadsPath } from '@/lib/leads/revalidate'
 import {
+  findSubmissionLeadMatches,
   getFormSubmissionById,
   linkFormSubmissionLead,
 } from '@/lib/queries/form-submissions'
@@ -24,7 +25,8 @@ const ALREADY_HANDLED =
 /**
  * Turn into lead: one click makes a New lead from the submission's name,
  * email, company, website and message (reusing the person when the email is
- * known), and marks the submission a Lead, all in one transaction.
+ * known, without touching their companies), and marks the submission a
+ * Lead, all in one transaction.
  */
 export async function turnSubmissionIntoLead(
   input: SubmissionActionInput
@@ -41,25 +43,28 @@ export async function turnSubmissionIntoLead(
     return { error: ALREADY_HANDLED }
   }
 
-  const name = submission.contactName?.trim() || submission.contactEmail?.trim()
-  if (!name) {
+  const fields = submissionLeadFields(
+    submission,
+    await findSubmissionLeadMatches(
+      submission.contactEmail?.trim() || null,
+      submission.contactCompany?.trim() || null
+    )
+  )
+  if (!fields.contactName) {
     return { error: 'This submission has no name or email to make a lead.' }
   }
 
   const result = await saveLeadForActor(
     user,
     {
-      contactName: name,
-      contactEmail: submission.contactEmail?.trim() || null,
-      companyName: submission.contactCompany?.trim() || null,
-      companyWebsite: submission.contactWebsite?.trim() || null,
+      ...fields,
+      contactName: fields.contactName,
       status: 'NEW_OPPORTUNITIES',
       sourceType: 'WEBSITE',
       sourceDetail: (
         submission.subject?.trim() ||
         `${FORM_SUBMISSION_KIND_LABELS[submission.kind]} form`
       ).slice(0, 160),
-      notes: submissionMessageToNotesHtml(submission.message),
     },
     'ADMIN_UI',
     {

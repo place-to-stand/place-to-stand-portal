@@ -451,7 +451,7 @@ export function SubmissionsTable({
                 {sortHead('company', 'Company', columnClasses.company)}
                 {sortHead('outcome', 'Outcome', columnClasses.outcome)}
                 {sortHead('source', 'Source', columnClasses.source)}
-                <TableHead className='w-32'>State</TableHead>
+                {sortHead('state', 'State', 'w-32')}
                 {mode === 'archive'
                   ? sortHead('archived', 'Archived', 'w-[13%]')
                   : null}
