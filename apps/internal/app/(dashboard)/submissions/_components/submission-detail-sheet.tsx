@@ -4,6 +4,7 @@ import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Check,
   CalendarClock,
@@ -156,6 +157,7 @@ export function SubmissionDetailSheet({
   onRowRemoved,
 }: SubmissionDetailSheetProps) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { toast } = useToast()
   const archivedToast = useArchivedToast()
   // Acknowledge/unacknowledge keep the sheet open, so the state is
@@ -224,10 +226,12 @@ export function SubmissionDetailSheet({
         }
 
         onSuccess()
+        // A lead sheet below may show this submission's card.
+        void queryClient.invalidateQueries({ queryKey: ['leadSubmissions'] })
         router.refresh()
       })
     },
-    [router, submission, toast]
+    [queryClient, router, submission, toast]
   )
 
   const handleAcknowledge = useCallback(() => {
@@ -330,6 +334,7 @@ export function SubmissionDetailSheet({
         }
 
         onSuccess?.(submission.id)
+        void queryClient.invalidateQueries({ queryKey: ['leadSubmissions'] })
         onOpenChange(false)
 
         // The row left this tab's list — let the parent step pagination
@@ -341,7 +346,7 @@ export function SubmissionDetailSheet({
         }
       })
     },
-    [onOpenChange, onRowRemoved, router, submission, toast]
+    [onOpenChange, onRowRemoved, queryClient, router, submission, toast]
   )
 
   const handleArchive = useCallback(() => {

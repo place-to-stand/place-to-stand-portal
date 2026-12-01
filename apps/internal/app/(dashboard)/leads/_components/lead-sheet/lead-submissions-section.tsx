@@ -26,7 +26,7 @@ export function LeadSubmissionsSection({ leadId }: { leadId: string }) {
     queryKey: ['leadSubmissions', leadId],
     queryFn: () =>
       getJson<LeadSubmission[]>(`/api/leads/${leadId}/submissions`),
-    // The submission can be archived or restored from its sheet above.
+    // Its sheet above invalidates this key when it archives or restores it.
     staleTime: 0,
   })
   if (!data?.length) return null

@@ -4,6 +4,7 @@ import { useArchivedToast } from '@/components/table/use-archived-toast'
 
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { Badge } from '@placetostand/ui/badge'
 import { CalendarClock, Check, ShieldAlert } from 'lucide-react'
@@ -72,6 +73,7 @@ export function FeedbackSheet({
   onRowRemoved,
 }: FeedbackSheetProps) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { toast } = useToast()
   const [isPending, startTransition] = useTransition()
   const archivedToast = useArchivedToast()
@@ -104,6 +106,10 @@ export function FeedbackSheet({
           return
         }
         onSuccess?.()
+        // A task sheet below may show this report's card.
+        void queryClient.invalidateQueries({
+          queryKey: ['taskFeedbackReports'],
+        })
         if (closes) {
           onOpenChange(false)
           if (onRowRemoved) {
@@ -117,7 +123,7 @@ export function FeedbackSheet({
         router.refresh()
       })
     },
-    [onOpenChange, onRowRemoved, router, shown, toast]
+    [onOpenChange, onRowRemoved, queryClient, router, shown, toast]
   )
 
   const handleTurnIntoTask = useCallback(() => {
@@ -140,9 +146,10 @@ export function FeedbackSheet({
         link: toastLink('task', result.taskId),
       })
       emitSheetRecordSaved('feedback', shown.id)
+      void queryClient.invalidateQueries({ queryKey: ['taskFeedbackReports'] })
       router.refresh()
     })
-  }, [router, shown, toast])
+  }, [queryClient, router, shown, toast])
 
   if (!shown) return null
 
