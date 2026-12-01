@@ -152,6 +152,8 @@ export async function saveProject(
     startsOn: startsOn ?? null,
     endsOn: endsOn ?? null,
     ownerId: ownerId ?? null,
+    // Only an internal project takes the portal's feedback, sent or not.
+    ...(projectType === 'INTERNAL' ? {} : { feedbackForPortal: false }),
   }
 
   const result = await trackSettingsServerInteraction<ProjectActionResult>(

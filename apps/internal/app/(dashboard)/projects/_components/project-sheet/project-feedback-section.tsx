@@ -106,20 +106,21 @@ export function ProjectFeedbackSection({
 
   const loading = unset
   const enabled = Boolean(feedback?.enabled)
+  const forPortal = Boolean(feedback?.forPortal)
+  // A project that has it can always switch it off.
   const offerPortal =
-    projectType === 'INTERNAL' &&
-    portal !== undefined &&
-    (portal.projectId === null ||
-      portal.projectId === projectId ||
-      Boolean(feedback?.forPortal))
+    forPortal ||
+    (projectType === 'INTERNAL' &&
+      portal !== undefined &&
+      (portal.projectId === null || portal.projectId === projectId))
 
   // Only an internal project takes the portal's feedback: changing the type
   // away drops it.
   useEffect(() => {
-    if (projectType !== 'INTERNAL' && form.getValues('feedback.forPortal')) {
+    if (projectType !== 'INTERNAL' && forPortal) {
       form.setValue('feedback.forPortal', false, { shouldDirty: true })
     }
-  }, [form, projectType])
+  }, [form, forPortal, projectType])
 
   return (
     <SheetSection
@@ -207,7 +208,7 @@ export function ProjectFeedbackSection({
             name='feedback.origins'
             render={({ field }) => (
               <FormItem>
-                <FormLabel optional>Websites</FormLabel>
+                <FormLabel optional>Website allowlist</FormLabel>
                 <FormControl>
                   <Textarea
                     {...field}

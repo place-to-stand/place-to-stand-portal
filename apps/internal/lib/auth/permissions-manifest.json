@@ -1639,6 +1639,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/projects/portal-feedback",
+    "file": "apps/internal/app/api/projects/portal-feedback/route.ts",
+    "kind": "capability",
+    "capability": "feedback.manage"
+  },
+  {
+    "type": "route",
     "name": "GET /api/public/business/[kind]",
     "file": "apps/internal/app/api/public/business/[kind]/route.ts",
     "kind": "delegated",

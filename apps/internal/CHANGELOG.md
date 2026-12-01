@@ -13,7 +13,7 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
-- **Feedback:** a project's feedback settings (Take feedback, the portal's own feedback, websites, widget key) moved to Edit project and save with the project. The Feedback tab now shows just the reports. Only an internal project can take the portal's own feedback, and the switch shows only while no other project has it. The widget key sits above the websites, with a Copy button.
+- **Feedback:** a project's feedback settings (Take feedback, the portal's own feedback, website allowlist, widget key) moved to Edit project and save with the project. The Feedback tab now shows just the reports. Only an internal project can take the portal's own feedback, and the switch shows only while no other project has it. The widget key sits above the website allowlist, with a Copy button.
 - **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
 - **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
 - **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
