@@ -35,6 +35,8 @@ export function TaskFeedbackSection({
     queryFn: () =>
       getJson<TaskFeedbackReport[]>(`/api/tasks/${taskId}/feedback`),
     enabled,
+    // The report can be archived or restored from its sheet stacked above.
+    staleTime: 0,
   })
   if (!data?.length) return null
   return (

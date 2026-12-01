@@ -62,7 +62,7 @@ export function FeedbackRecordRow({
       title={report.message}
       description={note ?? report.description}
       onOpen={openable ? () => open('feedback', report.id) : undefined}
-      openLabel='Open the feedback report'
+      openLabel={`Open feedback ${report.message}`}
       actions={actions}
       className={className}
     />
