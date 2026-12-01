@@ -181,6 +181,11 @@ test('lead: create, then two keep-open edits, then close clean', async ({
   ).toHaveValue('second')
   await archiveFromSheetMenu(reopened)
   await expect(reopened).toBeHidden()
+  // The sheet closes before the request goes out, so wait for the result
+  // before checking where the page ended up.
+  await expect(
+    page.locator('div[aria-live=polite]', { hasText: 'Lead archived' })
+  ).not.toHaveCount(0)
   // Archived from its own link, it stays closed on the board: it must not
   // land on the Archive tab with the sheet open again.
   await expect(page).toHaveURL(/\/leads$/)
