@@ -1,7 +1,10 @@
 name: Set up
 description: >-
   Node from .nvmrc, and node_modules restored from the cache (npm ci only
-  when package-lock.json or .nvmrc changed).
+  when the root package.json, package-lock.json or .nvmrc changed). The
+  install runs on the npm in package.json `packageManager`, not the one
+  bundled with Node, so CI skips the same install scripts a laptop does: any
+  that `allowScripts` doesn't approve.
 runs:
   using: composite
   steps:
@@ -16,7 +19,9 @@ runs:
           node_modules
           apps/*/node_modules
           packages/*/node_modules
-        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'package.json', 'package-lock.json') }}
     - if: steps.modules.outputs.cache-hit != 'true'
       shell: bash
-      run: npm ci
+      run: |
+        npm_version=$(node -p "require('./package.json').packageManager.replace(/^npm@/, '')")
+        npx --yes "npm@${npm_version}" ci
