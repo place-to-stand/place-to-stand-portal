@@ -30,6 +30,8 @@ import { SheetFooterBar } from '@/components/sheets/sheet-form-footer'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
 import { SheetSection } from '@/components/sheets/sheet-section'
+import { EntityList } from '@/components/sheets/entity-list'
+import { LeadRecordRow } from '@/components/sheets/entity-record-rows'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { formatCalendarDate, formatRelativeTime } from '@placetostand/ui/dates'
 import { RETRY_MAX_AGE_HOURS } from '@/lib/form-submissions/delivery/constants'
@@ -428,7 +430,6 @@ export function SubmissionDetailSheet({
       displaySubmission.contactEmail?.trim()
     )
   const LeadIcon = ENTITY_ICONS.lead
-  const leadId = displaySubmission.leadId
 
   const isAudit = displaySubmission.kind === 'audit'
   // A mailing-list signup carries an email only: no name, company or note.
@@ -697,7 +698,10 @@ export function SubmissionDetailSheet({
             </div>
             {/* Only the submission's own step lives here, on the right like
                 a save; Archive is in the header's Actions menu. */}
-            {mode !== 'active' || state !== null || canTurnIntoLead ? (
+            {/* A lead's footer would be empty: its card opens the lead. */}
+            {mode !== 'active' ||
+            (state !== null && state !== 'lead') ||
+            canTurnIntoLead ? (
               <div className='max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:order-last'>
                 <SheetFooterBar>
                   {canMarkSpam ? (
@@ -736,22 +740,6 @@ export function SubmissionDetailSheet({
                       >
                         <ShieldCheck />
                         Not spam
-                      </Button>
-                    ) : state === 'lead' && leadId ? (
-                      <Button
-                        type='button'
-                        variant='outline'
-                        size='sm'
-                        onClick={() =>
-                          router.push(
-                            leadHref(leadId, {
-                              archived: displaySubmission.leadArchived,
-                            })
-                          )
-                        }
-                      >
-                        <LeadIcon />
-                        Open lead
                       </Button>
                     ) : (
                       <>
@@ -803,6 +791,18 @@ export function SubmissionDetailSheet({
             )}
           >
             <div className='flex flex-col gap-6 px-6 pt-6 pb-8'>
+              {/* The lead it turned into, as an invoice shows its hour
+                  blocks. Archived leads open in place too. */}
+              {displaySubmission.lead ? (
+                <EntityList title='Linked lead' isEmpty={false} emptyMessage=''>
+                  <LeadRecordRow
+                    lead={displaySubmission.lead}
+                    note={
+                      displaySubmission.lead.archived ? 'Archived' : undefined
+                    }
+                  />
+                </EntityList>
+              ) : null}
               {/* What it is and when, above the technical trail. */}
               {/* Two deliberate rows — what it is, then when — instead of a
                 justify-between pair that wrapped into a ragged second line

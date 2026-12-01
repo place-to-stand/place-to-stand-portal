@@ -10,6 +10,8 @@ import { formatRelativeTime } from '@placetostand/ui/dates'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
+import { EntityList } from '@/components/sheets/entity-list'
+import { TaskRecordRow } from '@/components/sheets/work-record-rows'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { UserAvatar } from '@/components/ui/user-avatar'
 import { toastLink, useToast } from '@/components/ui/use-toast'
@@ -227,6 +229,21 @@ export function FeedbackSheet({
                 <FeedbackReportFacts shown={shown} />
               </div>
             </SheetSection>
+
+            {/* The task it turned into, as an invoice shows its hour
+                blocks. Archived tasks open too. */}
+            {shown.taskId ? (
+              <EntityList title='Linked task' isEmpty={false} emptyMessage=''>
+                <TaskRecordRow
+                  task={{
+                    id: shown.taskId,
+                    title: shown.taskTitle ?? 'Task',
+                    status: shown.taskStatus,
+                  }}
+                  note={shown.taskArchived ? 'Archived' : undefined}
+                />
+              </EntityList>
+            ) : null}
 
             <FeedbackReportConsole shown={shown} />
             <FeedbackReportSession shown={shown} />

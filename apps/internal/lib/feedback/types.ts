@@ -34,6 +34,7 @@ export type FeedbackReportRecord = {
   spamReason: string | null
   taskId: string | null
   taskTitle: string | null
+  taskStatus: string | null
   taskArchived: boolean
   /** When and by whom it was closed, turned into a task or marked spam. */
   handledAt: string | null

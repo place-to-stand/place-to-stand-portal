@@ -13,7 +13,9 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
-- **Submissions:** each submission is New until you turn it into a lead, close it or mark it as spam, and the list shows who did. Turn into lead makes a new lead from the name, email and message (using the person already on file for that email), then opens it. Filter the list by state.
+- **Submissions:** each submission is New until you turn it into a lead, close it or mark it as spam, and the list shows who did. Turn into lead makes a new lead from the name, email and message (using the person already on file for that email), then opens it, and the submission shows its lead as a card. Filter the list by state.
+- **Feedback:** a report shows the task made from it as a card, and the task shows its report the same way.
+- **Submissions and Feedback lists:** the New dot and the close/reopen buttons on each row are gone. The State column says what each row is; close or reopen from the sheet, or tick rows to close several.
 - **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
 - **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
 - **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.

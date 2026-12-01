@@ -19,7 +19,6 @@ import { useStartRefresh } from '@/components/layout/list-refresh'
 import { DeepLinkNotFoundNotice } from '@/components/table/deep-link-not-found'
 import { PaginationControls } from '@/components/ui/pagination-controls'
 import { toastLink, useToast } from '@/components/ui/use-toast'
-import { feedbackRowState } from '@/lib/feedback/tokens'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
 import {
   BulkActionBar,
@@ -34,12 +33,7 @@ import {
   useSheetParamSelection,
 } from '@/lib/sheets/use-sheet-params'
 
-import {
-  closeFeedback,
-  archiveFeedback,
-  restoreFeedback,
-  reopenFeedback,
-} from '../actions'
+import { archiveFeedback, restoreFeedback } from '../actions'
 import { bulkCloseFeedback } from '../actions/bulk-close'
 import { FeedbackSheet } from './feedback-sheet'
 import { FeedbackTableRow } from './feedback-table-row'
@@ -181,7 +175,7 @@ export function FeedbackTable({
     : mode === 'archive'
       ? 'No archived reports.'
       : 'No feedback yet.'
-  const columnCount = (showProject ? 8 : 7) + (mode === 'archive' ? 1 : 0)
+  const columnCount = (showProject ? 7 : 6) + (mode === 'archive' ? 2 : 0)
 
   return (
     <div className='space-y-4'>
@@ -214,7 +208,9 @@ export function FeedbackTable({
                 {mode === 'archive' ? (
                   <TableHead className='w-[12%]'>Archived</TableHead>
                 ) : null}
-                <TableHead className='w-20 text-right'>Actions</TableHead>
+                {mode === 'archive' ? (
+                  <TableHead className='w-20 text-right'>Actions</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -226,8 +222,6 @@ export function FeedbackTable({
                 </TableRow>
               ) : (
                 reports.map(report => {
-                  const unread =
-                    mode === 'active' && feedbackRowState(report) === 'new'
                   return (
                     <FeedbackTableRow
                       key={report.id}
@@ -260,18 +254,6 @@ export function FeedbackTable({
                           restoreFeedback,
                           'Unable to restore the report',
                           true
-                        )
-                      }
-                      onToggleClosed={() =>
-                        runRowAction(
-                          report,
-                          unread ? closeFeedback : reopenFeedback,
-                          unread
-                            ? 'Unable to close the report'
-                            : 'Unable to reopen the report',
-                          ['new', 'closed'].includes(
-                            searchParams.get('state') ?? ''
-                          )
                         )
                       }
                     />

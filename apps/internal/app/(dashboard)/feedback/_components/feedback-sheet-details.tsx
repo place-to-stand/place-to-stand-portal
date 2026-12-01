@@ -6,10 +6,9 @@ import { ExternalLink } from 'lucide-react'
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { Separator } from '@placetostand/ui/separator'
 import { SheetSection } from '@/components/sheets/sheet-section'
-import { ENTITY_ICONS } from '@/lib/entity-accents'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
 import { describeUserAgent } from '@/lib/feedback/user-agent'
-import { projectTaskHref, projectTasksHref } from '@/lib/sheets/hrefs'
+import { projectTasksHref } from '@/lib/sheets/hrefs'
 import { cn } from '@/lib/utils'
 
 const RECEIVED_STYLE = {
@@ -39,15 +38,13 @@ function Kv({
   )
 }
 
-/** The report's facts: project, client, reporter, page and task. */
+/** The report's facts: project, client, reporter and page. */
 export function FeedbackReportFacts({
   shown,
 }: {
   shown: FeedbackReportRecord
 }) {
   const projectHref = projectTasksHref(shown)
-  const taskHref = shown.taskId ? projectTaskHref(shown, shown.taskId) : null
-  const TaskIcon = ENTITY_ICONS.task
 
   return (
     <dl className={KV_GRID}>
@@ -107,25 +104,6 @@ export function FeedbackReportFacts({
           ) : null
         }
       />
-      {shown.taskId ? (
-        <Kv
-          label='Task'
-          wide
-          value={
-            taskHref && !shown.taskArchived ? (
-              <Link
-                href={taskHref}
-                className='text-primary inline-flex items-center gap-1.5 hover:underline'
-              >
-                <TaskIcon className='size-3.5 shrink-0' />
-                {shown.taskTitle}
-              </Link>
-            ) : (
-              `${shown.taskTitle ?? 'Task'}${shown.taskArchived ? ' (archived)' : ''}`
-            )
-          }
-        />
-      ) : null}
     </dl>
   )
 }

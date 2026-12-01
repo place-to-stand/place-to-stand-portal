@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
  * and actions.
  */
 
-type RowExtras = {
+export type RowExtras = {
   /** Replaces the default detail line (e.g. "Pending save"). */
   note?: ReactNode
   actions?: ReactNode

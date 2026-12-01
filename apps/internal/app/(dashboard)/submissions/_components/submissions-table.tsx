@@ -66,8 +66,6 @@ import {
 import { describeSubmissionOutcome } from '@/lib/form-submissions/outcome'
 import type { FormSubmissionRecord } from '@/lib/form-submissions/types'
 import {
-  acknowledgeSubmission,
-  unacknowledgeSubmission,
   archiveSubmission,
   bulkAcknowledgeSubmissions,
   restoreSubmission,
@@ -75,7 +73,6 @@ import {
 
 import { SubmissionDetailSheet } from './submission-detail-sheet'
 import { ARCHIVED_ROW_CLASS } from '@/lib/table/archived-row'
-import { UNREAD_ROW_CLASS } from '@/lib/table/unread-row'
 import {
   BulkActionBar,
   type BulkBarAction,
@@ -214,7 +211,7 @@ export function SubmissionsTable({
   }
 
   // The archive tab shows when each row was archived; active mode doesn't.
-  const columnCount = mode === 'archive' ? 10 : 9
+  const columnCount = mode === 'archive' ? 10 : 8
   const columnClasses = COLUMN_CLASSES[mode]
 
   // Sort changes route through useListParams so they reset offset paging;
@@ -354,35 +351,6 @@ export function SubmissionsTable({
     [refreshAfterAction, router, toast]
   )
 
-  const handleAcknowledge = useCallback(
-    (submission: FormSubmissionRecord) =>
-      runRowAction(
-        submission,
-        () =>
-          acknowledgeSubmission({
-            id: submission.id,
-            // Version token: the row as rendered (the stale-view guard).
-            expectedLastActivityAt: submission.lastActivityAt,
-          }),
-        'Unable to close submission',
-        // Closing only removes the row when the list shows New ones only.
-        searchParams.get('state') === 'new'
-      ),
-    [runRowAction, searchParams]
-  )
-
-  const handleUnacknowledge = useCallback(
-    (submission: FormSubmissionRecord) =>
-      runRowAction(
-        submission,
-        () => unacknowledgeSubmission({ id: submission.id }),
-        'Unable to reopen submission',
-        // Only removes the row when the list shows Closed ones only.
-        searchParams.get('state') === 'closed'
-      ),
-    [runRowAction, searchParams]
-  )
-
   const handleArchive = useCallback(
     (target: FormSubmissionRecord) =>
       runRowAction(
@@ -455,7 +423,9 @@ export function SubmissionsTable({
                 {mode === 'archive'
                   ? sortHead('archived', 'Archived', 'w-[13%]')
                   : null}
-                <TableHead className='w-20 text-right'>Actions</TableHead>
+                {mode === 'archive' ? (
+                  <TableHead className='w-20 text-right'>Actions</TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -472,7 +442,6 @@ export function SubmissionsTable({
                     state,
                     submission.handledByName
                   )
-                  const unacknowledged = mode === 'active' && state === 'new'
                   const anonymous =
                     !submission.contactName && !submission.contactEmail
                   const outcome = describeSubmissionOutcome(submission)
@@ -505,7 +474,6 @@ export function SubmissionsTable({
                         }
                         className={cn(
                           CLICKABLE_ROW_CLASS,
-                          unacknowledged && UNREAD_ROW_CLASS,
                           // Anonymous rows are mostly unfinished audits: keep
                           // them, but let identified visitors carry the page.
                           anonymous && 'text-muted-foreground',
@@ -519,8 +487,6 @@ export function SubmissionsTable({
                             submission.contactEmail ??
                             'anonymous submission'
                           }
-                          unread={unacknowledged}
-                          unreadLabel='New'
                         />
                         <TableCell
                           className='max-md:first-cell:basis-auto'
@@ -686,33 +652,20 @@ export function SubmissionsTable({
                             )}
                           </TableCell>
                         ) : null}
-                        <TableCell className='text-right max-md:ml-auto'>
-                          <RecordRowActions>
-                            {/* New rows get Mark as closed, closed ones
-                                Reopen, as in the sheet; the rest none. */}
-                            {mode === 'active' &&
-                            (state === 'new' || state === 'closed') ? (
-                              <RecordRowAction
-                                kind={state === 'new' ? 'close' : 'reopen'}
-                                entity='submission'
-                                disabled={pendingId === submission.id}
-                                onClick={() =>
-                                  state === 'new'
-                                    ? handleAcknowledge(submission)
-                                    : handleUnacknowledge(submission)
-                                }
-                              />
-                            ) : null}
-                            {mode === 'archive' ? (
+                        {/* State changes live in the sheet and the bulk bar;
+                            the only row action left is the Archive's Restore. */}
+                        {mode === 'archive' ? (
+                          <TableCell className='text-right max-md:ml-auto'>
+                            <RecordRowActions>
                               <RecordRowAction
                                 kind='restore'
                                 entity='submission'
                                 disabled={pendingId === submission.id}
                                 onClick={() => handleRestore(submission)}
                               />
-                            ) : null}
-                          </RecordRowActions>
-                        </TableCell>
+                            </RecordRowActions>
+                          </TableCell>
+                        ) : null}
                       </TableRow>
                     </RecordContextMenu>
                   )

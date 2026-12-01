@@ -105,21 +105,9 @@ type SelectRowCellProps = {
   id: string
   /** The row's name, for the box's accessible name ("Select Acme"). */
   label: string
-  /**
-   * Unread rows show a dot here. It gives way to the box on hover; the row
-   * itself carries `UNREAD_ROW_CLASS` so it still reads as unread.
-   */
-  unread?: boolean
-  /** Screen-reader word for the dot ("Unacknowledged"). */
-  unreadLabel?: string
 }
 
-export function SelectRowCell({
-  id,
-  label,
-  unread = false,
-  unreadLabel = 'Unread',
-}: SelectRowCellProps) {
+export function SelectRowCell({ id, label }: SelectRowCellProps) {
   const selection = useSelection()
   const checked = selection.isSelected(id)
   const revealed = selection.active || checked
@@ -143,26 +131,11 @@ export function SelectRowCell({
       className={cn(
         COLUMN_CLASS,
         'cursor-pointer',
-        // Stacked phone cards have no hover and no room: the column goes,
-        // and an unread row keeps its tint.
+        // Stacked phone cards have no hover and no room: the column goes.
         'max-md:hidden'
       )}
     >
       <span className='relative block size-4'>
-        {unread ? (
-          <>
-            <span
-              aria-hidden
-              className={cn(
-                'bg-primary absolute inset-1 rounded-full transition-opacity',
-                revealed
-                  ? 'md:opacity-0'
-                  : 'md:[tr:focus-within_&]:opacity-0 md:[tr:hover_&]:opacity-0'
-              )}
-            />
-            <span className='sr-only'>{unreadLabel}</span>
-          </>
-        ) : null}
         <Checkbox
           aria-label={`Select ${label}`}
           checked={checked}

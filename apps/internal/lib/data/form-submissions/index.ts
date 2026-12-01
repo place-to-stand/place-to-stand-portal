@@ -62,7 +62,7 @@ async function toRecords(
   const ids = (values: Array<string | null>) => [
     ...new Set(values.filter((value): value is string => value !== null)),
   ]
-  const { people, archivedLeadIds } = await getFormSubmissionHandlers(
+  const { people, leads } = await getFormSubmissionHandlers(
     ids(rows.map(row => row.acknowledgedBy)),
     ids(rows.map(row => row.leadId))
   )
@@ -81,7 +81,7 @@ async function toRecords(
       result: extractAuditResult(row.result),
       handledByName: handler?.name ?? null,
       handledByHasPhoto: handler?.hasPhoto ?? false,
-      leadArchived: row.leadId !== null && archivedLeadIds.has(row.leadId),
+      lead: row.leadId ? (leads.get(row.leadId) ?? null) : null,
     }
   })
 }

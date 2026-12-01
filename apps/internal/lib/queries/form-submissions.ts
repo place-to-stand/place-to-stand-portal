@@ -36,6 +36,7 @@ import { createSearchPattern } from '@/lib/pagination/cursor'
 import { sortRows } from '@/lib/table/sort-rows'
 import type { ParsedSort } from '@/lib/pagination/sort'
 import type { FormSubmission, NewFormSubmission } from '@pts/db/types'
+import type { SubmissionLeadSummary } from '@/lib/form-submissions/types'
 
 type FormSubmissionFilters = {
   kind?: FormSubmission['kind']
@@ -745,16 +746,16 @@ export async function linkFormSubmissionLead(
 
 /**
  * Who handled each submission (closed it, made its lead, marked it as spam)
- * and whether its lead is archived, for a page of rows.
+ * and the leads they turned into, archived ones included, for a page of rows.
  */
 export async function getFormSubmissionHandlers(
   userIds: string[],
   leadIds: string[]
 ): Promise<{
   people: Map<string, { name: string | null; hasPhoto: boolean }>
-  archivedLeadIds: Set<string>
+  leads: Map<string, SubmissionLeadSummary>
 }> {
-  const [people, archived] = await Promise.all([
+  const [people, leadRows] = await Promise.all([
     userIds.length
       ? db
           .select({
@@ -767,16 +768,33 @@ export async function getFormSubmissionHandlers(
       : [],
     leadIds.length
       ? db
-          .select({ id: leads.id })
+          .select({
+            id: leads.id,
+            contactName: contacts.name,
+            contactEmail: contacts.email,
+            status: leads.status,
+            deletedAt: leads.deletedAt,
+          })
           .from(leads)
-          .where(and(inArray(leads.id, leadIds), isNotNull(leads.deletedAt)))
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(inArray(leads.id, leadIds))
       : [],
   ])
   return {
     people: new Map(
       people.map(row => [row.id, { name: row.name, hasPhoto: row.hasPhoto }])
     ),
-    archivedLeadIds: new Set(archived.map(row => row.id)),
+    leads: new Map(
+      leadRows.map(row => [
+        row.id,
+        {
+          id: row.id,
+          contactName: row.contactName?.trim() || row.contactEmail || 'Lead',
+          status: row.status,
+          archived: row.deletedAt !== null,
+        },
+      ])
+    ),
   }
 }
 

@@ -1758,6 +1758,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/tasks/[taskId]/feedback",
+    "file": "apps/internal/app/api/tasks/[taskId]/feedback/route.ts",
+    "kind": "capability",
+    "capability": "feedback.manage"
+  },
+  {
+    "type": "route",
     "name": "GET /api/tasks/[taskId]/planning",
     "file": "apps/internal/app/api/tasks/[taskId]/planning/route.ts",
     "kind": "admin",

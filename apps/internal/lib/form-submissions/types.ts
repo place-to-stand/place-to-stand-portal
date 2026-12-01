@@ -1,4 +1,4 @@
-import type { FormSubmission } from '@pts/db/types'
+import type { FormSubmission, Lead } from '@pts/db/types'
 
 /**
  * Shapes of the two jsonb columns on `form_submissions`, plus the presentation
@@ -42,6 +42,14 @@ export type AuditResult = {
   recommendations: AuditRecommendation[]
 }
 
+/** The lead a submission turned into, as its record card shows it. */
+export type SubmissionLeadSummary = {
+  id: string
+  contactName: string
+  status: Lead['status']
+  archived: boolean
+}
+
 export type FormSubmissionKindValue = FormSubmission['kind']
 export type FormSubmissionStatusValue = FormSubmission['status']
 
@@ -55,8 +63,8 @@ export type FormSubmissionRecord = Omit<
   /** Who closed it, made its lead or marked it as spam. */
   handledByName: string | null
   handledByHasPhoto: boolean
-  /** The lead made from it is archived (open it from the Archive). */
-  leadArchived: boolean
+  /** The lead made from it, for its record card. */
+  lead: SubmissionLeadSummary | null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
