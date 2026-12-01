@@ -6,6 +6,7 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 
 import { cn } from './cn'
 import type { PopupAlign } from './popup-align'
+import { usePopupContainer } from './popup-container'
 
 type SelectItemEntry = { value: string; label: React.ReactNode }
 
@@ -179,8 +180,9 @@ function SelectContent({
     /** `popper` maps to `alignItemWithTrigger={false}`. */
     position?: 'popper' | 'item-aligned'
   }) {
+  const container = usePopupContainer()
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Positioner
         align={align ?? 'start'}
         alignOffset={alignOffset}

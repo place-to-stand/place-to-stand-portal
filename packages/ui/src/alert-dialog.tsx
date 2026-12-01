@@ -5,6 +5,7 @@ import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog
 
 import { cn } from './cn'
 import { buttonVariants } from './button'
+import { usePopupContainer } from './popup-container'
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot='alert-dialog' {...props} />
@@ -33,8 +34,13 @@ function AlertDialogTrigger({
 }
 
 function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
+  const container = usePopupContainer()
   return (
-    <AlertDialogPrimitive.Portal data-slot='alert-dialog-portal' {...props} />
+    <AlertDialogPrimitive.Portal
+      container={container}
+      data-slot='alert-dialog-portal'
+      {...props}
+    />
   )
 }
 

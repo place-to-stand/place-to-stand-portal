@@ -1,0 +1,41 @@
+{
+  "name": "@placetostand/feedback",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A feedback widget for websites: people send a bug, request or question with a marked-up screenshot, and it lands in the Place To Stand portal.",
+  "license": "MIT",
+  "author": "Place To Stand Agency LLC",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./diagnostics": "./src/diagnostics.ts",
+    "./redact": "./src/redact.ts",
+    "./send": "./src/send.ts"
+  },
+  "scripts": {
+    "build:css": "node scripts/build-css.mjs",
+    "type-check": "tsc7 --noEmit",
+    "lint": "node scripts/build-css.mjs --check && pts-lint",
+    "test": "tsx --test 'src/**/*.test.mts'"
+  },
+  "dependencies": {
+    "@placetostand/ui": "^0.1.1",
+    "lucide-react": "^1.70.0",
+    "modern-screenshot": "4.7.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@pts/lint-config": "^0.1.0",
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/oxide": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.2.0",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.4.0",
+    "typescript": "^6.0.3"
+  }
+}

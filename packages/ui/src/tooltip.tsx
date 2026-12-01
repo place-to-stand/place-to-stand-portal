@@ -5,6 +5,7 @@ import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import type { ReactElement, ReactNode } from 'react'
 
 import { cn } from './cn'
+import { usePopupContainer } from './popup-container'
 
 // The arrow is an ARROW_SIZE square rotated 45° and centred on the popup edge,
 // so its tip protrudes ARROW_SIZE / √2 past the popup. Offsetting the popup by
@@ -80,8 +81,9 @@ function TooltipContent({
     TooltipPrimitive.Positioner.Props,
     'align' | 'alignOffset' | 'side' | 'sideOffset'
   >) {
+  const container = usePopupContainer()
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={container}>
       <TooltipPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

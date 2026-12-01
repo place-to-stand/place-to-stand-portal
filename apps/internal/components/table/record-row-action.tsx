@@ -58,6 +58,17 @@ const KINDS = {
     icon: <Undo2 />,
     variant: 'outline',
   },
+  /** Solid too: done with a report or submission, nothing to build. */
+  close: {
+    label: e => `Mark ${e} as closed`,
+    icon: <Check />,
+    variant: 'default',
+  },
+  reopen: {
+    label: e => `Reopen ${e}`,
+    icon: <Undo2 />,
+    variant: 'outline',
+  },
   preview: {
     label: () => 'Preview in client portal',
     icon: <Eye />,
