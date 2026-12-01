@@ -23,7 +23,7 @@
  * This script is NOT executed automatically.
  */
 
-import { config } from 'dotenv'
+import { existsSync } from 'fs'
 
 import {
   buildInvoicePaidCard,
@@ -31,8 +31,9 @@ import {
 } from '../lib/notifications/google-chat-messages'
 
 // Load env the way drizzle.config.ts does, so the script can run standalone.
-config({ path: '.env.local', override: false })
-config({ path: '.env', override: false })
+for (const file of ['.env.local', '.env']) {
+  if (existsSync(file)) process.loadEnvFile(file)
+}
 
 async function main() {
   const webhookUrl = process.env.GOOGLE_CHAT_SALES_WEBHOOK_URL

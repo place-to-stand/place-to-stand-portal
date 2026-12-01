@@ -21,13 +21,14 @@
  */
 
 import { createHash, randomBytes } from 'crypto'
+import { existsSync } from 'fs'
 
 import { createClient } from '@supabase/supabase-js'
-import { config } from 'dotenv'
 import { eq, inArray } from 'drizzle-orm'
 
-config({ path: '.env.local', override: false })
-config({ path: '.env', override: false })
+for (const file of ['.env.local', '.env']) {
+  if (existsSync(file)) process.loadEnvFile(file)
+}
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000'
 const MCP_URL = `${BASE_URL}/api/mcp`

@@ -22,7 +22,6 @@
     "@supabase/supabase-js": "^2.119.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.77.0",
-    "nanoid": "^6.0.2",
     "next": "^16.4.6",
     "postgres": "^3.4.9",
     "posthog-js": "^1.453.2",

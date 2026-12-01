@@ -7,21 +7,26 @@
 // wins over one already in the shell, so a prod run can't hit another database.
 // Works through Supabase's pooler: the `pgbouncer=true` flag is Prisma's, not
 // Postgres's, so it is dropped, and prepared statements are off.
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseEnv } from 'node:util'
 
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
-import { config } from 'dotenv'
 import postgres from 'postgres'
 
 const envFile = process.argv[2]
 if (envFile) {
-  const loaded = config({ path: envFile, override: true, quiet: true })
-  if (loaded.error) {
+  let values
+  try {
+    values = parseEnv(readFileSync(envFile, 'utf8'))
+  } catch {
     console.error(`Could not read ${envFile}`)
     process.exit(1)
   }
+  // The file wins over the shell (process.loadEnvFile would not overwrite).
+  Object.assign(process.env, values)
 }
 
 const raw = process.env.DATABASE_URL

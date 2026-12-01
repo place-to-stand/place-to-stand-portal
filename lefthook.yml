@@ -1,0 +1,22 @@
+# Pre-commit: fix and format only the staged files. Fast on purpose: no
+# type-check and no build here; CI runs those (.github/workflows/ci.yml).
+# Installed into .git/hooks by lefthook's own install script on `npm install`
+# (allowed in package.json `allowScripts`), or by hand: `npx lefthook install`.
+glob_matcher: doublestar
+
+pre-commit:
+  jobs:
+    # Each file is linted inside its own workspace, so that workspace's
+    # oxlint.config.mjs and lint-suppressions.json apply; then formatted.
+    - name: lint and format apps and packages
+      glob: '{apps,packages}/**/*.{ts,tsx,mjs,js}'
+      run: node scripts/pre-commit-lint.mjs {staged_files} && ./node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: format scripts and e2e
+      glob: '{scripts,e2e}/**/*.{ts,mjs}'
+      run: ./node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: format json and css
+      glob: '**/*.{json,css}'
+      run: ./node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true

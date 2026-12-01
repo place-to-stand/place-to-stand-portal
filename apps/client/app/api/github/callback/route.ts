@@ -8,7 +8,6 @@ import { getCurrentUser } from '@/lib/auth/session'
 import { safeRedirectPath } from '@/lib/auth/callback'
 import { ensureClientAccess } from '@/lib/auth/permissions'
 import { getGitHubAppEnv } from '@/lib/env.server'
-import { nanoid } from 'nanoid'
 
 import { getInstallationById } from '@pts/github/app-auth'
 import {
@@ -117,7 +116,7 @@ export async function GET(request: NextRequest) {
   if (!code) {
     // Installed, but no sign-in yet: ask GitHub who this person is. The
     // return cookies stay for leg 2; the install state is spent.
-    const oauthState = nanoid(32)
+    const oauthState = crypto.randomUUID()
     cookieStore.delete('github_app_state')
     cookieStore.set('github_oauth_state', oauthState, COOKIE_OPTIONS)
     cookieStore.set(
