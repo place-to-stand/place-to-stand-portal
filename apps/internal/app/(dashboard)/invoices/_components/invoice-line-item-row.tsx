@@ -251,7 +251,7 @@ function LineItemRow({
           />
           {isCatalogItem ? (
             <div className={FIELD_STACK_CLASS}>
-              <Label className='text-xs'>Unit price</Label>
+              <Label className='text-xs leading-4'>Unit price</Label>
               <div
                 className={cn(
                   'flex h-9 items-center rounded-md border px-3 text-sm',
@@ -290,7 +290,7 @@ function LineItemRow({
             />
           )}
           <div className={FIELD_STACK_CLASS}>
-            <Label className='text-xs'>Amount</Label>
+            <Label className='text-xs leading-4'>Amount</Label>
             <div
               className={cn(
                 'flex h-9 items-center rounded-md border px-3 text-sm',
@@ -311,7 +311,7 @@ function LineItemRow({
 
         {/* Min quantity advisory warning */}
         {showMinQuantityWarning ? (
-          <Alert variant='warning' className='py-1.5 text-xs'>
+          <Alert variant='warning' className='py-1.5 text-xs leading-4'>
             <TriangleAlert />
             <AlertContent>
               <AlertDescription>

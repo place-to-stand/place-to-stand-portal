@@ -20,6 +20,7 @@ here, unless its description says `Changelog: none`.
 - **Lists:** hover the icon beside a count (people on a company, projects on a client) to see the records, as well as the number.
 - **Logo:** the logo matches the new website: a solid frame, and the square spins when you hover it.
 - **Leads:** Archiving a lead from its sheet now closes it and keeps you on the board, instead of sometimes jumping to the Archive tab with the lead open again.
+- **Fixes:** keyboard shortcut keys, the logo and a few small labels are back to their usual size after a library update shrank their line height.
 
 ## Week of November 23, 2026
 

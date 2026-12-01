@@ -366,7 +366,10 @@ export function TaxRatesSection({
                   form.setValue('isActive', checked, { shouldDirty: true })
                 }
               />
-              <Label htmlFor='tax-is-active' className='text-sm font-normal'>
+              <Label
+                htmlFor='tax-is-active'
+                className='text-sm leading-5 font-normal'
+              >
                 Active
               </Label>
             </div>
