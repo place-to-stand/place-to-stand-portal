@@ -1,10 +1,13 @@
 'use client'
 
 import { useEffect, useId } from 'react'
+import { Check, Copy } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 
+import { Input } from '@placetostand/ui/input'
 import { Label } from '@placetostand/ui/label'
+import { RowActionButton } from '@placetostand/ui/row-action-button'
 import { Skeleton } from '@placetostand/ui/skeleton'
 import { Switch } from '@placetostand/ui/switch'
 import { Textarea } from '@placetostand/ui/textarea'
@@ -17,6 +20,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { useCopyTick } from '@/lib/clipboard/use-copy-tick'
 import { getJson } from '@/lib/http/get-json'
 import type { ProjectSheetFormValues } from '@/lib/projects/sheet/use-project-sheet-state'
 
@@ -58,6 +62,17 @@ export function ProjectFeedbackSection({
     enabled: false,
   })
 
+  // Which project takes the portal's own feedback: the switch shows only
+  // on an internal project, and only while none takes it or this one does.
+  const { data: portal } = useQuery({
+    queryKey: ['portalFeedbackProject'],
+    queryFn: () =>
+      getJson<{ projectId: string | null }>('/api/projects/portal-feedback'),
+  })
+  const projectType = useWatch({ control: form.control, name: 'projectType' })
+  const keyId = useId()
+  const { copied, copy } = useCopyTick(projectId ?? null)
+
   // Registered so resetField reaches it before any input has mounted.
   useEffect(() => {
     form.register('feedback')
@@ -91,6 +106,20 @@ export function ProjectFeedbackSection({
 
   const loading = unset
   const enabled = Boolean(feedback?.enabled)
+  const offerPortal =
+    projectType === 'INTERNAL' &&
+    portal !== undefined &&
+    (portal.projectId === null ||
+      portal.projectId === projectId ||
+      Boolean(feedback?.forPortal))
+
+  // Only an internal project takes the portal's feedback: changing the type
+  // away drops it.
+  useEffect(() => {
+    if (projectType !== 'INTERNAL' && form.getValues('feedback.forPortal')) {
+      form.setValue('feedback.forPortal', false, { shouldDirty: true })
+    }
+  }, [form, projectType])
 
   return (
     <SheetSection
@@ -132,25 +161,47 @@ export function ProjectFeedbackSection({
         )
       ) : enabled ? (
         <>
-          <FormField
-            control={form.control}
-            name='feedback.forPortal'
-            render={({ field }) => (
-              <FormItem>
-                <div className='flex items-center gap-2'>
-                  <FormControl>
-                    <Switch
-                      checked={Boolean(field.value)}
-                      onCheckedChange={field.onChange}
-                      disabled={disabled}
-                    />
-                  </FormControl>
-                  <FormLabel>Take the portal’s own feedback</FormLabel>
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {offerPortal ? (
+            <FormField
+              control={form.control}
+              name='feedback.forPortal'
+              render={({ field }) => (
+                <FormItem>
+                  <div className='flex items-center gap-2'>
+                    <FormControl>
+                      <Switch
+                        checked={Boolean(field.value)}
+                        onCheckedChange={field.onChange}
+                        disabled={disabled}
+                      />
+                    </FormControl>
+                    <FormLabel>Take the portal’s own feedback</FormLabel>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
+          {projectId ? (
+            <div className='flex flex-col gap-2'>
+              <Label htmlFor={keyId}>Widget key</Label>
+              <div className='flex items-center gap-1'>
+                <Input
+                  id={keyId}
+                  value={projectId}
+                  readOnly
+                  className='font-mono text-xs'
+                  onFocus={event => event.currentTarget.select()}
+                />
+                <RowActionButton
+                  type='button'
+                  label='Copy widget key'
+                  icon={copied ? <Check className='text-success' /> : <Copy />}
+                  onClick={copy}
+                />
+              </div>
+            </div>
+          ) : null}
           <FormField
             control={form.control}
             name='feedback.origins'
@@ -176,14 +227,6 @@ export function ProjectFeedbackSection({
               </FormItem>
             )}
           />
-          {projectId ? (
-            <FormItem>
-              <FormLabel>Widget key</FormLabel>
-              <code className='bg-muted w-fit rounded-md px-2 py-1 text-sm select-all'>
-                {projectId}
-              </code>
-            </FormItem>
-          ) : null}
         </>
       ) : null}
     </SheetSection>

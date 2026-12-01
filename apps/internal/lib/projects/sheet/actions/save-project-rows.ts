@@ -2,6 +2,9 @@ import 'server-only'
 
 import { eq } from 'drizzle-orm'
 
+import { roleCan } from '@/lib/auth/capabilities'
+import type { AppUser } from '@/lib/auth/session'
+
 import { db, uniqueViolation, type DbTx } from '@/lib/db'
 import { projects } from '@/lib/db/schema'
 import { generateUniqueProjectSlug } from '@/lib/projects/sheet/project-service'
@@ -62,4 +65,18 @@ export async function insertProject<Related>(
     }
   }
   return { error: 'Could not generate a unique slug. Please try again.' }
+}
+
+/**
+ * The feedback settings to save: none without `feedback.manage`, and the
+ * portal's own feedback only on an internal project.
+ */
+export function feedbackToSave<T extends { forPortal: boolean }>(
+  user: Pick<AppUser, 'role'>,
+  input: { feedback?: T; projectType: string }
+): T | undefined {
+  if (!roleCan(user.role, 'feedback.manage') || !input.feedback) return
+  return input.projectType === 'INTERNAL'
+    ? input.feedback
+    : { ...input.feedback, forPortal: false }
 }

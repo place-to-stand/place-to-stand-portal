@@ -347,6 +347,9 @@ export function useProjectSheetState({
               queryClient.invalidateQueries({
                 queryKey: ['projectFeedbackSettings'],
               }),
+              queryClient.invalidateQueries({
+                queryKey: ['portalFeedbackProject'],
+              }),
             ])
           }
 

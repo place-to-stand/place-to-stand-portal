@@ -52,6 +52,7 @@ import {
   PORTAL_FEEDBACK_INDEX,
   PORTAL_FEEDBACK_TAKEN,
   PROJECT_SLUG_INDEX,
+  feedbackToSave,
 } from './save-project-rows'
 import {
   revalidateProjectDetailRoutes,
@@ -113,9 +114,7 @@ export async function saveProject(
   const memberIds = canManage ? parsed.data.memberIds : undefined
   const repoLinks = canManage ? parsed.data.repoLinks : undefined
   const integrationLinks = canManage ? parsed.data.integrationLinks : undefined
-  const feedback = roleCan(user.role, 'feedback.manage')
-    ? parsed.data.feedback
-    : undefined
+  const feedback = feedbackToSave(user, parsed.data)
 
   if (memberIds !== undefined) {
     try {
