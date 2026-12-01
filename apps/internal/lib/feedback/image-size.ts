@@ -1,7 +1,7 @@
 import type { ScreenshotType } from './payload'
 
 /** The widest or tallest screenshot taken in (a 2x 4K screen is 7680). */
-export const MAX_SCREENSHOT_SIDE = 8000
+const MAX_SCREENSHOT_SIDE = 8000
 
 const u16be = (b: Uint8Array, i: number) => (b[i]! << 8) | b[i + 1]!
 const u16le = (b: Uint8Array, i: number) => b[i]! | (b[i + 1]! << 8)

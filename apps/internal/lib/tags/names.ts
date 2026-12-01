@@ -86,7 +86,7 @@ export const tagNamesSchema = z
 export type TagOption = { id: string; name: string; count: number }
 
 /** The kinds of record with tags (`tag_entity` in the database). */
-export const TAG_ENTITIES = ['company'] as const
+const TAG_ENTITIES = ['company'] as const
 export type TagEntity = (typeof TAG_ENTITIES)[number]
 export const isTagEntity = (value: string): value is TagEntity =>
   (TAG_ENTITIES as readonly string[]).includes(value)

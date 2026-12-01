@@ -13,7 +13,7 @@ import { parseSortParam, type ParsedSort } from '@/lib/pagination/sort'
 import { firstParam } from '@/lib/pagination/params'
 import { UUID_PATTERN } from '@pts/db/uuid'
 
-export const TIME_LOG_SORT_FIELDS = [
+const TIME_LOG_SORT_FIELDS = [
   'date',
   'hours',
   'person',

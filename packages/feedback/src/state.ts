@@ -3,7 +3,7 @@ import type { Shot } from './compose'
 import type { FeedbackType } from './types'
 
 /** The screenshot attachment: being taken, taken, or not to be had. */
-export type ShotState =
+type ShotState =
   | { status: 'capturing'; token: number }
   | { status: 'ready'; shot: Shot }
   | { status: 'failed' }

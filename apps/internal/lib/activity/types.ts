@@ -16,7 +16,7 @@ type DbActivityLog = {
   created_at: string
 }
 
-export type ActivityReferenceUser = {
+type ActivityReferenceUser = {
   name: string
   avatarUrl: string | null
 }

@@ -38,7 +38,7 @@ import {
 /** Statuses an invoice can be emailed from; a draft is also marked sent. */
 const EMAILABLE_STATUSES = new Set(['DRAFT', 'SENT', 'VIEWED'])
 
-export type InvoiceEmailContact = {
+type InvoiceEmailContact = {
   id: string
   name: string
   email: string
@@ -50,7 +50,7 @@ export type InvoiceEmailContact = {
  * its live preview from these with the same `invoiceEmail` template the send
  * uses, so the preview cannot drift from what goes out.
  */
-export type InvoiceEmailFacts = Omit<InvoiceEmailArgs, 'subject' | 'message'>
+type InvoiceEmailFacts = Omit<InvoiceEmailArgs, 'subject' | 'message'>
 
 /** What the send dialog opens with: every field prefilled, all editable. */
 export type InvoiceEmailDraft = {

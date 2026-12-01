@@ -33,7 +33,7 @@ export function isContactSortValue(value: string): boolean {
  * none. The Users page (/people/users) lists `any`, narrowed by its Role
  * filter (`?role=`).
  */
-export const SIGN_IN_FILTER_VALUES = [
+const SIGN_IN_FILTER_VALUES = [
   'any',
   'ADMIN',
   'SALES',
