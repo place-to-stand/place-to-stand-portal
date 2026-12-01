@@ -58,6 +58,14 @@ const REFERENCE_TABS = [
 
 type ReferenceTab = (typeof REFERENCE_TABS)[number]['value']
 
+/**
+ * Where links to Reference go: its first tab. `/reference` still redirects
+ * there for a typed URL, but a link to it costs a server round trip that
+ * shows an empty page in between. Every tab is admin-only today, so the first
+ * tab is the same for everyone who sees the link.
+ */
+export const REFERENCE_HOME_HREF = REFERENCE_TABS[0].href
+
 export function referenceTabsFor(role: Role): TabsNavTab[] {
   return REFERENCE_TABS.filter(tab => roleCan(role, tab.capability)).map(
     ({ label, value, href }) => ({ label, value, href })
@@ -69,7 +77,7 @@ export function referenceCrumbs(tab: ReferenceTab): Crumb[] {
   const label = REFERENCE_TABS.find(item => item.value === tab)?.label ?? ''
   return [
     { label: 'Admin' },
-    { label: 'Reference', href: '/reference' },
+    { label: 'Reference', href: REFERENCE_HOME_HREF },
     { label },
   ]
 }
