@@ -34,52 +34,6 @@
       "count": 1
     }
   },
-  "app/(dashboard)/reference/design-system/_components/components-actions.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/(dashboard)/reference/design-system/_components/components-data.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/(dashboard)/reference/design-system/_components/components-feedback.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/(dashboard)/reference/design-system/_components/components-forms.tsx": {
-    "max-lines": {
-      "count": 1
-    },
-    "typescript/no-deprecated": {
-      "count": 1
-    },
-    "typescript/no-misused-promises": {
-      "count": 1
-    }
-  },
-  "app/(dashboard)/reference/design-system/_components/components-sheet.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "app/(dashboard)/reference/design-system/_components/foundations-colour.tsx": {
-    "typescript/no-misused-promises": {
-      "count": 2
-    }
-  },
-  "app/(dashboard)/reference/design-system/_components/foundations-icons.tsx": {
-    "typescript/no-misused-promises": {
-      "count": 2
-    }
-  },
-  "app/(dashboard)/reference/design-system/_components/patterns.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "app/(dashboard)/hour-blocks/actions/save-hour-block.ts": {
     "typescript/no-deprecated": {
       "count": 1
@@ -299,6 +253,57 @@
       "count": 1
     }
   },
+  "app/(dashboard)/reference/design-system/_components/components-actions.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/(dashboard)/reference/design-system/_components/components-data.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/(dashboard)/reference/design-system/_components/components-feedback.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/(dashboard)/reference/design-system/_components/components-forms.tsx": {
+    "max-lines": {
+      "count": 1
+    },
+    "typescript/no-deprecated": {
+      "count": 1
+    },
+    "typescript/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "app/(dashboard)/reference/design-system/_components/components-sheet.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/(dashboard)/reference/design-system/_components/foundations-colour.tsx": {
+    "typescript/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "app/(dashboard)/reference/design-system/_components/foundations-icons.tsx": {
+    "typescript/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "app/(dashboard)/reference/design-system/_components/patterns.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/(dashboard)/reference/templates/_components/pdfs-gallery.tsx": {
+    "pts/use-id-not-fixed-id": {
+      "count": 1
+    }
+  },
   "app/(dashboard)/reports/monthly-close/_components/billing-in-card.tsx": {
     "pts/use-id-not-fixed-id": {
       "count": 2
@@ -354,11 +359,6 @@
     },
     "pts/use-id-not-fixed-id": {
       "count": 8
-    }
-  },
-  "app/(dashboard)/reference/templates/_components/pdfs-gallery.tsx": {
-    "pts/use-id-not-fixed-id": {
-      "count": 1
     }
   },
   "app/(dashboard)/submissions/_components/submission-detail-sheet.tsx": {
@@ -958,11 +958,6 @@
   "lib/tasks/schemas.ts": {
     "typescript/no-deprecated": {
       "count": 5
-    }
-  },
-  "lib/users/user-validation.ts": {
-    "typescript/no-deprecated": {
-      "count": 2
     }
   },
   "scripts/smoke-render-ui.tsx": {

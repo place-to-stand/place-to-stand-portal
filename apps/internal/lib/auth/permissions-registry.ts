@@ -16,7 +16,7 @@ import manifest from './permissions-manifest.json'
  * `permissions-manifest.json` (every endpoint and the guard it calls; run
  * `npm run permissions-manifest`, checked by `npm run lint`).
  */
-export type EndpointType = 'route' | 'action' | 'page'
+type EndpointType = 'route' | 'action' | 'page'
 
 export type Endpoint = {
   type: EndpointType

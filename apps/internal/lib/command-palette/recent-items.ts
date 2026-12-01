@@ -81,7 +81,7 @@ function subscribe(listener: () => void) {
 }
 
 /** The signed-in person's recent items, newest first. */
-export function useRecentRefs(userId: string | null): RecentRef[] {
+function useRecentRefs(userId: string | null): RecentRef[] {
   return useSyncExternalStore(
     subscribe,
     () => (userId ? read(userId) : EMPTY),

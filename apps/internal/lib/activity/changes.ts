@@ -13,7 +13,7 @@ import { formatHours } from '@placetostand/ui/numbers'
  * renders one consistent change list regardless of which writer produced it.
  */
 
-export type ChangeKind =
+type ChangeKind =
   | 'text'
   | 'longText'
   | 'richText'

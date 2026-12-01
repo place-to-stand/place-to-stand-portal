@@ -12,7 +12,7 @@ import { roleMonthError } from '@/lib/users/role-months'
 
 import type { ExistingContact } from '../actions/save-contact'
 
-export type Role = 'ADMIN' | 'SALES' | 'CLIENT'
+type Role = 'ADMIN' | 'SALES' | 'CLIENT'
 
 /** The sheet's Sign-in fields, sent only when an admin changed them. */
 export type SignInInput = {
@@ -22,7 +22,7 @@ export type SignInInput = {
   effectiveFrom?: string | null
 }
 
-export type CurrentSignIn = {
+type CurrentSignIn = {
   id: string
   email: string
   role: Role

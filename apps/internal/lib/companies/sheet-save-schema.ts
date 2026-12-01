@@ -5,7 +5,7 @@ import { CLIENT_BILLING_TYPE_VALUES } from '@/lib/companies/billing/billing-type
 import { saveCompanySchema } from './schema'
 
 /** Which month a billing start, stop or restart takes effect. */
-export const billingEffectiveSchema = z.enum(['current_month', 'next_month'])
+const billingEffectiveSchema = z.enum(['current_month', 'next_month'])
 
 /** The company sheet's billing fields, as one save writes them. */
 export const companyBillingFieldsSchema = z.object({
@@ -46,7 +46,7 @@ export const companyBillingFieldsSchema = z.object({
  * company a client), edit it, stop it, or restart a stopped (or stopping)
  * client.
  */
-export const companyBillingIntentSchema = z.discriminatedUnion('kind', [
+const companyBillingIntentSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('none') }),
   z.object({
     kind: z.literal('start'),

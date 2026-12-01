@@ -15,7 +15,7 @@ import {
   type SheetSaveMode,
 } from '@/lib/sheets/save-mode'
 
-export const accountProfileSchema = z.object({
+const accountProfileSchema = z.object({
   fullName: z
     .string()
     .min(1, 'Full name is required')
