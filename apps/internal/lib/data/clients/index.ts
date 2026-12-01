@@ -31,8 +31,6 @@ import {
 import type { ProjectStatusValue } from '@/lib/constants'
 import { UUID_PATTERN } from '@pts/db/uuid'
 
-export type { ClientContactSummary }
-
 export type ClientProjectSummary = {
   id: string
   name: string

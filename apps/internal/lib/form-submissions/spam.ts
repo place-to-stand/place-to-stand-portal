@@ -19,12 +19,7 @@ import { z } from 'zod'
  * `marked` is not a check: it is the reason stored when a person marks a
  * submission as spam by hand.
  */
-export const SPAM_REASONS = [
-  'honeypot',
-  'too_fast',
-  'sales_pitch',
-  'marked',
-] as const
+const SPAM_REASONS = ['honeypot', 'too_fast', 'sales_pitch', 'marked'] as const
 export type SpamReason = (typeof SPAM_REASONS)[number]
 
 export const SPAM_REASON_LABELS: Record<SpamReason, string> = {

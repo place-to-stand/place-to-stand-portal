@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { XIcon } from 'lucide-react'
 
 import { cn } from './cn'
+import { usePopupContainer } from './popup-container'
 
 function Dialog({
   ...props
@@ -40,7 +41,14 @@ function DialogTrigger({
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot='dialog-portal' {...props} />
+  const container = usePopupContainer()
+  return (
+    <DialogPrimitive.Portal
+      container={container}
+      data-slot='dialog-portal'
+      {...props}
+    />
+  )
 }
 
 function DialogClose({

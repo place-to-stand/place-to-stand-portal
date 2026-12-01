@@ -1,6 +1,7 @@
 'use client'
 
 import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useOpenRef } from '@/lib/sheets/use-open-ref'
 import { useCallback, useMemo } from 'react'
 import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -52,6 +53,7 @@ export function useHourBlockSheetState({
   const source = hourBlock ?? duplicateOf // A copy starts from its source.
   const { toast } = useToast()
   const archivedToast = useArchivedToast()
+  const openRef = useOpenRef(open)
 
   const sortedClients = useMemo(() => sortClientsByName(clients), [clients])
 
@@ -225,16 +227,29 @@ export function useHourBlockSheetState({
     if (!hourBlock || hourBlock.deleted_at || isPending) {
       return
     }
-    startSave(async () => {
-      form.clearErrors()
-      if (await archiveHourBlockFromSheet(hourBlock, toast, archivedToast)) {
-        onOpenChange(false)
-        onComplete()
-      }
+    // Close first, so the URL no longer names the hour block when the archive
+    // request goes out. The action re-renders the page for that URL, and a
+    // link to an archived hour block sends the page to the Archive tab (or reloads
+    // it, losing this toast and its Undo). A failure says so, with a link
+    // back to it.
+    // Closing drops unsaved edits even if the archive is refused, so
+    // edits ask to be discarded first.
+    confirmDiscard(() => {
+      onOpenChange(false)
+      startSave(async () => {
+        if (await archiveHourBlockFromSheet(hourBlock, toast, archivedToast)) {
+          // The sheet closed before the request. If another record's sheet opened
+          // since, leave it open: the action's revalidation refreshed the page.
+          if (!openRef.current) {
+            onComplete()
+          }
+        }
+      })
     })
   }, [
+    openRef,
+    confirmDiscard,
     archivedToast,
-    form,
     hourBlock,
     isPending,
     onComplete,

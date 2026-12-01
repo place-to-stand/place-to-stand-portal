@@ -58,7 +58,7 @@ export function moveRowFocus(from: HTMLElement, move: ListMove): boolean {
 }
 
 /** Arrows from a focused board card: within its column, or across columns. */
-export function moveCardFocus(from: HTMLElement, move: ListMove): boolean {
+function moveCardFocus(from: HTMLElement, move: ListMove): boolean {
   const column = from.closest(COLUMN_SELECTOR)
   if (!column) return false
   const cards = shown(column, CARD_SELECTOR)

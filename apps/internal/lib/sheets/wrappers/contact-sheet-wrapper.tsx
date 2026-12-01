@@ -1,7 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
 import { ContactsSheet } from '@/app/(dashboard)/people/_components/contacts-sheet'
 
 import { emitSheetCreated } from '../created'
@@ -15,7 +13,6 @@ export function ContactSheetWrapper({
   aux,
   onRequestClose,
 }: SheetWrapperProps) {
-  const router = useRouter()
   const data = useSheetInit('contact', value)
   // Create-from-picker: the host picker passes the typed name along.
   const prefill = useCreatePrefill(value, aux, [
@@ -37,7 +34,10 @@ export function ContactSheetWrapper({
         }
       }}
       onComplete={() => {
-        router.refresh()
+        // No router.refresh(): the sheet's actions revalidate, so their
+        // response already re-renders this page. A second refresh, sent once
+        // the sheet has closed, made Next fall back to a full page load,
+        // which dropped the archive toast and its Undo.
         onRequestClose()
       }}
       contact={data.contact}

@@ -16,7 +16,7 @@ import { roleCan, type Capability, type Role } from '@/lib/auth/capabilities'
  * `normalizeDashboardLayout`, which adds any widget the person hasn't placed
  * or hidden at its default spot.
  */
-export const DASHBOARD_WIDGET_IDS = [
+const DASHBOARD_WIDGET_IDS = [
   'notifications',
   'my-tasks',
   'pipeline',

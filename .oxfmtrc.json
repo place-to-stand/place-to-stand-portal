@@ -17,6 +17,7 @@
     "**/drizzle/**",
     "**/.next/**",
     "**/dist/**",
-    "**/lint-suppressions.json"
+    "**/lint-suppressions.json",
+    "packages/feedback/src/generated/**"
   ]
 }

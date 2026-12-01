@@ -33,7 +33,7 @@ const COMPANY_SORT_FIELDS = [
   'origination',
   'closer',
 ] as const
-export type CompanySortField = (typeof COMPANY_SORT_FIELDS)[number]
+type CompanySortField = (typeof COMPANY_SORT_FIELDS)[number]
 const DEFAULT_COMPANY_SORT = {
   field: 'name',
   direction: 'asc',

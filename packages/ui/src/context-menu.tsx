@@ -11,14 +11,20 @@ import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 
 import { cn } from './cn'
 import type { PopupAlign } from './popup-align'
+import { usePopupContainer } from './popup-container'
 
 function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
   return <ContextMenuPrimitive.Root data-slot='context-menu' {...props} />
 }
 
 function ContextMenuPortal({ ...props }: ContextMenuPrimitive.Portal.Props) {
+  const container = usePopupContainer()
   return (
-    <ContextMenuPrimitive.Portal data-slot='context-menu-portal' {...props} />
+    <ContextMenuPrimitive.Portal
+      container={container}
+      data-slot='context-menu-portal'
+      {...props}
+    />
   )
 }
 
@@ -49,8 +55,9 @@ function ContextMenuContent({
     ContextMenuPrimitive.Positioner.Props,
     'alignOffset' | 'side' | 'sideOffset'
   > & { align?: PopupAlign }) {
+  const container = usePopupContainer()
   return (
-    <ContextMenuPrimitive.Portal>
+    <ContextMenuPrimitive.Portal container={container}>
       <ContextMenuPrimitive.Positioner
         className='isolate z-50 outline-none'
         align={align ?? 'start'}

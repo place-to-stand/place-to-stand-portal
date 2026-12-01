@@ -1,6 +1,7 @@
 'use client'
 
 import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useOpenRef } from '@/lib/sheets/use-open-ref'
 import { useCallback, useEffect, useMemo, useRef, useTransition } from 'react'
 import {
   useFieldArray,
@@ -140,6 +141,7 @@ export function useInvoiceSheetState({
   }, [onOpenChange])
   const { toast } = useToast()
   const archivedToast = useArchivedToast()
+  const openRef = useOpenRef(open)
 
   const clientOptions = useMemo<ClientOption[]>(
     () => buildClientOptions(clients),
@@ -561,69 +563,81 @@ export function useInvoiceSheetState({
     if (!invoice || invoice.deleted_at || isPending) {
       return
     }
-    startSave(async () => {
-      form.clearErrors()
+    // Close first, so the URL no longer names the invoice when the archive
+    // request goes out. The action re-renders the page for that URL, and a
+    // link to an archived invoice sends the page to the Archive tab (or reloads
+    // it, losing this toast and its Undo). A failure says so, with a link
+    // back to it.
+    // Closing drops unsaved edits even if the archive is refused, so
+    // edits ask to be discarded first.
+    confirmDiscard(() => {
+      onOpenChange(false)
+      startSave(async () => {
+        const interaction = startSettingsInteraction({
+          entity: 'invoice',
+          mode: 'delete',
+          targetId: invoice.id,
+          metadata: {
+            companyId: invoice.company_id ?? null,
+          },
+        })
 
-      const interaction = startSettingsInteraction({
-        entity: 'invoice',
-        mode: 'delete',
-        targetId: invoice.id,
-        metadata: {
-          companyId: invoice.company_id ?? null,
-        },
-      })
+        try {
+          const result = await archiveInvoice({ id: invoice.id })
 
-      try {
-        const result = await archiveInvoice({ id: invoice.id })
+          if (result.error) {
+            finishSettingsInteraction(interaction, {
+              status: 'error',
+              targetId: invoice.id,
+              error: result.error,
+            })
+            toast({
+              title: 'Unable to archive invoice',
+              description: result.error,
+              variant: 'destructive',
+              link: toastLink('invoice', invoice.id),
+            })
+            return
+          }
 
-        if (result.error) {
+          finishSettingsInteraction(interaction, {
+            status: 'success',
+            targetId: invoice.id,
+          })
+
+          archivedToast({
+            entity: 'invoice',
+            ids: [invoice.id],
+            restoredLink: 'invoice',
+            title: 'Invoice archived',
+            link: toastLink('invoice', invoice.id, { archived: true }),
+          })
+
+          // The sheet closed before the request. If another record's sheet opened
+          // since, leave it open: the action's revalidation refreshed the page.
+          if (!openRef.current) {
+            onComplete()
+          }
+        } catch (error) {
           finishSettingsInteraction(interaction, {
             status: 'error',
             targetId: invoice.id,
-            error: result.error,
+            error: error instanceof Error ? error.message : 'Unknown error',
           })
           toast({
             title: 'Unable to archive invoice',
-            description: result.error,
+            description:
+              error instanceof Error ? error.message : 'Unknown error.',
             variant: 'destructive',
             link: toastLink('invoice', invoice.id),
           })
-          return
         }
-
-        finishSettingsInteraction(interaction, {
-          status: 'success',
-          targetId: invoice.id,
-        })
-
-        archivedToast({
-          entity: 'invoice',
-          ids: [invoice.id],
-          restoredLink: 'invoice',
-          title: 'Invoice archived',
-          link: toastLink('invoice', invoice.id, { archived: true }),
-        })
-
-        onOpenChange(false)
-        onComplete()
-      } catch (error) {
-        finishSettingsInteraction(interaction, {
-          status: 'error',
-          targetId: invoice.id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        })
-        toast({
-          title: 'Unable to archive invoice',
-          description:
-            error instanceof Error ? error.message : 'Unknown error.',
-          variant: 'destructive',
-          link: toastLink('invoice', invoice.id),
-        })
-      }
+      })
     })
   }, [
+    openRef,
+    confirmDiscard,
     archivedToast,
-    form,
     invoice,
     isPending,
     onComplete,

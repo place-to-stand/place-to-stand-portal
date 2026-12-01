@@ -15,7 +15,7 @@ type PayoutDetailLine = {
   amount: number
 }
 
-export type PayoutTableRow = {
+type PayoutTableRow = {
   key: string
   kind: 'user' | 'contact'
   id: string

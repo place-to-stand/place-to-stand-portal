@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { ProjectSheet } from '@/app/(dashboard)/projects/project-sheet'
@@ -15,7 +14,6 @@ export function ProjectSheetWrapper({
   aux,
   onRequestClose,
 }: SheetWrapperProps) {
-  const router = useRouter()
   const queryClient = useQueryClient()
   const data = useSheetInit('project', value)
   // A company's Projects (its sheet's Client column) passes its id along.
@@ -36,7 +34,10 @@ export function ProjectSheetWrapper({
         }
       }}
       onComplete={() => {
-        router.refresh()
+        // No router.refresh(): every project sheet action revalidates, so
+        // its response already re-renders this page. A second refresh racing
+        // it made Next fall back to a full page load, which dropped the
+        // archive toast and its Undo.
         // A company sheet underneath lists its projects.
         void queryClient.invalidateQueries({ queryKey: ['companyClientWork'] })
         onRequestClose()

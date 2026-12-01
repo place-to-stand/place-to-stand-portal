@@ -46,6 +46,7 @@
     "./numbers": "./src/numbers.ts",
     "./popup-align": "./src/popup-align.ts",
     "./popover": "./src/popover.tsx",
+    "./popup-container": "./src/popup-container.tsx",
     "./progress": "./src/progress.tsx",
     "./row-action-button": "./src/row-action-button.tsx",
     "./segmented-control": "./src/segmented-control.tsx",

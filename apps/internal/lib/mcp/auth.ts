@@ -27,7 +27,7 @@ const MCP_SURFACE: BearerSurface = {
 }
 
 /** The OAuth client that made the call — the "via Claude" half of attribution. */
-export type McpAgent = {
+type McpAgent = {
   clientId: string
   name: string
 }

@@ -29,7 +29,7 @@ import { renderAuditDetailsEmail, renderSubmissionEmails } from './render'
  *             way the retry sweep owns it.
  * `skipped` — delivery was not requested, or the row is not eligible.
  */
-export type SubmissionEmailOutcome = 'sent' | 'queued' | 'skipped'
+type SubmissionEmailOutcome = 'sent' | 'queued' | 'skipped'
 
 export type SubmissionEmailOutcomes = {
   team: SubmissionEmailOutcome

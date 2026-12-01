@@ -47,7 +47,7 @@ import {
 
 import type { PaletteRecord } from '@/lib/command-palette/types'
 
-export const PALETTE_RESULT_LIMIT = 8
+const PALETTE_RESULT_LIMIT = 8
 
 /**
  * What a palette query looks for: text typed into ⌘K, or the ids of the

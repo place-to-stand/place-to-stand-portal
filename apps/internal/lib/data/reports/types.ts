@@ -128,7 +128,7 @@ export type PrepaidBillingData = {
 }
 
 // Sales tax collected
-export type SalesTaxRow = {
+type SalesTaxRow = {
   invoiceId: string
   invoiceNumber: string | null
   companyId: string
