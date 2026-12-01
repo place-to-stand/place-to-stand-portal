@@ -18,7 +18,7 @@ import { useTheme } from '@/components/providers/theme-provider'
 import { feedbackHref } from '@/lib/sheets/hrefs'
 
 type SendFeedbackContextValue = {
-  /** False when no project takes the portal's feedback (Feedback tab). */
+  /** False when no project takes the portal's feedback (set in the project sheet). */
   available: boolean
   open: () => void
 }
@@ -53,8 +53,8 @@ const sentLink = (id: string) => ({
 
 /**
  * Owns Send feedback for the whole dashboard: the same widget client sites
- * use, opened from the user menu and ⌘K, filing into the project picked on
- * its Feedback tab. The sender is the signed-in person.
+ * use, opened from the user menu and ⌘K, filing into the project picked in
+ * the project sheet. The sender is the signed-in person.
  */
 export function SendFeedbackProvider({
   projectId,

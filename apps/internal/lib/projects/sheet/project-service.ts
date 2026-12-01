@@ -3,6 +3,8 @@ import { z } from 'zod'
 import type { SaveConflict } from '@/lib/sheets/save-conflict/types'
 
 import { PROJECT_STATUS_ENUM_VALUES } from '@/lib/constants'
+import { FEEDBACK_LIMITS } from '@/lib/feedback/constants'
+import { parseFeedbackOriginsInput } from '@/lib/feedback/origins'
 import {
   generateUniqueProjectSlugDrizzle,
   projectSlugExistsDrizzle,
@@ -51,6 +53,41 @@ export const projectSchema = z
      * refused if someone saved the project since.
      */
     expectedUpdatedAt: z.string().max(64).optional(),
+    /**
+     * The Feedback section: on or off, the portal's own Send feedback, and
+     * the allowed websites. Omitted = leave them as they are.
+     */
+    feedback: z
+      .object({
+        enabled: z.boolean(),
+        forPortal: z.boolean(),
+        origins: z.array(z.string().max(255)).max(FEEDBACK_LIMITS.origins, {
+          message: `List ${FEEDBACK_LIMITS.origins} websites at most.`,
+        }),
+      })
+      .superRefine((value, ctx) => {
+        if (value.forPortal && !value.enabled) {
+          ctx.addIssue({
+            path: ['forPortal'],
+            code: 'custom',
+            message: 'Turn on Take feedback first.',
+          })
+        }
+        const parsed = parseFeedbackOriginsInput(value.origins.join('\n'))
+        if (!parsed.ok) {
+          ctx.addIssue({
+            path: ['origins'],
+            code: 'custom',
+            message: `Not a website: ${parsed.invalid.join(', ')}`,
+          })
+        }
+      })
+      .transform(value => {
+        // Saved as the browser sends them: https://host, no path.
+        const parsed = parseFeedbackOriginsInput(value.origins.join('\n'))
+        return { ...value, origins: parsed.ok ? parsed.origins : [] }
+      })
+      .optional(),
     /** GitHub repos to link (as picked) and link ids to remove. */
     repoLinks: z
       .object({

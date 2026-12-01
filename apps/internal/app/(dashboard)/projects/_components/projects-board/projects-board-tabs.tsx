@@ -75,7 +75,7 @@ export type ProjectsBoardTabsProps = {
   recentlyMovedTaskId: string | null
   /** The Time logs tab's list, rendered on the server for its route. */
   timeLogsList?: ReactNode
-  /** The Feedback tab's list and settings, rendered on the server. */
+  /** The Feedback tab's list, rendered on the server. */
   feedbackReportsList?: ReactNode
   /** Project members see the Tasks tab only. */
   tasksOnly?: boolean

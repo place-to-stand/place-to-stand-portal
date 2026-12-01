@@ -197,13 +197,6 @@
   },
   {
     "type": "action",
-    "name": "saveProjectFeedbackSettings",
-    "file": "apps/internal/app/(dashboard)/feedback/actions/project-settings.ts",
-    "kind": "capability",
-    "capability": "feedback.manage"
-  },
-  {
-    "type": "action",
     "name": "closeFeedback",
     "file": "apps/internal/app/(dashboard)/feedback/actions/report-actions.ts",
     "kind": "capability",
@@ -1531,6 +1524,13 @@
     "file": "apps/internal/app/api/project-members/route.ts",
     "kind": "admin",
     "capability": null
+  },
+  {
+    "type": "route",
+    "name": "GET /api/projects/[projectId]/feedback-settings",
+    "file": "apps/internal/app/api/projects/[projectId]/feedback-settings/route.ts",
+    "kind": "capability",
+    "capability": "feedback.manage"
   },
   {
     "type": "route",

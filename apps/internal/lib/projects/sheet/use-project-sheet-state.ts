@@ -326,6 +326,9 @@ export function useProjectSheetState({
                 queryKey: ['projectIntegrationLinks', targetProjectId],
               }),
               queryClient.invalidateQueries({ queryKey: ['projectMembers'] }),
+              queryClient.invalidateQueries({
+                queryKey: ['projectFeedbackSettings', targetProjectId],
+              }),
             ])
           }
 
@@ -353,6 +356,14 @@ export function useProjectSheetState({
             slug: payload.slug ?? '',
             ownerId: payload.ownerId ?? '',
             memberIds: payload.memberIds,
+            // Shown as saved: cleaned up, one website per line.
+            feedback: payload.feedback
+              ? {
+                  enabled: payload.feedback.enabled,
+                  forPortal: payload.feedback.forPortal,
+                  origins: payload.feedback.origins.join('\n'),
+                }
+              : undefined,
           })
 
           if (mode === 'stay') {

@@ -251,7 +251,7 @@ export const CAPABILITIES = {
     area: 'Projects & tasks',
     label: 'Feedback reports',
     description:
-      'The Feedback list, a project’s Feedback tab and its settings, and turning a report into a task.',
+      'The Feedback list, a project’s Feedback tab, its feedback settings in the project sheet, and turning a report into a task.',
     roles: ADMIN_ONLY,
     surfaces: ['app'],
   },

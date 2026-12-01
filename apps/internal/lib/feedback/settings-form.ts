@@ -4,7 +4,7 @@ import { FEEDBACK_LIMITS } from './constants'
 import { parseFeedbackOriginsInput } from './origins'
 
 /**
- * A project's feedback settings as its Feedback tab edits them: on or off,
+ * A project's feedback settings as the project sheet's Feedback section edits them: on or off,
  * and the websites allowed to send reports, typed one per line. The form
  * keeps the typed text; `feedbackSettingsOrigins` turns it into the list.
  */
