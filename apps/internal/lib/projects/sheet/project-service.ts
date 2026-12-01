@@ -4,7 +4,10 @@ import type { SaveConflict } from '@/lib/sheets/save-conflict/types'
 
 import { PROJECT_STATUS_ENUM_VALUES } from '@/lib/constants'
 import { FEEDBACK_LIMITS } from '@/lib/feedback/constants'
-import { parseFeedbackOriginsInput } from '@/lib/feedback/origins'
+import {
+  parseFeedbackOriginsInput,
+  validFeedbackOrigins,
+} from '@/lib/feedback/origins'
 import {
   generateUniqueProjectSlugDrizzle,
   projectSlugExistsDrizzle,
@@ -61,9 +64,11 @@ export const projectSchema = z
       .object({
         enabled: z.boolean(),
         forPortal: z.boolean(),
-        origins: z.array(z.string().max(255)).max(FEEDBACK_LIMITS.origins, {
-          message: `List ${FEEDBACK_LIMITS.origins} websites at most.`,
-        }),
+        origins: z
+          .array(z.string().max(255, 'Website too long.'))
+          .max(FEEDBACK_LIMITS.origins, {
+            message: `List ${FEEDBACK_LIMITS.origins} websites at most.`,
+          }),
       })
       .superRefine((value, ctx) => {
         if (value.forPortal && !value.enabled) {
@@ -73,6 +78,7 @@ export const projectSchema = z
             message: 'Turn on Take feedback first.',
           })
         }
+        if (!value.enabled) return
         const parsed = parseFeedbackOriginsInput(value.origins.join('\n'))
         if (!parsed.ok) {
           ctx.addIssue({
@@ -84,8 +90,10 @@ export const projectSchema = z
       })
       .transform(value => {
         // Saved as the browser sends them: https://host, no path.
-        const parsed = parseFeedbackOriginsInput(value.origins.join('\n'))
-        return { ...value, origins: parsed.ok ? parsed.origins : [] }
+        return {
+          ...value,
+          origins: validFeedbackOrigins(value.origins.join('\n')),
+        }
       })
       .optional(),
     /** GitHub repos to link (as picked) and link ids to remove. */

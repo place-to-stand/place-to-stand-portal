@@ -46,14 +46,16 @@ export function ProjectFeedbackSection({
 }) {
   // Ids per sheet: two sheets of a kind can be open in the stack.
   const switchId = useId()
-  const { data, isError } = useQuery({
+  // Fetched only on demand: each time the section is unset (first open, and
+  // every reopen, since the sheet stays mounted) it reloads the saved
+  // settings, so it never starts from a stale copy.
+  const { data, isError, refetch } = useQuery({
     queryKey: ['projectFeedbackSettings', projectId ?? null],
     queryFn: () =>
       getJson<FeedbackSettingsResponse>(
         `/api/projects/${projectId}/feedback-settings`
       ),
-    enabled: Boolean(projectId),
-    staleTime: 0,
+    enabled: false,
   })
 
   // Registered so resetField reaches it before any input has mounted.
@@ -61,26 +63,33 @@ export function ProjectFeedbackSection({
     form.register('feedback')
   }, [form])
   const feedback = useWatch({ control: form.control, name: 'feedback' })
+  const unset = feedback === undefined
 
-  // Seed as the default (so loading doesn't mark the sheet dirty) whenever
-  // it is unset: on first load and after the sheet resets on reopen.
+  // Seed as the default, so loading doesn't mark the sheet changed.
   useEffect(() => {
-    if (feedback !== undefined) return
+    if (!unset) return
     if (!projectId) {
       form.resetField('feedback', { defaultValue: NEW_PROJECT_FEEDBACK })
       return
     }
-    if (!data) return
-    form.resetField('feedback', {
-      defaultValue: {
-        enabled: data.enabled,
-        forPortal: data.forPortal,
-        origins: data.origins.join('\n'),
-      },
+    let cancelled = false
+    void refetch().then(result => {
+      if (cancelled || !result.data) return
+      if (form.getValues('feedback') !== undefined) return
+      form.resetField('feedback', {
+        defaultValue: {
+          enabled: result.data.enabled,
+          forPortal: result.data.forPortal,
+          origins: result.data.origins.join('\n'),
+        },
+      })
     })
-  }, [data, feedback, form, projectId])
+    return () => {
+      cancelled = true
+    }
+  }, [form, projectId, refetch, unset])
 
-  const loading = feedback === undefined
+  const loading = unset
   const enabled = Boolean(feedback?.enabled)
 
   return (
@@ -90,26 +99,25 @@ export function ProjectFeedbackSection({
       className='gap-4'
       action={
         loading ? null : (
-          <span className='flex items-center gap-2'>
-            <Switch
-              id={switchId}
-              checked={enabled}
-              disabled={disabled}
-              onCheckedChange={on =>
-                form.setValue(
-                  'feedback',
-                  {
-                    enabled: on,
+          <FormField
+            control={form.control}
+            name='feedback.enabled'
+            render={({ field }) => (
+              <span className='flex items-center gap-2'>
+                <Switch
+                  id={switchId}
+                  checked={Boolean(field.value)}
+                  disabled={disabled}
+                  onCheckedChange={on => {
                     // The portal's feedback needs the project to take any.
-                    forPortal: on ? Boolean(feedback?.forPortal) : false,
-                    origins: feedback?.origins ?? '',
-                  },
-                  { shouldDirty: true, shouldValidate: true }
-                )
-              }
-            />
-            <Label htmlFor={switchId}>Take feedback</Label>
-          </span>
+                    if (!on) form.setValue('feedback.forPortal', false)
+                    field.onChange(on)
+                  }}
+                />
+                <Label htmlFor={switchId}>Take feedback</Label>
+              </span>
+            )}
+          />
         )
       }
     >

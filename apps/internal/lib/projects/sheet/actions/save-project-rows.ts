@@ -8,6 +8,10 @@ import { generateUniqueProjectSlug } from '@/lib/projects/sheet/project-service'
 
 const INSERT_RETRY_LIMIT = 3
 export const PROJECT_SLUG_INDEX = 'idx_projects_slug'
+/** Two saves took the portal's feedback at once; the second loses. */
+export const PORTAL_FEEDBACK_INDEX = 'idx_projects_feedback_for_portal'
+export const PORTAL_FEEDBACK_TAKEN =
+  'Another project took the portal’s feedback at the same moment. Save again.'
 
 /** The project's own fields as last saved, for the activity diff. */
 export async function loadProjectFields(id: string) {
@@ -50,6 +54,9 @@ export async function insertProject<Related>(
       })
     } catch (error) {
       if (uniqueViolation(error) === PROJECT_SLUG_INDEX) continue
+      if (uniqueViolation(error) === PORTAL_FEEDBACK_INDEX) {
+        return { error: PORTAL_FEEDBACK_TAKEN }
+      }
       console.error('Failed to create project', error)
       return { error: 'Unable to create project.' }
     }

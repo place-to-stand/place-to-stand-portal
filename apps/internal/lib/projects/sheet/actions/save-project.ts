@@ -49,6 +49,8 @@ import {
 import {
   insertProject,
   loadProjectFields,
+  PORTAL_FEEDBACK_INDEX,
+  PORTAL_FEEDBACK_TAKEN,
   PROJECT_SLUG_INDEX,
 } from './save-project-rows'
 import {
@@ -261,6 +263,9 @@ export async function saveProject(
         }
         if (uniqueViolation(error) === PROJECT_SLUG_INDEX) {
           return { error: 'Another project already uses this slug.' }
+        }
+        if (uniqueViolation(error) === PORTAL_FEEDBACK_INDEX) {
+          return { error: PORTAL_FEEDBACK_TAKEN }
         }
         console.error('Failed to update project', error)
         return { error: 'Unable to update project.' }
