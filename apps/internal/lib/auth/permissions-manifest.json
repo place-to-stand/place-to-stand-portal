@@ -77,6 +77,13 @@
     "capability": null
   },
   {
+    "type": "page",
+    "name": "/two-factor",
+    "file": "apps/internal/app/(auth)/two-factor/page.tsx",
+    "kind": "public",
+    "capability": null
+  },
+  {
     "type": "action",
     "name": "bulkSetTaskAssignee",
     "file": "apps/internal/app/(dashboard)/_actions/board-bulk.ts",
@@ -443,6 +450,13 @@
   {
     "type": "action",
     "name": "sendPersonPasswordResetAction",
+    "file": "apps/internal/app/(dashboard)/people/actions.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "resetPersonTwoFactorAction",
     "file": "apps/internal/app/(dashboard)/people/actions.ts",
     "kind": "admin",
     "capability": null

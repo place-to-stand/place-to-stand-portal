@@ -1,6 +1,9 @@
 'use server'
 
-import { sendPersonPasswordReset } from '@/lib/people/person-sign-in'
+import {
+  resetPersonTwoFactor,
+  sendPersonPasswordReset,
+} from '@/lib/people/person-sign-in'
 import {
   savePersonSheet,
   type PersonSheetInput,
@@ -98,4 +101,13 @@ export async function sendPersonPasswordResetAction(
   const user = await requireUser()
   if (!UUID_PATTERN.test(contactId)) return { error: 'Invalid person.' }
   return sendPersonPasswordReset(user, contactId)
+}
+
+/** Removes the person's authenticator apps, for a lost phone (admins). */
+export async function resetPersonTwoFactorAction(
+  contactId: string
+): Promise<{ error?: string }> {
+  const user = await requireUser()
+  if (!UUID_PATTERN.test(contactId)) return { error: 'Invalid person.' }
+  return resetPersonTwoFactor(user, contactId)
 }

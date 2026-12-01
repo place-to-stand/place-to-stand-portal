@@ -13,6 +13,7 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Sign in:** two-factor sign-in. Staff set up an authenticator app at their next sign in and enter its code each time after. Manage your apps under Account, then Security; an admin can reset a person's apps from their sheet if they lose their phone. Client portal users can turn it on from Security in their menu.
 - **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
 - **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
 - **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.

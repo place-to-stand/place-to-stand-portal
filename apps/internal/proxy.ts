@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
+import { REQUEST_PATH_HEADER } from '@/lib/auth/request-path'
+
 const PUBLIC_PATHS = new Set([
   '/sign-in',
   '/unauthorized',
@@ -35,6 +37,7 @@ const PUBLIC_PATHS = new Set([
   '/.well-known/oauth-protected-resource',
 ])
 const FORCE_RESET_PATH = '/force-reset-password'
+const TWO_FACTOR_PATH = '/two-factor'
 
 /**
  * An entry ending in `/` covers everything under it. Any other entry is one
@@ -54,7 +57,14 @@ async function checkSupabaseAuth(req: NextRequest): Promise<{
   mustResetPassword: boolean
   response: NextResponse
 }> {
-  const res = NextResponse.next()
+  // The page's own path, for guards that send a session on and back
+  // (`requirePage` → the two-factor step). Set here so a client can't.
+  const requestHeaders = new Headers(req.headers)
+  requestHeaders.set(
+    REQUEST_PATH_HEADER,
+    req.nextUrl.pathname + req.nextUrl.search
+  )
+  const res = NextResponse.next({ request: { headers: requestHeaders } })
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -162,7 +172,9 @@ export async function proxy(req: NextRequest) {
   if (
     isAuthenticated &&
     mustResetPassword &&
-    !pathname.startsWith(FORCE_RESET_PATH)
+    !pathname.startsWith(FORCE_RESET_PATH) &&
+    // The reset needs the two-factor code first when an app is set up.
+    pathname !== TWO_FACTOR_PATH
   ) {
     const resetUrl = req.nextUrl.clone()
     resetUrl.pathname = FORCE_RESET_PATH

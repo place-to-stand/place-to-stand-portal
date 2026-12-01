@@ -11,6 +11,9 @@
     "./brand-og-mark": "./src/brand-og-mark.tsx",
     "./business-brand": "./src/business-brand.tsx",
     "./status-tints": "./src/status-tints.ts",
+    "./two-factor": "./src/two-factor.tsx",
+    "./two-factor-dialog": "./src/two-factor-dialog.tsx",
+    "./two-factor-forms": "./src/two-factor-forms.tsx",
     "./styles/portal.css": "./src/styles/portal.css"
   },
   "scripts": {

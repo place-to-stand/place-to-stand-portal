@@ -2,9 +2,10 @@ import 'server-only'
 
 import { rolesWith } from '@/lib/auth/capabilities'
 import { ROLE_LABELS } from '@/lib/auth/roles'
-import { loadAppUserById, type AppUser } from '@/lib/auth/session'
+import { loadTokenSignIn, type AppUser } from '@/lib/auth/session'
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors/http'
 import { getSupabaseServiceClient } from '@/lib/supabase/service'
+import { oauthSessionHasTwoFactor } from '@/lib/mcp/two-factor-approvals'
 
 const SIGN_IN_HINT = 'Run `pts login` to authenticate.'
 
@@ -41,6 +42,9 @@ function readBearerToken(request: Request): string | null {
 
 type AccessTokenClaims = {
   client_id?: string
+  session_id?: string
+  /** Assurance level: `aal2` once a two-factor code was checked. */
+  aal?: string
   scope?: string
   exp?: number
 }
@@ -95,12 +99,43 @@ export async function resolveUserFromToken(
     )
   }
 
-  const user = await loadAppUserById(data.user.id)
+  // The token was validated just above, so its `aal` claim can be trusted.
+  const { user, step } = await loadTokenSignIn(
+    data.user.id,
+    readClaims(token).aal
+  )
 
   // The auth record outlived the profile — deleted, disabled, or never
   // provisioned. Treat it as unauthenticated rather than leaking which.
   if (!user) {
     throw new UnauthorizedError(`User is not active. ${surface.signInHint}`)
+  }
+
+  // The same two-factor rule as the portal (`@pts/db/two-factor`): a token
+  // from a password alone doesn't count for someone with an authenticator
+  // app, and staff must set one up first. A connected app's token never
+  // carries the code (Supabase issues it at aal1), so it counts when its
+  // session follows an approval made on the consent page, which does.
+  const clientId = readClaims(token).client_id
+  if (
+    step === 'code' &&
+    !(
+      clientId &&
+      (await oauthSessionHasTwoFactor(
+        data.user,
+        readClaims(token).session_id,
+        clientId
+      ))
+    )
+  ) {
+    throw new UnauthorizedError(
+      `This sign-in needs the code from your authenticator app. ${surface.signInHint}`
+    )
+  }
+  if (step === 'setup') {
+    throw new ForbiddenError(
+      `Set up two-factor sign-in in the portal (Account, then Security) before using ${surface.name}.`
+    )
   }
 
   if (!roles.includes(user.role)) {

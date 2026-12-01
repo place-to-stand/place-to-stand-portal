@@ -46,6 +46,7 @@ import {
 } from '@/lib/users/role-months'
 import type { USER_ROLES } from '@/lib/users/user-validation'
 import { RoleBadge } from '@/components/auth/role-badge'
+import { ContactTwoFactorRow } from './contact-two-factor-row'
 import { ROLE_LABELS } from '@/lib/auth/roles'
 
 type Role = (typeof USER_ROLES)[number]
@@ -388,6 +389,14 @@ function ManagedSignIn({
                 />
               ) : null}
             </div>
+          ) : null}
+          {enabled && live && account && contactId ? (
+            <ContactTwoFactorRow
+              contactId={contactId}
+              account={account}
+              who={personName || personEmail}
+              isSelf={isSelf}
+            />
           ) : null}
           {enabled && account?.scheduledRole && !roleChanged ? (
             <p className='text-muted-foreground text-sm'>
