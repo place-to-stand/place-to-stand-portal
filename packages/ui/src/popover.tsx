@@ -5,6 +5,7 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 
 import { cn } from './cn'
 import type { PopupAlign } from './popup-align'
+import { usePopupContainer } from './popup-container'
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot='popover' {...props} />
@@ -46,8 +47,9 @@ function PopoverContent({
     PopoverPrimitive.Positioner.Props,
     'alignOffset' | 'side' | 'sideOffset'
   > & { align?: PopupAlign }) {
+  const container = usePopupContainer()
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={container}>
       <StickySidePositioner
         align={align ?? 'start'}
         alignOffset={alignOffset}

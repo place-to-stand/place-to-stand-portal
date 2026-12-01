@@ -41,7 +41,9 @@ import { archiveInvoice, restoreInvoice } from '../invoices/actions'
 import { archiveSubmission } from '../submissions/actions/archive-submission'
 import { restoreSubmission } from '../submissions/actions/restore-submission'
 import type { RowOutcome } from './run-bulk'
+import { BulkTooLargeError } from './bulk-too-large'
 import { BOARD_BULK_ARCHIVE } from './bulk-archive-board'
+import { FEEDBACK_BULK_ARCHIVE } from './bulk-archive-feedback'
 import { parseProjectsLandingSearchParams } from '../projects/_lib/parse-projects-search-params'
 import { parseProjectsSearchParams } from '../projects/_lib/parse-projects-search-params'
 
@@ -76,8 +78,6 @@ export type BulkArchiveConfig = {
   /** Batch lookups before the rows run (a time log's project). */
   prepare?: (ids: string[]) => Promise<Map<string, string>>
 }
-
-export class BulkTooLargeError extends Error {}
 
 /** Walks a paged list query, 100 rows at a time, collecting ids. */
 async function collectPages(
@@ -248,6 +248,7 @@ export const BULK_ARCHIVE_REGISTRY: Record<
       outcome(archive ? softDeleteProject({ id }) : restoreProject({ id })),
   },
   ...BOARD_BULK_ARCHIVE,
+  ...FEEDBACK_BULK_ARCHIVE,
   submission: {
     capability: 'submissions.manage',
     matchingIds: (user, params, archived, limit) => {

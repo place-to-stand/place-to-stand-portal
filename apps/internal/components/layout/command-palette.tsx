@@ -16,6 +16,7 @@ import {
   LifeBuoy,
   Megaphone,
   Plug,
+  MessageSquarePlus,
 } from 'lucide-react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
@@ -32,6 +33,7 @@ import { useViewerAccess } from '@/components/providers/viewer-access-provider'
 import { roleCan } from '@/lib/auth/capabilities'
 import { filterNavGroupsForRole } from '@/lib/auth/roles'
 import { useGetHelp } from '@/components/help/get-help-dialog'
+import { useSendFeedback } from '@/components/help/send-feedback'
 import { useWhatsNew } from '@/components/help/whats-new-dialog'
 import type { PaletteSearchResult } from '@/lib/command-palette/types'
 import {
@@ -146,6 +148,7 @@ function CommandPalette() {
   // Get help has no place on the page, so the palette lists it.
   const { setOpen: setGetHelpOpen } = useGetHelp()
   const { open: openWhatsNew } = useWhatsNew()
+  const sendFeedback = useSendFeedback()
   const router = useRouter()
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebouncedValue(query.trim(), DEBOUNCE_MS)
@@ -300,6 +303,18 @@ function CommandPalette() {
             <Megaphone className='size-4' />
             <span>What&rsquo;s new</span>
           </CommandItem>
+          {sendFeedback.available ? (
+            <CommandItem
+              value='Help send feedback report a bug request question'
+              onSelect={() => {
+                handleOpenChange(false)
+                sendFeedback.open()
+              }}
+            >
+              <MessageSquarePlus className='size-4' />
+              <span>Send feedback</span>
+            </CommandItem>
+          ) : null}
           <CommandItem
             value='Help keyboard shortcuts keys'
             onSelect={() => {

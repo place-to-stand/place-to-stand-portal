@@ -12,8 +12,13 @@ export const RECENT_ITEMS_LIMIT = 12
 
 export type RecentRef = { group: PaletteGroupKey; id: string }
 
-/** Which palette group a sheet's records belong to. */
-export const RECENT_GROUP_BY_SHEET: Record<SheetEntityKey, PaletteGroupKey> = {
+/**
+ * Which palette group a sheet's records belong to. Feedback reports have no
+ * palette group, so they aren't remembered.
+ */
+export const RECENT_GROUP_BY_SHEET: Partial<
+  Record<SheetEntityKey, PaletteGroupKey>
+> = {
   company: 'companies',
   contact: 'people',
   lead: 'leads',

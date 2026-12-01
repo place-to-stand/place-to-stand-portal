@@ -11,10 +11,8 @@ import {
 } from '@/lib/bulk/archive-entities'
 import { UUID_PATTERN } from '@/lib/sheets/entities'
 
-import {
-  BULK_ARCHIVE_REGISTRY,
-  BulkTooLargeError,
-} from './bulk-archive-registry'
+import { BULK_ARCHIVE_REGISTRY } from './bulk-archive-registry'
+import { BulkTooLargeError } from './bulk-too-large'
 
 /** Ticked ids, or "every row matching these list params". */
 export const bulkSelectionSchema = z.discriminatedUnion('kind', [

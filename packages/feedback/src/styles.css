@@ -1,0 +1,38 @@
+/*
+ * The widget's stylesheet: Tailwind plus the @placetostand/ui theme, the same
+ * tokens and components as the portal. `npm run build:css` compiles it for
+ * the widget's shadow root (src/generated/styles.ts). Block comments only.
+ */
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
+@import '@placetostand/ui/styles/theme.css';
+
+@source '.';
+@source '../../ui/src/alert-dialog.tsx';
+@source '../../ui/src/button.tsx';
+@source '../../ui/src/confirm-dialog.tsx';
+@source '../../ui/src/kbd.tsx';
+@source '../../ui/src/row-action-button.tsx';
+@source '../../ui/src/segmented-control.tsx';
+@source '../../ui/src/switch.tsx';
+@source '../../ui/src/textarea.tsx';
+@source '../../ui/src/input.tsx';
+@source '../../ui/src/label.tsx';
+@source '../../ui/src/tooltip.tsx';
+
+/* The page's own inherited styles (letter spacing, colour, alignment) stop
+   at the widget. Custom properties still pass, so the portal's font does. */
+:host {
+  all: initial;
+}
+
+/* The portal's Geist where the page has it (the portal), else the system font. */
+@layer base {
+  .fb-root {
+    font-family:
+      var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui,
+      sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}

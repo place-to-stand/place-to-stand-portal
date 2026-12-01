@@ -26,7 +26,7 @@ export function RecentItemsRecorder() {
   const top = parseSheetStack(new URLSearchParams(searchParams.toString()))
     .filter(item => UUID_PATTERN.test(item.value))
     .at(-1)
-  const group = top ? RECENT_GROUP_BY_SHEET[top.entity] : null
+  const group = top ? (RECENT_GROUP_BY_SHEET[top.entity] ?? null) : null
   const id = top?.value ?? null
 
   useEffect(() => {

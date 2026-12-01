@@ -8,6 +8,10 @@ import { roleCan } from '@/lib/auth/capabilities'
 import { requirePage } from '@/lib/auth/session'
 import { brandPropsFor, getBusinessIdentity } from '@/lib/business/identity'
 import { fetchUnacknowledgedSubmissionCount } from '@/lib/data/form-submissions'
+import {
+  fetchNewFeedbackCount,
+  fetchPortalFeedbackProjectId,
+} from '@/lib/data/feedback'
 import { getChangelog } from '@/lib/help/changelog'
 import { listStaffWithPhotos } from '@/lib/queries/users'
 import { presenceRoomKey } from '@/lib/sheets/presence/room-key'
@@ -25,6 +29,13 @@ export default async function DashboardLayout({
   // Started now so it runs alongside the reads below.
   const staffWithPhotosPromise = listStaffWithPhotos()
   const businessPromise = getBusinessIdentity()
+  // Send feedback is extra: a failed read hides it, never the page.
+  const feedbackProjectPromise = fetchPortalFeedbackProjectId().catch(
+    (error: unknown) => {
+      console.error('Failed to read the portal feedback project', error)
+      return null
+    }
+  )
   // Server-fetched unacknowledged count; refreshed via
   // revalidatePath('/', 'layout') from the submissions actions. Submissions
   // are admin-only, so SALES users get no badge.
@@ -33,6 +44,10 @@ export default async function DashboardLayout({
     'submissions.manage'
   )
     ? await fetchUnacknowledgedSubmissionCount(user)
+    : 0
+  // New feedback reports (not yet looked at, not spam), admin-only too.
+  const newFeedbackCount = roleCan(user.role, 'feedback.manage')
+    ? await fetchNewFeedbackCount(user)
     : 0
   // SSR-read collapse state so the sidebar renders in the right
   // mode on first paint (the ui/sidebar primitive writes this cookie on toggle).
@@ -48,11 +63,13 @@ export default async function DashboardLayout({
     <AppShell
       user={user}
       unacknowledgedSubmissionsCount={unacknowledgedSubmissionsCount}
+      newFeedbackCount={newFeedbackCount}
       sidebarDefaultOpen={sidebarDefaultOpen}
       presenceKey={presenceRoomKey()}
       brand={brandPropsFor(business)}
       banner={showSetupBanner ? <BusinessSetupBanner /> : null}
       changelog={getChangelog()}
+      feedbackProjectId={await feedbackProjectPromise}
     >
       {children}
       <AvatarPreloader staff={staffWithPhotos} />

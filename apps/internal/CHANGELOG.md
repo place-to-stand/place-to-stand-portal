@@ -22,6 +22,9 @@ here, unless its description says `Changelog: none`.
 - **Leads:** Archiving a lead from its sheet now closes it and keeps you on the board, instead of sometimes jumping to the Archive tab with the lead open again.
 - **Reference:** opening Reference from the sidebar no longer flashes an empty gray page first.
 - **Fixes:** keyboard shortcut keys, the logo and a few small labels are back to their usual size after a library update shrank their line height.
+- **Feedback:** a new Feedback list (and a Feedback tab on each project) collects bugs, requests and questions sent from a project's website, with a marked-up screenshot and a link to the visitor's session. Each report is New until you turn it into a task, close it or mark it as spam, and the list shows who did. Tick several to close or archive them together. Each project chooses whether it takes feedback and from which websites.
+- **Send feedback:** report a portal bug, request or question from the user menu or Ctrl K. A screenshot of the page comes attached (switch it off if you like) and you can draw, point, box, write or hide things on it, then move or resize what you added. Bug reports can carry the page's console errors and failed requests, shown on the report. Pick the project these land in on its Feedback tab.
+- **User menu:** split into your own settings and Help (Get help, What's new, Send feedback, Keyboard shortcuts), the same groups as Ctrl K.
 
 ## Week of November 23, 2026
 

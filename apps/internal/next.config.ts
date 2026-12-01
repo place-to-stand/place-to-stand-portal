@@ -27,7 +27,11 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
-  transpilePackages: ['@placetostand/ui', '@pts/portal-ui'],
+  transpilePackages: [
+    '@placetostand/ui',
+    '@placetostand/feedback',
+    '@pts/portal-ui',
+  ],
   cacheComponents: false,
   reactCompiler: true,
   typescript: {
