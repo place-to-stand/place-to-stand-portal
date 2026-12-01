@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { archiveFromSheetMenu } from './helpers'
@@ -14,6 +16,9 @@ test.skip(!process.env.E2E_WRITES, 'set E2E_WRITES=1 on a throwaway database')
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const CLIENT = process.env.E2E_CLIENT_NAME ?? 'Harbor & Pine Coffee'
+const DB =
+  process.env.E2E_DATABASE_URL ??
+  'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 
 /**
  * The open sheet. Not `getByRole('dialog')`: a picker's popup is a dialog too,
@@ -63,6 +68,27 @@ async function pickOption(
   await page.getByRole('option', { name }).first().click()
 }
 
+/**
+ * Archives from the sheet's menu and checks the page stays where it was,
+ * closed: it must not land on the Archive tab with the sheet open again.
+ * The sheet closes before the request goes out, so this waits for the
+ * result toast before checking where the page ended up.
+ */
+async function archiveStaysClosed(
+  page: Page,
+  sheet: Locator,
+  toast: string,
+  url: RegExp
+) {
+  await archiveFromSheetMenu(sheet)
+  await expect(sheet).toBeHidden()
+  await expect(
+    page.locator('div[aria-live=polite]', { hasText: toast })
+  ).not.toHaveCount(0)
+  await expect(page).toHaveURL(url)
+  await expect(sheetOf(page)).toHaveCount(0)
+}
+
 test('company: create, then two keep-open edits, then close clean', async ({
   page,
 }) => {
@@ -90,8 +116,7 @@ test('company: create, then two keep-open edits, then close clean', async ({
   await page.goto(`/companies?company=${id}`)
   const reopened = sheetOf(page)
   await expect(reopened.getByPlaceholder('acme.com')).toHaveValue(/stay-two/)
-  await archiveFromSheetMenu(reopened)
-  await expect(reopened).toBeHidden()
+  await archiveStaysClosed(page, reopened, 'Company archived', /\/companies$/)
 })
 
 test('person: create, then two keep-open edits, then close clean', async ({
@@ -116,8 +141,7 @@ test('person: create, then two keep-open edits, then close clean', async ({
   await page.goto(`/people?contact=${id}`)
   const reopened = sheetOf(page)
   await expect(reopened.getByPlaceholder('(555) 123-4567')).toHaveValue(/0002/)
-  await archiveFromSheetMenu(reopened)
-  await expect(reopened).toBeHidden()
+  await archiveStaysClosed(page, reopened, 'Person archived', /\/people$/)
 })
 
 test('task: create, then two keep-open edits, then close clean', async ({
@@ -144,8 +168,12 @@ test('task: create, then two keep-open edits, then close clean', async ({
   await page.goto(`/my/tasks?task=${id}`)
   const reopened = sheetOf(page)
   await expect(reopened.getByLabel('Title')).toHaveValue(`${title} two`)
-  await archiveFromSheetMenu(reopened)
-  await expect(reopened).toBeHidden()
+  await archiveStaysClosed(
+    page,
+    reopened,
+    'Task archived',
+    /\/my\/tasks\/board$/
+  )
 })
 
 test('lead: create, then two keep-open edits, then close clean', async ({
@@ -179,17 +207,7 @@ test('lead: create, then two keep-open edits, then close clean', async ({
   await expect(
     reopened.getByRole('textbox', { name: 'Source info' })
   ).toHaveValue('second')
-  await archiveFromSheetMenu(reopened)
-  await expect(reopened).toBeHidden()
-  // The sheet closes before the request goes out, so wait for the result
-  // before checking where the page ended up.
-  await expect(
-    page.locator('div[aria-live=polite]', { hasText: 'Lead archived' })
-  ).not.toHaveCount(0)
-  // Archived from its own link, it stays closed on the board: it must not
-  // land on the Archive tab with the sheet open again.
-  await expect(page).toHaveURL(/\/leads$/)
-  await expect(sheetOf(page)).toHaveCount(0)
+  await archiveStaysClosed(page, reopened, 'Lead archived', /\/leads$/)
 })
 
 test('project: create, then two keep-open edits, then close clean', async ({
@@ -218,8 +236,7 @@ test('project: create, then two keep-open edits, then close clean', async ({
   await expect(reopened.getByRole('textbox', { name: 'Name' })).toHaveValue(
     `${name} two`
   )
-  await archiveFromSheetMenu(reopened)
-  await expect(reopened).toBeHidden()
+  await archiveStaysClosed(page, reopened, 'Project archived', /\/projects$/)
 })
 
 test('hour block: create, then two keep-open edits, then close clean', async ({
@@ -248,8 +265,12 @@ test('hour block: create, then two keep-open edits, then close clean', async ({
   await expect(
     reopened.getByRole('spinbutton', { name: 'Hours purchased' })
   ).toHaveValue('9')
-  await archiveFromSheetMenu(reopened)
-  await expect(reopened).toBeHidden()
+  await archiveStaysClosed(
+    page,
+    reopened,
+    'Hour block archived',
+    /\/hour-blocks$/
+  )
 })
 
 test('invoice: a keep-open save never adds its new lines twice', async ({
@@ -287,6 +308,44 @@ test('invoice: a keep-open save never adds its new lines twice', async ({
   const reopenedQty = reopened.getByRole('spinbutton', { name: 'Qty' })
   await expect(reopenedQty).toHaveCount(2)
   await expect(reopenedQty.last()).toHaveValue('3')
-  await archiveFromSheetMenu(reopened)
-  await expect(reopened).toBeHidden()
+  await archiveStaysClosed(page, reopened, 'Invoice archived', /\/invoices$/)
+})
+
+test('submission: restore and archive from the sheet stay on their tab, closed', async ({
+  page,
+}) => {
+  // Sender 004 is seeded archived; this puts it back where it started.
+  const id = execFileSync('psql', [
+    DB,
+    '-Atc',
+    "select id from form_submissions where contact_name = 'Sender 004'",
+  ])
+    .toString()
+    .trim()
+
+  try {
+    await page.goto(`/submissions/archive?submission=${id}`)
+    const sheet = sheetOf(page)
+    await sheet.getByRole('button', { name: 'Restore' }).click()
+    await expect(sheet).toBeHidden()
+    // Restore shows no toast: the row leaving the list is the result.
+    await expect(page.getByRole('cell', { name: 'Sender 004' })).toHaveCount(0)
+    await expect(page).toHaveURL(/\/submissions\/archive$/)
+    await expect(sheetOf(page)).toHaveCount(0)
+
+    await page.goto(`/submissions?submission=${id}`)
+    await archiveStaysClosed(
+      page,
+      sheetOf(page),
+      'Submission archived',
+      /\/submissions$/
+    )
+  } finally {
+    // Whatever happened above, leave it archived as seeded.
+    execFileSync('psql', [
+      DB,
+      '-c',
+      `update form_submissions set deleted_at = coalesce(deleted_at, now()) where id = '${id}'`,
+    ])
+  }
 })

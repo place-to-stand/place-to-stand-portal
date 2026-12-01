@@ -1,6 +1,7 @@
 'use client'
 
 import { useArchivedToast } from '@/components/table/use-archived-toast'
+import { useOpenRef } from '@/lib/sheets/use-open-ref'
 import { useCallback, useMemo, useState } from 'react'
 import {
   useForm,
@@ -141,6 +142,7 @@ export function useProjectSheetState({
   const [isReposDirty, setIsReposDirty] = useState(false)
   const { toast } = useToast()
   const archivedToast = useArchivedToast()
+  const openRef = useOpenRef(open)
   const queryClient = useQueryClient()
 
   const sortedClients = useMemo(() => sortClientsByName(clients), [clients])
@@ -205,6 +207,7 @@ export function useProjectSheetState({
     startSave,
     handleSheetOpenChange,
     unsavedChangesDialog,
+    confirmDiscard,
     saveConflict,
   } = useSheetLifecycle({
     open,
@@ -399,69 +402,82 @@ export function useProjectSheetState({
     if (!project || project.deleted_at || isPending) {
       return
     }
-    startSave(async () => {
-      form.clearErrors()
-      const interaction = startSettingsInteraction({
-        entity: 'project',
-        mode: 'delete',
-        targetId: project.id,
-        metadata: {
-          companyId: project.company_id ?? null,
-        },
-      })
+    // Close first, so the URL no longer names the project when the archive
+    // request goes out. The action re-renders the page for that URL, and a
+    // link to an archived project sends the page to the Archive tab (or reloads
+    // it, losing this toast and its Undo). A failure says so, with a link
+    // back to it.
+    // Closing drops unsaved edits even if the archive is refused, so
+    // edits ask to be discarded first.
+    confirmDiscard(() => {
+      onOpenChange(false)
+      startSave(async () => {
+        const interaction = startSettingsInteraction({
+          entity: 'project',
+          mode: 'delete',
+          targetId: project.id,
+          metadata: {
+            companyId: project.company_id ?? null,
+          },
+        })
 
-      try {
-        const result = await softDeleteProject({ id: project.id })
+        try {
+          const result = await softDeleteProject({ id: project.id })
 
-        if (result.error) {
+          if (result.error) {
+            finishSettingsInteraction(interaction, {
+              status: 'error',
+              targetId: project.id,
+              error: result.error,
+            })
+            toast({
+              title: 'Unable to archive project',
+              description: result.error,
+              variant: 'destructive',
+              link: toastLink('project', project.id),
+            })
+            return
+          }
+
+          finishSettingsInteraction(interaction, {
+            status: 'success',
+            targetId: project.id,
+          })
+
+          archivedToast({
+            entity: 'project',
+            ids: [project.id],
+            name: project.name,
+            title: 'Project archived',
+            description: 'You can still find it in historical reporting.',
+            link: toastLink('project', project.id, { archived: true }),
+          })
+
+          // The sheet closed before the request. If another record's sheet opened
+          // since, leave it open: the action's revalidation refreshed the page.
+          if (!openRef.current) {
+            onComplete()
+          }
+        } catch (error) {
           finishSettingsInteraction(interaction, {
             status: 'error',
             targetId: project.id,
-            error: result.error,
+            error: error instanceof Error ? error.message : 'Unknown error',
           })
           toast({
             title: 'Unable to archive project',
-            description: result.error,
+            description:
+              error instanceof Error ? error.message : 'Unknown error.',
             variant: 'destructive',
             link: toastLink('project', project.id),
           })
-          return
         }
-
-        finishSettingsInteraction(interaction, {
-          status: 'success',
-          targetId: project.id,
-        })
-
-        archivedToast({
-          entity: 'project',
-          ids: [project.id],
-          name: project.name,
-          title: 'Project archived',
-          description: 'You can still find it in historical reporting.',
-          link: toastLink('project', project.id, { archived: true }),
-        })
-
-        onOpenChange(false)
-        onComplete()
-      } catch (error) {
-        finishSettingsInteraction(interaction, {
-          status: 'error',
-          targetId: project.id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        })
-        toast({
-          title: 'Unable to archive project',
-          description:
-            error instanceof Error ? error.message : 'Unknown error.',
-          variant: 'destructive',
-          link: toastLink('project', project.id),
-        })
-      }
+      })
     })
   }, [
+    openRef,
+    confirmDiscard,
     archivedToast,
-    form,
     isPending,
     onComplete,
     onOpenChange,
