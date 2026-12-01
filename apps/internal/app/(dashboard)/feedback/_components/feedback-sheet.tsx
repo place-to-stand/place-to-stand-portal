@@ -6,14 +6,20 @@ import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { Badge } from '@placetostand/ui/badge'
-import { formatRelativeTime } from '@placetostand/ui/dates'
+import { CalendarClock, Check, ShieldAlert } from 'lucide-react'
+
+import { formatCalendarDate, formatRelativeTime } from '@placetostand/ui/dates'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
 import { EntityList } from '@/components/sheets/entity-list'
 import { TaskRecordRow } from '@/components/sheets/work-record-rows'
+import {
+  ReadOnlySheetBody,
+  SheetMetaItem,
+  SheetMetaList,
+} from '@/components/sheets/read-only-sheet'
 import { SheetSection } from '@/components/sheets/sheet-section'
-import { UserAvatar } from '@/components/ui/user-avatar'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { emitSheetRecordSaved } from '@/lib/sheets/record-saved'
 import { FEEDBACK_TYPE_LABELS } from '@/lib/feedback/constants'
@@ -39,6 +45,14 @@ import {
   FeedbackSheetFooter,
   type FeedbackSheetRun,
 } from './feedback-sheet-footer'
+
+const RECEIVED_STYLE = {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+} as const
 
 type FeedbackSheetProps = {
   report: FeedbackReportRecord | null
@@ -142,6 +156,7 @@ export function FeedbackSheet({
     <Sheet open={Boolean(report)} onOpenChange={onOpenChange}>
       <SheetContent
         hideCloseButton
+        columns={2}
         className='flex w-full flex-col gap-0 overflow-hidden p-0'
       >
         <SheetFormHeader
@@ -172,12 +187,56 @@ export function FeedbackSheet({
           }
         />
 
-        <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
-          <div className='flex flex-1 flex-col gap-6 px-6 pt-6 pb-8 [&>*]:shrink-0'>
-            <SheetSection
-              title='Report'
-              action={
-                <div className='flex items-center gap-2'>
+        <ReadOnlySheetBody
+          main={
+            <>
+              <SheetSection title='Report'>
+                {/* What the reporter saw first: most reports are read from
+                    the picture. Same gap between the parts as between the
+                    facts. */}
+                <FeedbackReportScreenshot shown={shown} />
+                <FeedbackReportFacts shown={shown} />
+                <div className='flex flex-col gap-1'>
+                  <span className='text-muted-foreground text-xs'>Message</span>
+                  <p className='bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap'>
+                    {shown.message}
+                  </p>
+                </div>
+              </SheetSection>
+              <FeedbackReportConsole shown={shown} />
+            </>
+          }
+          // A task's footer would be empty: its card opens the task.
+          footer={
+            archived || state !== 'task' ? (
+              <FeedbackSheetFooter
+                state={state}
+                archived={archived}
+                isPending={isPending}
+                run={run}
+                onTurnIntoTask={handleTurnIntoTask}
+              />
+            ) : null
+          }
+          side={
+            <>
+              {/* The task it turned into, as an invoice shows its hour
+                  blocks. Archived tasks open too. */}
+              {shown.taskId ? (
+                <EntityList title='Linked task' isEmpty={false} emptyMessage=''>
+                  <TaskRecordRow
+                    task={{
+                      id: shown.taskId,
+                      title: shown.taskTitle ?? 'Task',
+                      status: shown.taskStatus,
+                    }}
+                    note={shown.taskArchived ? 'Archived' : undefined}
+                  />
+                </EntityList>
+              ) : null}
+              {/* What it is and when, above the technical trail. */}
+              <div className='flex flex-col gap-3'>
+                <div className='flex flex-wrap items-center gap-2'>
                   <Badge
                     variant='outline'
                     className={FEEDBACK_TYPE_TOKENS[shown.type]}
@@ -191,74 +250,29 @@ export function FeedbackSheet({
                     {FEEDBACK_STATE_LABELS[state]}
                   </Badge>
                 </div>
-              }
-            >
-              {/* Same gap between the screenshot, the message and the
-                  facts as between the facts themselves. */}
-              <div className='flex flex-col gap-3'>
-                {handled && shown.handledAt ? (
-                  <p className='text-muted-foreground flex items-center gap-2 text-sm'>
-                    {shown.handledById ? (
-                      <UserAvatar
-                        userId={shown.handledById}
-                        name={shown.handledByName}
-                        hasPhoto={shown.handledByHasPhoto}
-                        size='xs'
-                        alt=''
-                      />
-                    ) : null}
-                    <span>
-                      {handled}, {formatRelativeTime(shown.handledAt)}
-                    </span>
-                  </p>
-                ) : null}
-                <FeedbackReportScreenshot shown={shown} />
-                {/* A one-line message is already the sheet's title. */}
-                {shown.message.trim() !== headline ? (
-                  <p className='bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap'>
-                    {shown.message}
-                  </p>
-                ) : null}
-                {isSpam && shown.spamReason ? (
-                  <p className='text-muted-foreground text-sm'>
-                    {isSpamReason(shown.spamReason)
-                      ? SPAM_REASON_LABELS[shown.spamReason]
-                      : 'Spam'}
-                  </p>
-                ) : null}
-                <FeedbackReportFacts shown={shown} />
+                <SheetMetaList>
+                  <SheetMetaItem icon={CalendarClock}>
+                    Received{' '}
+                    {formatCalendarDate(shown.createdAt, RECEIVED_STYLE)}
+                  </SheetMetaItem>
+                  {isSpam ? (
+                    <SheetMetaItem icon={ShieldAlert}>
+                      {shown.spamReason && isSpamReason(shown.spamReason)
+                        ? SPAM_REASON_LABELS[shown.spamReason]
+                        : SPAM_REASON_LABELS.marked}
+                    </SheetMetaItem>
+                  ) : null}
+                  {handled && shown.handledAt ? (
+                    <SheetMetaItem icon={Check}>
+                      {handled} {formatRelativeTime(shown.handledAt)}
+                    </SheetMetaItem>
+                  ) : null}
+                </SheetMetaList>
               </div>
-            </SheetSection>
-
-            {/* The task it turned into, as an invoice shows its hour
-                blocks. Archived tasks open too. */}
-            {shown.taskId ? (
-              <EntityList title='Linked task' isEmpty={false} emptyMessage=''>
-                <TaskRecordRow
-                  task={{
-                    id: shown.taskId,
-                    title: shown.taskTitle ?? 'Task',
-                    status: shown.taskStatus,
-                  }}
-                  note={shown.taskArchived ? 'Archived' : undefined}
-                />
-              </EntityList>
-            ) : null}
-
-            <FeedbackReportConsole shown={shown} />
-            <FeedbackReportSession shown={shown} />
-          </div>
-
-          <div className='sticky bottom-0 z-10 mt-auto'>
-            <FeedbackSheetFooter
-              state={state}
-              archived={archived}
-              isPending={isPending}
-              run={run}
-              onTurnIntoTask={handleTurnIntoTask}
-            />
-          </div>
-        </div>
+              <FeedbackReportSession shown={shown} />
+            </>
+          }
+        />
       </SheetContent>
     </Sheet>
   )

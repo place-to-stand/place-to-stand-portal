@@ -828,3 +828,18 @@ export async function findSubmissionLeadMatches(
     : []
   return { knownPerson: Boolean(person), staffCompany: Boolean(staff) }
 }
+
+/** The submissions a lead was made from, for its record cards. */
+export async function listFormSubmissionsForLead(leadId: string) {
+  return db
+    .select({
+      id: formSubmissions.id,
+      kind: formSubmissions.kind,
+      subject: formSubmissions.subject,
+      receivedAt: formSubmissions.lastActivityAt,
+      archived: sql<boolean>`${formSubmissions.deletedAt} is not null`,
+    })
+    .from(formSubmissions)
+    .where(eq(formSubmissions.leadId, leadId))
+    .orderBy(desc(formSubmissions.lastActivityAt))
+}

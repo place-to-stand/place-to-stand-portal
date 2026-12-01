@@ -3,7 +3,7 @@ import 'server-only'
 import { cache } from 'react'
 
 import type { AppUser } from '@/lib/auth/session'
-import { assertAdmin } from '@/lib/auth/permissions'
+import { assertAdmin, assertCan } from '@/lib/auth/permissions'
 import { NotFoundError } from '@/lib/errors/http'
 import {
   countFormSubmissions,
@@ -11,6 +11,7 @@ import {
   getFormSubmissionById,
   getFormSubmissionHandlers,
   listFormSubmissions,
+  listFormSubmissionsForLead,
 } from '@/lib/queries/form-submissions'
 import {
   extractAuditResponses,
@@ -170,5 +171,13 @@ export const fetchFormSubmissionById = cache(
 
     const [record] = await toRecords([row])
     return record
+  }
+)
+
+/** The submissions a lead was made from (Submissions admins only). */
+export const fetchLeadFormSubmissions = cache(
+  async (user: AppUser, leadId: string) => {
+    assertCan(user, 'submissions.manage')
+    return listFormSubmissionsForLead(leadId)
   }
 )

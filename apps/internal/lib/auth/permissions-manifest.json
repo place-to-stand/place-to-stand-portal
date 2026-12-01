@@ -1443,6 +1443,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/leads/[leadId]/submissions",
+    "file": "apps/internal/app/api/leads/[leadId]/submissions/route.ts",
+    "kind": "capability",
+    "capability": "submissions.manage"
+  },
+  {
+    "type": "route",
     "name": "GET /api/leads/[leadId]/tasks",
     "file": "apps/internal/app/api/leads/[leadId]/tasks/route.ts",
     "kind": "capability",

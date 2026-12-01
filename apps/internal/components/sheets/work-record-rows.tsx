@@ -11,8 +11,8 @@ import {
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 
 /**
- * Preview rows for tasks and the feedback they came from, in the same shape
- * as the rows in entity-record-rows.
+ * Preview rows for tasks and leads' sources (feedback reports, website form
+ * submissions), in the same shape as the rows in entity-record-rows.
  */
 /** A task: its title and status. Archived tasks open too. */
 export function TaskRecordRow({
@@ -63,6 +63,30 @@ export function FeedbackRecordRow({
       description={note ?? report.description}
       onOpen={openable ? () => open('feedback', report.id) : undefined}
       openLabel={`Open feedback ${report.message}`}
+      actions={actions}
+      className={className}
+    />
+  )
+}
+
+/** A website form submission: what it was, and when it came in. */
+export function SubmissionRecordRow({
+  submission,
+  note,
+  actions,
+  openable = true,
+  className,
+}: RowExtras & {
+  submission: { id: string; title: string; description?: string | null }
+}) {
+  const { open } = useSheetParams()
+  return (
+    <SheetRecordRow
+      icon={ENTITY_ICONS.submission}
+      title={submission.title}
+      description={note ?? submission.description}
+      onOpen={openable ? () => open('submission', submission.id) : undefined}
+      openLabel={`Open submission ${submission.title}`}
       actions={actions}
       className={className}
     />

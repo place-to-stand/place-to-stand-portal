@@ -3,40 +3,12 @@
 import Link from 'next/link'
 import { ExternalLink } from 'lucide-react'
 
-import { formatCalendarDate } from '@placetostand/ui/dates'
 import { Separator } from '@placetostand/ui/separator'
+import { SheetFact, SheetFacts } from '@/components/sheets/read-only-sheet'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
 import { describeUserAgent } from '@/lib/feedback/user-agent'
 import { projectTasksHref } from '@/lib/sheets/hrefs'
-import { cn } from '@/lib/utils'
-
-const RECEIVED_STYLE = {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-} as const
-
-const KV_GRID = 'grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2'
-
-function Kv({
-  label,
-  value,
-  wide = false,
-}: {
-  label: string
-  value: React.ReactNode
-  wide?: boolean
-}) {
-  return (
-    <div className={cn('flex min-w-0 flex-col gap-1', wide && 'sm:col-span-2')}>
-      <dt className='text-muted-foreground text-xs'>{label}</dt>
-      <dd className='min-w-0 text-sm break-words'>{value || '—'}</dd>
-    </div>
-  )
-}
 
 /** The report's facts: project, client, reporter and page. */
 export function FeedbackReportFacts({
@@ -47,8 +19,8 @@ export function FeedbackReportFacts({
   const projectHref = projectTasksHref(shown)
 
   return (
-    <dl className={KV_GRID}>
-      <Kv
+    <SheetFacts>
+      <SheetFact
         label='Project'
         value={
           projectHref ? (
@@ -60,8 +32,8 @@ export function FeedbackReportFacts({
           )
         }
       />
-      <Kv label='Client' value={shown.clientName} />
-      <Kv
+      <SheetFact label='Client' value={shown.clientName} />
+      <SheetFact
         label='From'
         value={
           shown.reporterName || shown.reporterEmail ? (
@@ -81,11 +53,7 @@ export function FeedbackReportFacts({
           )
         }
       />
-      <Kv
-        label='Received'
-        value={formatCalendarDate(shown.createdAt, RECEIVED_STYLE)}
-      />
-      <Kv
+      <SheetFact
         label='Page'
         wide
         value={
@@ -104,7 +72,7 @@ export function FeedbackReportFacts({
           ) : null
         }
       />
-    </dl>
+    </SheetFacts>
   )
 }
 
@@ -142,8 +110,8 @@ export function FeedbackReportSession({
     <>
       <Separator />
       <SheetSection title='Session'>
-        <dl className={KV_GRID}>
-          <Kv
+        <SheetFacts>
+          <SheetFact
             label='Browser'
             value={
               shown.userAgent ? (
@@ -153,11 +121,14 @@ export function FeedbackReportSession({
               ) : null
             }
           />
-          <Kv label='Screen' value={shown.viewport?.replace('x', ' × ')} />
-          <Kv label='Website' value={shown.origin} />
-          <Kv label='Language' value={shown.language} />
-          <Kv label='Time zone' value={shown.timezone} />
-        </dl>
+          <SheetFact
+            label='Screen'
+            value={shown.viewport?.replace('x', ' × ')}
+          />
+          <SheetFact label='Website' value={shown.origin} />
+          <SheetFact label='Language' value={shown.language} />
+          <SheetFact label='Time zone' value={shown.timezone} />
+        </SheetFacts>
         {shown.posthogReplayUrl ? (
           <a
             href={shown.posthogReplayUrl}
