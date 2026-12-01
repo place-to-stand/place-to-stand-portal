@@ -59,12 +59,13 @@ const REFERENCE_TABS = [
 type ReferenceTab = (typeof REFERENCE_TABS)[number]['value']
 
 /**
- * Where links to Reference go: its first tab. `/reference` still redirects
- * there for a typed URL, but a link to it costs a server round trip that
- * shows an empty page in between. Every tab is admin-only today, so the first
- * tab is the same for everyone who sees the link.
+ * Where links to Reference go: its first tab, and who may see such a link
+ * (whoever can open that tab). `/reference` still redirects there for a typed
+ * URL, but a link to it costs a server round trip that shows an empty page in
+ * between.
  */
 export const REFERENCE_HOME_HREF = REFERENCE_TABS[0].href
+export const REFERENCE_HOME_CAPABILITY = REFERENCE_TABS[0].capability
 
 export function referenceTabsFor(role: Role): TabsNavTab[] {
   return REFERENCE_TABS.filter(tab => roleCan(role, tab.capability)).map(

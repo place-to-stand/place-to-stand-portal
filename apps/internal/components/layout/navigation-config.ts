@@ -8,7 +8,10 @@ import {
   Settings as SettingsIcon,
 } from 'lucide-react'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
-import { REFERENCE_HOME_HREF } from '@/lib/navigation/reference-tabs'
+import {
+  REFERENCE_HOME_CAPABILITY,
+  REFERENCE_HOME_HREF,
+} from '@/lib/navigation/reference-tabs'
 
 type NavItem = {
   href: string
@@ -143,7 +146,7 @@ export const NAV_GROUPS: NavGroup[] = [
         // server, and that round trip blanked the page on every click.
         href: REFERENCE_HOME_HREF,
         matchHrefs: ['/reference'],
-        capability: 'settings.permissions',
+        capability: REFERENCE_HOME_CAPABILITY,
         label: 'Reference',
         icon: BookOpen,
       },
