@@ -48,6 +48,7 @@
   "allowScripts": {
     "esbuild": true,
     "@posthog/cli": true,
-    "core-js": false
+    "core-js": false,
+    "fsevents": false
   }
 }
