@@ -43,9 +43,15 @@ import {
   FORM_SUBMISSION_KIND_LABELS,
   FORM_SUBMISSION_STATUS_LABELS,
   FORM_SUBMISSION_STATUS_TOKENS,
-  SPAM_BADGE_TOKEN,
-  submissionWarrantsAttention,
 } from '@/lib/form-submissions/constants'
+import {
+  SUBMISSION_STATE_LABELS,
+  SUBMISSION_STATE_TOKENS,
+  submissionHandledLabel,
+  submissionRowState,
+} from '@/lib/form-submissions/state'
+import { ENTITY_ICONS } from '@/lib/entity-accents'
+import { leadHref } from '@/lib/sheets/hrefs'
 import { isSpamReason, SPAM_REASON_LABELS } from '@/lib/form-submissions/spam'
 import type { FormSubmissionRecord } from '@/lib/form-submissions/types'
 import {
@@ -54,6 +60,7 @@ import {
   markSubmissionNotSpam,
   markSubmissionSpam,
   restoreSubmission,
+  turnSubmissionIntoLead,
   unacknowledgeSubmission,
 } from '../actions'
 
@@ -250,7 +257,7 @@ export function SubmissionDetailSheet({
           // Version token: the row as rendered (the stale-view guard).
           expectedLastActivityAt: submission.lastActivityAt,
         }),
-      'Unable to acknowledge submission',
+      'Unable to close submission',
       () => setAckOverride({ id: submission.id, acknowledged: true })
     )
   }, [runInlineAction, submission])
@@ -261,7 +268,7 @@ export function SubmissionDetailSheet({
     }
     runInlineAction(
       () => unacknowledgeSubmission({ id: submission.id }),
-      'Unable to unacknowledge submission',
+      'Unable to reopen submission',
       () => setAckOverride({ id: submission.id, acknowledged: false })
     )
   }, [runInlineAction, submission])
@@ -286,11 +293,32 @@ export function SubmissionDetailSheet({
       'Unable to mark submission as not spam',
       () => {
         setSpamOverride({ id: submission.id, spam: false })
-        // Not spam re-flags the row as unacknowledged.
+        // Not spam re-flags the row as New.
         setAckOverride({ id: submission.id, acknowledged: false })
       }
     )
   }, [runInlineAction, submission])
+
+  // Makes the lead, then opens it.
+  const handleTurnIntoLead = useCallback(() => {
+    if (!submission) {
+      return
+    }
+    startTransition(async () => {
+      const result = await turnSubmissionIntoLead({ id: submission.id })
+      if (result.error || !result.leadId) {
+        toast({
+          title: 'Unable to make the lead',
+          description: result.error,
+          variant: 'destructive',
+          link: toastLink('submission', submission.id),
+        })
+        router.refresh()
+        return
+      }
+      router.push(leadHref(result.leadId))
+    })
+  }, [router, submission, toast])
 
   // Archive/restore CLOSE the sheet — the row leaves the
   // current tab's list.
@@ -372,17 +400,35 @@ export function SubmissionDetailSheet({
       : null
     : displaySubmission.spamReason
   const isSpam = spamReason !== null
-  // Acknowledgement only exists as a concept for rows that can flag —
-  // in-progress/abandoned audits and spam get no acknowledge-family UI.
-  const warrantsAttention = submissionWarrantsAttention({
+  // New until turned into a lead, closed or marked as spam.
+  const state = submissionRowState({
     ...displaySubmission,
     spamReason,
+    acknowledgedAt: acknowledged
+      ? (displaySubmission.acknowledgedAt ?? 'now')
+      : null,
   })
+  // An optimistic change is the viewer's own; the name lands on refresh.
+  const handled =
+    override || spamOverrideHere
+      ? null
+      : submissionHandledLabel(state, displaySubmission.handledByName)
+  const handledAt =
+    override || spamOverrideHere ? null : displaySubmission.acknowledgedAt
+  const open = mode === 'active' && (state === 'new' || state === 'closed')
   // Only the contact form is checked for spam, so only it can be marked.
-  const canMarkSpam =
-    mode === 'active' && displaySubmission.kind === 'contact' && !isSpam
-  const unacknowledged = mode === 'active' && warrantsAttention && !acknowledged
-  const acknowledgedAt = displaySubmission.acknowledgedAt
+  const canMarkSpam = open && displaySubmission.kind === 'contact'
+  // A lead needs someone to call: a name or an email.
+  const canTurnIntoLead =
+    mode === 'active' &&
+    state !== 'lead' &&
+    state !== 'spam' &&
+    Boolean(
+      displaySubmission.contactName?.trim() ||
+      displaySubmission.contactEmail?.trim()
+    )
+  const LeadIcon = ENTITY_ICONS.lead
+  const leadId = displaySubmission.leadId
 
   const isAudit = displaySubmission.kind === 'audit'
   // A mailing-list signup carries an email only: no name, company or note.
@@ -651,7 +697,7 @@ export function SubmissionDetailSheet({
             </div>
             {/* Only the submission's own step lives here, on the right like
                 a save; Archive is in the header's Actions menu. */}
-            {mode !== 'active' || warrantsAttention || isSpam ? (
+            {mode !== 'active' || state !== null || canTurnIntoLead ? (
               <div className='max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:order-last'>
                 <SheetFooterBar>
                   {canMarkSpam ? (
@@ -668,50 +714,84 @@ export function SubmissionDetailSheet({
                   ) : (
                     <span />
                   )}
-                  {mode !== 'active' ? (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      size='sm'
-                      disabled={isPending}
-                      onClick={handleRestore}
-                    >
-                      <RefreshCw className='h-4 w-4' />
-                      Restore
-                    </Button>
-                  ) : isSpam ? (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      size='sm'
-                      disabled={isPending}
-                      onClick={handleMarkNotSpam}
-                    >
-                      <ShieldCheck />
-                      Not spam
-                    </Button>
-                  ) : unacknowledged ? (
-                    <Button
-                      type='button'
-                      size='sm'
-                      disabled={isPending}
-                      onClick={handleAcknowledge}
-                    >
-                      <Check />
-                      {isPending ? 'Acknowledging…' : 'Acknowledge'}
-                    </Button>
-                  ) : (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      size='sm'
-                      disabled={isPending}
-                      onClick={handleUnacknowledge}
-                    >
-                      <Undo2 />
-                      Unacknowledge
-                    </Button>
-                  )}
+                  <div className='flex items-center gap-2'>
+                    {mode !== 'active' ? (
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        disabled={isPending}
+                        onClick={handleRestore}
+                      >
+                        <RefreshCw className='h-4 w-4' />
+                        Restore
+                      </Button>
+                    ) : state === 'spam' ? (
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        disabled={isPending}
+                        onClick={handleMarkNotSpam}
+                      >
+                        <ShieldCheck />
+                        Not spam
+                      </Button>
+                    ) : state === 'lead' && leadId ? (
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          router.push(
+                            leadHref(leadId, {
+                              archived: displaySubmission.leadArchived,
+                            })
+                          )
+                        }
+                      >
+                        <LeadIcon />
+                        Open lead
+                      </Button>
+                    ) : (
+                      <>
+                        {state === 'new' ? (
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            disabled={isPending}
+                            onClick={handleAcknowledge}
+                          >
+                            <Check />
+                            Mark as closed
+                          </Button>
+                        ) : state === 'closed' ? (
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            disabled={isPending}
+                            onClick={handleUnacknowledge}
+                          >
+                            <Undo2 />
+                            Reopen
+                          </Button>
+                        ) : null}
+                        {canTurnIntoLead ? (
+                          <Button
+                            type='button'
+                            size='sm'
+                            disabled={isPending}
+                            onClick={handleTurnIntoLead}
+                          >
+                            <LeadIcon />
+                            Turn into lead
+                          </Button>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
                 </SheetFooterBar>
               </div>
             ) : null}
@@ -729,22 +809,21 @@ export function SubmissionDetailSheet({
                 at sheet width. */}
               <div className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-center gap-2'>
-                  {isSpam ? (
-                    <Badge variant='outline' className={SPAM_BADGE_TOKEN}>
-                      Spam
-                    </Badge>
-                  ) : (
+                  <Badge
+                    variant='outline'
+                    className={cn(
+                      FORM_SUBMISSION_STATUS_TOKENS[displaySubmission.status]
+                    )}
+                  >
+                    {FORM_SUBMISSION_STATUS_LABELS[displaySubmission.status]}
+                  </Badge>
+                  {state ? (
                     <Badge
                       variant='outline'
-                      className={cn(
-                        FORM_SUBMISSION_STATUS_TOKENS[displaySubmission.status]
-                      )}
+                      className={SUBMISSION_STATE_TOKENS[state]}
                     >
-                      {FORM_SUBMISSION_STATUS_LABELS[displaySubmission.status]}
+                      {SUBMISSION_STATE_LABELS[state]}
                     </Badge>
-                  )}
-                  {unacknowledged ? (
-                    <Badge variant='secondary'>Unacknowledged</Badge>
                   ) : null}
                   {/* Same summary the table and the team email show, so the
                     answer to "where did this come from" is above the fold
@@ -804,16 +883,12 @@ export function SubmissionDetailSheet({
                       </span>
                     </li>
                   ) : null}
-                  {mode === 'active' && warrantsAttention && acknowledged ? (
+                  {handled ? (
                     <li className='flex items-center gap-1.5 whitespace-nowrap'>
                       <Check className='size-3.5 shrink-0' aria-hidden='true' />
                       <span>
-                        Acknowledged{' '}
-                        {override
-                          ? 'just now'
-                          : acknowledgedAt
-                            ? formatRelativeTime(acknowledgedAt)
-                            : ''}
+                        {handled}
+                        {handledAt ? ` ${formatRelativeTime(handledAt)}` : ''}
                       </span>
                     </li>
                   ) : null}

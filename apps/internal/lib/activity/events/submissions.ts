@@ -29,7 +29,7 @@ export const submissionAcknowledgedEvent = (
   args: SubmissionEventArgs
 ): ActivityEvent => ({
   verb: ActivityVerbs.SUBMISSION_ACKNOWLEDGED,
-  summary: `Acknowledged ${describeSubmission(args)}`,
+  summary: `Closed ${describeSubmission(args)}`,
   metadata: toMetadata({ status: args.status }),
 })
 
@@ -37,8 +37,16 @@ export const submissionUnacknowledgedEvent = (
   args: SubmissionEventArgs
 ): ActivityEvent => ({
   verb: ActivityVerbs.SUBMISSION_UNACKNOWLEDGED,
-  summary: `Marked ${describeSubmission(args)} as unacknowledged`,
+  summary: `Reopened ${describeSubmission(args)}`,
   metadata: toMetadata({ status: args.status }),
+})
+
+export const submissionTurnedIntoLeadEvent = (
+  args: SubmissionEventArgs & { leadId: string }
+): ActivityEvent => ({
+  verb: ActivityVerbs.SUBMISSION_TURNED_INTO_LEAD,
+  summary: `Turned ${describeSubmission(args)} into a lead`,
+  metadata: toMetadata({ status: args.status, leadId: args.leadId }),
 })
 
 export const submissionArchivedEvent = (

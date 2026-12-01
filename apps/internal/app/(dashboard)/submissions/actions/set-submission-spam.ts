@@ -40,7 +40,7 @@ async function setSpam(
   let updated
 
   try {
-    updated = await setFormSubmissionSpam(parsed.data.id, spam)
+    updated = await setFormSubmissionSpam(parsed.data.id, spam, user.id)
   } catch (error) {
     console.error('Failed to change submission spam flag', error)
     return {
@@ -89,7 +89,7 @@ async function setSpam(
     }
   }
 
-  // Spam leaves the unacknowledged count; "Not spam" puts it back.
+  // Spam leaves the New count; "Not spam" puts it back.
   revalidatePath('/', 'layout')
 
   return {}
@@ -103,7 +103,7 @@ export async function markSubmissionSpam(
 }
 
 /**
- * Clears the flag, re-flags the row as unacknowledged and sends the emails it
+ * Clears the flag, re-flags the row as New and sends the emails it
  * missed (when it is under three days old).
  */
 export async function markSubmissionNotSpam(

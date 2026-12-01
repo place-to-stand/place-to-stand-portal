@@ -72,7 +72,7 @@ export async function unacknowledgeSubmission(
     }
   }
 
-  // The badge count increases when a row goes back to unacknowledged.
+  // The badge count increases when a row goes back to New.
   revalidatePath('/', 'layout')
 
   return {}

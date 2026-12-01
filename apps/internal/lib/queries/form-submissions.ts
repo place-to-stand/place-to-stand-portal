@@ -13,8 +13,9 @@ import {
   type SQL,
 } from 'drizzle-orm'
 
-import { db } from '@/lib/db'
-import { formSubmissions } from '@/lib/db/schema'
+import { db, type DbTx } from '@/lib/db'
+import { formSubmissions, leads, users } from '@/lib/db/schema'
+import { personAvatarSql, personNameSql } from '@pts/db/names'
 import {
   DEFAULT_SUBMISSIONS_SORT,
   type SubmissionSortField,
@@ -23,6 +24,7 @@ import {
   ATTRIBUTION_CHANNEL_LABELS,
   describeAttribution,
 } from '@/lib/form-submissions/attribution'
+import type { SubmissionRowState } from '@/lib/form-submissions/state'
 import { RETRY_MAX_AGE_HOURS } from '@/lib/form-submissions/delivery/constants'
 import { createSearchPattern } from '@/lib/pagination/cursor'
 import { sortRows } from '@/lib/table/sort-rows'
@@ -32,11 +34,7 @@ import type { FormSubmission, NewFormSubmission } from '@pts/db/types'
 type FormSubmissionFilters = {
   kind?: FormSubmission['kind']
   status?: FormSubmission['status']
-  /**
-   * The unacknowledged predicate (the quick filter). MUST stay in sync with
-   * `isUnacknowledgedSubmission` in
-   * apps/internal/lib/form-submissions/constants.ts.
-   */
+  /** New rows only (`newPredicate`), for the MCP tool's `unread`. */
   unacknowledgedOnly?: boolean
   /** Complement of the quick filter: rows an admin has already cleared. */
   acknowledgedOnly?: boolean
@@ -52,7 +50,24 @@ type FormSubmissionFilters = {
   hasContact?: boolean
   /** true: spam only. false: everything but spam. */
   spam?: boolean
+  /** The list's State filter (`submissionRowState`). */
+  state?: SubmissionRowState
 }
+
+/**
+ * New: asks for attention and nobody has closed it, made its lead or marked
+ * it as spam. MUST stay in sync with `submissionRowState` in
+ * apps/internal/lib/form-submissions/state.ts.
+ */
+const newPredicate = and(
+  isNull(formSubmissions.acknowledgedAt),
+  isNull(formSubmissions.spamReason),
+  isNull(formSubmissions.leadId),
+  or(
+    eq(formSubmissions.kind, 'contact'),
+    inArray(formSubmissions.status, ['completed', 'captured'])
+  )
+)
 
 function buildFilters({
   kind,
@@ -63,6 +78,7 @@ function buildFilters({
   search,
   hasContact,
   spam,
+  state,
 }: FormSubmissionFilters) {
   const searchQuery = search?.trim() ?? ''
   const searchPattern = searchQuery ? createSearchPattern(searchQuery) : null
@@ -75,16 +91,21 @@ function buildFilters({
     isNull(formSubmissions.destroyedAt),
     kind ? eq(formSubmissions.kind, kind) : undefined,
     status ? eq(formSubmissions.status, status) : undefined,
-    unacknowledgedOnly
+    unacknowledgedOnly || state === 'new' ? newPredicate : undefined,
+    state === 'lead'
       ? and(
-          isNull(formSubmissions.acknowledgedAt),
-          isNull(formSubmissions.spamReason),
-          or(
-            eq(formSubmissions.kind, 'contact'),
-            inArray(formSubmissions.status, ['completed', 'captured'])
-          )
+          isNotNull(formSubmissions.leadId),
+          isNull(formSubmissions.spamReason)
         )
       : undefined,
+    state === 'closed'
+      ? and(
+          isNotNull(formSubmissions.acknowledgedAt),
+          isNull(formSubmissions.leadId),
+          isNull(formSubmissions.spamReason)
+        )
+      : undefined,
+    state === 'spam' ? isNotNull(formSubmissions.spamReason) : undefined,
     acknowledgedOnly ? isNotNull(formSubmissions.acknowledgedAt) : undefined,
     spam === true
       ? isNotNull(formSubmissions.spamReason)
@@ -255,6 +276,9 @@ export async function upsertFormSubmission(
         // is stored yet).
         acknowledgedAt: sql`
           CASE
+            -- A Lead stays a Lead: its acknowledgement names who made it.
+            WHEN ${formSubmissions.leadId} IS NOT NULL
+              THEN ${formSubmissions.acknowledgedAt}
             WHEN excluded.status > ${formSubmissions.status}
               OR excluded.feedback_at > COALESCE(${formSubmissions.feedbackAt}, '-infinity'::timestamptz)
               OR ${gainedContactDetails}
@@ -264,6 +288,9 @@ export async function upsertFormSubmission(
         `,
         acknowledgedBy: sql`
           CASE
+            -- A Lead stays a Lead: its acknowledgement names who made it.
+            WHEN ${formSubmissions.leadId} IS NOT NULL
+              THEN ${formSubmissions.acknowledgedBy}
             WHEN excluded.status > ${formSubmissions.status}
               OR excluded.feedback_at > COALESCE(${formSubmissions.feedbackAt}, '-infinity'::timestamptz)
               OR ${gainedContactDetails}
@@ -436,9 +463,7 @@ async function listBySource({
 }
 
 /**
- * The unacknowledged predicate. MUST stay in sync with
- * `isUnacknowledgedSubmission` in
- * apps/internal/lib/form-submissions/constants.ts. Served by the partial
+ * The New count in the sidebar (`newPredicate`). Served by the partial
  * index idx_form_submissions_unread (deleted_at IS NULL AND
  * acknowledged_at IS NULL), which covers the kind/status residual filter.
  */
@@ -446,17 +471,7 @@ export async function countUnacknowledgedFormSubmissions() {
   const [row] = await db
     .select({ value: count() })
     .from(formSubmissions)
-    .where(
-      and(
-        isNull(formSubmissions.deletedAt),
-        isNull(formSubmissions.acknowledgedAt),
-        isNull(formSubmissions.spamReason),
-        or(
-          eq(formSubmissions.kind, 'contact'),
-          inArray(formSubmissions.status, ['completed', 'captured'])
-        )
-      )
-    )
+    .where(and(isNull(formSubmissions.deletedAt), newPredicate))
 
   return row?.value ?? 0
 }
@@ -591,7 +606,10 @@ export async function unacknowledgeFormSubmission(id: string) {
       and(
         eq(formSubmissions.id, id),
         isNull(formSubmissions.deletedAt),
-        isNotNull(formSubmissions.acknowledgedAt)
+        isNotNull(formSubmissions.acknowledgedAt),
+        // A Lead or a spam row has no Reopen.
+        isNull(formSubmissions.leadId),
+        isNull(formSubmissions.spamReason)
       )
     )
     .returning()
@@ -627,13 +645,20 @@ export async function getFormSubmissionById(
  * only: a notification days late is not worth sending, the same rule as the
  * retry sweep). Returns the updated row, or null when nothing changed.
  */
-export async function setFormSubmissionSpam(id: string, spam: boolean) {
+export async function setFormSubmissionSpam(
+  id: string,
+  spam: boolean,
+  userId: string
+) {
   const [row] = await db
     .update(formSubmissions)
     .set(
       spam
         ? {
             spamReason: 'marked',
+            // Who marked it, shown beside the Spam state.
+            acknowledgedAt: sql`timezone('utc'::text, now())`,
+            acknowledgedBy: userId,
             updatedAt: sql`timezone('utc'::text, now())`,
           }
         : {
@@ -650,11 +675,82 @@ export async function setFormSubmissionSpam(id: string, spam: boolean) {
         isNull(formSubmissions.deletedAt),
         isNull(formSubmissions.destroyedAt),
         spam
-          ? isNull(formSubmissions.spamReason)
+          ? and(
+              isNull(formSubmissions.spamReason),
+              // A Lead is past spam.
+              isNull(formSubmissions.leadId)
+            )
           : isNotNull(formSubmissions.spamReason)
       )
     )
     .returning()
 
   return row ?? null
+}
+
+/**
+ * Turn into lead: links the new lead and records who made it, in the lead's
+ * own transaction. Only a live submission that is not spam and not already a
+ * lead is linked; returns false otherwise, so the caller rolls the lead back.
+ */
+export async function linkFormSubmissionLead(
+  tx: DbTx,
+  { id, leadId, userId }: { id: string; leadId: string; userId: string }
+): Promise<boolean> {
+  const rows = await tx
+    .update(formSubmissions)
+    .set({
+      leadId,
+      acknowledgedAt: sql`timezone('utc'::text, now())`,
+      acknowledgedBy: userId,
+      updatedAt: sql`timezone('utc'::text, now())`,
+    })
+    .where(
+      and(
+        eq(formSubmissions.id, id),
+        isNull(formSubmissions.deletedAt),
+        isNull(formSubmissions.destroyedAt),
+        isNull(formSubmissions.spamReason),
+        isNull(formSubmissions.leadId)
+      )
+    )
+    .returning({ id: formSubmissions.id })
+  return rows.length > 0
+}
+
+/**
+ * Who handled each submission (closed it, made its lead, marked it as spam)
+ * and whether its lead is archived, for a page of rows.
+ */
+export async function getFormSubmissionHandlers(
+  userIds: string[],
+  leadIds: string[]
+): Promise<{
+  people: Map<string, { name: string | null; hasPhoto: boolean }>
+  archivedLeadIds: Set<string>
+}> {
+  const [people, archived] = await Promise.all([
+    userIds.length
+      ? db
+          .select({
+            id: users.id,
+            name: personNameSql,
+            hasPhoto: sql<boolean>`${personAvatarSql} is not null`,
+          })
+          .from(users)
+          .where(inArray(users.id, userIds))
+      : [],
+    leadIds.length
+      ? db
+          .select({ id: leads.id })
+          .from(leads)
+          .where(and(inArray(leads.id, leadIds), isNotNull(leads.deletedAt)))
+      : [],
+  ])
+  return {
+    people: new Map(
+      people.map(row => [row.id, { name: row.name, hasPhoto: row.hasPhoto }])
+    ),
+    archivedLeadIds: new Set(archived.map(row => row.id)),
+  }
 }

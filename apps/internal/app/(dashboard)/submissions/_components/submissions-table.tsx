@@ -48,15 +48,19 @@ import {
   FORM_SUBMISSION_KIND_TOKENS,
   FORM_SUBMISSION_STATUS_LABELS,
   FORM_SUBMISSION_STATUS_TOKENS,
-  SPAM_BADGE_TOKEN,
   isFormSubmissionKind,
   isFormSubmissionStatus,
-  isUnacknowledgedSubmission,
-  submissionWarrantsAttention,
 } from '@/lib/form-submissions/constants'
 import {
+  SUBMISSION_STATE_LABELS,
+  SUBMISSION_STATE_TOKENS,
+  submissionHandledLabel,
+  isSubmissionState,
+  submissionRowState,
+} from '@/lib/form-submissions/state'
+import { PersonAvatar } from '@/components/ui/user-avatar'
+import {
   isContactFilterValue,
-  isSpamFilterValue,
   isSubmissionSortValue,
 } from '@/lib/form-submissions/filters'
 import { describeSubmissionOutcome } from '@/lib/form-submissions/outcome'
@@ -109,16 +113,16 @@ const COLUMN_CLASSES = {
   active: {
     company: 'hidden xl:table-cell xl:w-[12%]',
     companyCell: 'hidden truncate xl:table-cell',
-    outcome: 'w-[30%] xl:w-[22%]',
-    source: 'w-24 xl:w-[18%]',
+    outcome: 'w-[24%] xl:w-[18%]',
+    source: 'w-24 xl:w-[16%]',
     sourceDetail: 'xl:inline',
     table: 'md:min-w-[50rem]',
   },
   archive: {
     company: 'hidden 2xl:table-cell 2xl:w-[12%]',
     companyCell: 'hidden truncate 2xl:table-cell',
-    outcome: 'w-[25%] 2xl:w-[20%]',
-    source: 'w-24 2xl:w-[14%]',
+    outcome: 'w-[20%] 2xl:w-[16%]',
+    source: 'w-24 2xl:w-[12%]',
     sourceDetail: '2xl:inline',
     table: 'md:min-w-[60rem]',
   },
@@ -192,11 +196,11 @@ export function SubmissionsTable({
   // Ticked rows send the version each was rendered at, so one that changed
   // since is refused rather than acknowledged unseen (the row's own guard).
   const acknowledgeAction: BulkBarAction = {
-    label: 'Acknowledge',
-    pendingLabel: 'Acknowledging…',
+    label: 'Mark as closed',
+    pendingLabel: 'Closing…',
     icon: <Check />,
-    verb: 'acknowledge',
-    past: 'acknowledged',
+    verb: 'close',
+    past: 'closed',
     run: input =>
       bulkAcknowledgeSubmissions({
         selection: input,
@@ -210,7 +214,7 @@ export function SubmissionsTable({
   }
 
   // The archive tab shows when each row was archived; active mode doesn't.
-  const columnCount = mode === 'archive' ? 9 : 8
+  const columnCount = mode === 'archive' ? 10 : 9
   const columnClasses = COLUMN_CLASSES[mode]
 
   // Sort changes route through useListParams so they reset offset paging;
@@ -236,16 +240,14 @@ export function SubmissionsTable({
 
   // Run raw params through the type guards: ?kind=bogus is ignored by
   // the server, so it must not count as an active filter — an unfiltered
-  // empty list would otherwise show the wrong message. The unacknowledged
-  // quick filter only exists on the active tab.
+  // empty list would otherwise show the wrong message.
   const hasActiveFilter =
     (searchParams.get('q') ?? '').trim().length > 0 ||
     isFormSubmissionKind(searchParams.get('kind') ?? undefined) ||
     isFormSubmissionStatus(searchParams.get('status') ?? undefined) ||
     // oxlint-disable-next-line pts/sheets -- the has-contact filter (yes/no), not a person sheet
     isContactFilterValue(searchParams.get('contact') ?? '') ||
-    isSpamFilterValue(searchParams.get('spam') ?? '') ||
-    (mode === 'active' && searchParams.get('unacknowledged') === '1')
+    isSubmissionState(searchParams.get('state') ?? undefined)
 
   const emptyMessage = hasActiveFilter
     ? 'No submissions match the current filters.'
@@ -362,10 +364,9 @@ export function SubmissionsTable({
             // Version token: the row as rendered (the stale-view guard).
             expectedLastActivityAt: submission.lastActivityAt,
           }),
-        'Unable to acknowledge submission',
-        // Acknowledging only removes the row when the unacknowledged
-        // filter is narrowing the list.
-        searchParams.get('unacknowledged') === '1'
+        'Unable to close submission',
+        // Closing only removes the row when the list shows New ones only.
+        searchParams.get('state') === 'new'
       ),
     [runRowAction, searchParams]
   )
@@ -375,9 +376,9 @@ export function SubmissionsTable({
       runRowAction(
         submission,
         () => unacknowledgeSubmission({ id: submission.id }),
-        'Unable to unacknowledge submission',
-        // Only removes the row when the list shows acknowledged ones only.
-        searchParams.get('unacknowledged') === '0'
+        'Unable to reopen submission',
+        // Only removes the row when the list shows Closed ones only.
+        searchParams.get('state') === 'closed'
       ),
     [runRowAction, searchParams]
   )
@@ -450,6 +451,7 @@ export function SubmissionsTable({
                 {sortHead('company', 'Company', columnClasses.company)}
                 {sortHead('outcome', 'Outcome', columnClasses.outcome)}
                 {sortHead('source', 'Source', columnClasses.source)}
+                <TableHead className='w-32'>State</TableHead>
                 {mode === 'archive'
                   ? sortHead('archived', 'Archived', 'w-[13%]')
                   : null}
@@ -465,8 +467,12 @@ export function SubmissionsTable({
                 </TableRow>
               ) : (
                 submissions.map(submission => {
-                  const unacknowledged =
-                    mode === 'active' && isUnacknowledgedSubmission(submission)
+                  const state = submissionRowState(submission)
+                  const handled = submissionHandledLabel(
+                    state,
+                    submission.handledByName
+                  )
+                  const unacknowledged = mode === 'active' && state === 'new'
                   const anonymous =
                     !submission.contactName && !submission.contactEmail
                   const outcome = describeSubmissionOutcome(submission)
@@ -514,7 +520,7 @@ export function SubmissionsTable({
                             'anonymous submission'
                           }
                           unread={unacknowledged}
-                          unreadLabel='Unacknowledged'
+                          unreadLabel='New'
                         />
                         <TableCell
                           className='max-md:first-cell:basis-auto'
@@ -587,30 +593,15 @@ export function SubmissionsTable({
                           {/* Single line so rows keep a uniform height: the
                           badge never shrinks, the detail truncates. */}
                           <div className='flex min-w-0 items-center gap-2'>
-                            {submission.spamReason !== null ? (
-                              <Badge
-                                variant='outline'
-                                className={cn('shrink-0', SPAM_BADGE_TOKEN)}
-                              >
-                                Spam
-                              </Badge>
-                            ) : (
-                              <Badge
-                                variant='outline'
-                                className={cn(
-                                  'shrink-0',
-                                  FORM_SUBMISSION_STATUS_TOKENS[
-                                    submission.status
-                                  ]
-                                )}
-                              >
-                                {
-                                  FORM_SUBMISSION_STATUS_LABELS[
-                                    submission.status
-                                  ]
-                                }
-                              </Badge>
-                            )}
+                            <Badge
+                              variant='outline'
+                              className={cn(
+                                'shrink-0',
+                                FORM_SUBMISSION_STATUS_TOKENS[submission.status]
+                              )}
+                            >
+                              {FORM_SUBMISSION_STATUS_LABELS[submission.status]}
+                            </Badge>
                             {outcome ? (
                               <span
                                 className='min-w-0 truncate'
@@ -658,6 +649,31 @@ export function SubmissionsTable({
                             ) : null}
                           </div>
                         </TableCell>
+                        <TableCell label='State'>
+                          {state ? (
+                            <span className='flex items-center gap-2'>
+                              <Badge
+                                variant='outline'
+                                className={SUBMISSION_STATE_TOKENS[state]}
+                              >
+                                {SUBMISSION_STATE_LABELS[state]}
+                              </Badge>
+                              {handled &&
+                              submission.acknowledgedBy &&
+                              submission.handledByName ? (
+                                <PersonAvatar
+                                  userId={submission.acknowledgedBy}
+                                  name={submission.handledByName}
+                                  hasPhoto={submission.handledByHasPhoto}
+                                  ariaLabel={handled}
+                                  size='xs'
+                                />
+                              ) : null}
+                            </span>
+                          ) : (
+                            <EmptyValue />
+                          )}
+                        </TableCell>
                         {mode === 'archive' ? (
                           <TableCell
                             label='Archived'
@@ -672,21 +688,16 @@ export function SubmissionsTable({
                         ) : null}
                         <TableCell className='text-right max-md:ml-auto'>
                           <RecordRowActions>
-                            {/* Rows that can flag (contact forms, captured
-                                audits) get Acknowledge, or Unacknowledge to
-                                flag again, as in the sheet; the rest none. */}
+                            {/* New rows get Mark as closed, closed ones
+                                Reopen, as in the sheet; the rest none. */}
                             {mode === 'active' &&
-                            submissionWarrantsAttention(submission) ? (
+                            (state === 'new' || state === 'closed') ? (
                               <RecordRowAction
-                                kind={
-                                  unacknowledged
-                                    ? 'acknowledge'
-                                    : 'unacknowledge'
-                                }
+                                kind={state === 'new' ? 'close' : 'reopen'}
                                 entity='submission'
                                 disabled={pendingId === submission.id}
                                 onClick={() =>
-                                  unacknowledged
+                                  state === 'new'
                                     ? handleAcknowledge(submission)
                                     : handleUnacknowledge(submission)
                                 }

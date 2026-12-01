@@ -4,9 +4,9 @@ import {
 } from '@/lib/form-submissions/constants'
 import {
   parseContactFilter,
-  parseSpamFilter,
   parseSubmissionsSort,
 } from '@/lib/form-submissions/filters'
+import { isSubmissionState } from '@/lib/form-submissions/state'
 import { firstParam, type RawSearchParams } from '@/lib/pagination/params'
 
 /**
@@ -20,21 +20,24 @@ export function parseSubmissionsListParams(
 ) {
   const kindParam = firstParam(params.kind)
   const statusParam = firstParam(params.status)
-  // One param, two states: '1' = needs attention, '0' = already cleared.
-  // The archive has no acknowledgement filter.
-  const ackParam =
-    mode === 'active' ? firstParam(params.unacknowledged) : undefined
+  const stateParam = firstParam(params.state)
+  // Links from before the State filter: ?unacknowledged=1 and ?spam=1.
+  const legacyState =
+    mode === 'active' && firstParam(params.unacknowledged) === '1'
+      ? 'new'
+      : firstParam(params.spam) === '1'
+        ? 'spam'
+        : undefined
 
   return {
     page: Math.max(1, Number.parseInt(firstParam(params.page) ?? '1', 10) || 1),
     kind: isFormSubmissionKind(kindParam) ? kindParam : undefined,
     status: isFormSubmissionStatus(statusParam) ? statusParam : undefined,
-    unacknowledgedOnly: ackParam === '1',
-    acknowledgedOnly: ackParam === '0',
+    /** New, Lead, Closed or Spam. */
+    state: isSubmissionState(stateParam) ? stateParam : legacyState,
     search: firstParam(params.q)?.trim() || undefined,
     // oxlint-disable-next-line pts/sheets -- the has-contact filter (yes/no), not a person sheet
     hasContact: parseContactFilter(firstParam(params.contact)),
-    spam: parseSpamFilter(firstParam(params.spam)),
     sort: parseSubmissionsSort(firstParam(params.sort)),
   }
 }

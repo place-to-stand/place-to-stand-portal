@@ -52,6 +52,11 @@ export type FormSubmissionRecord = Omit<
 > & {
   responses: AuditResponseItem[]
   result: AuditResult | null
+  /** Who closed it, made its lead or marked it as spam. */
+  handledByName: string | null
+  handledByHasPhoto: boolean
+  /** The lead made from it is archived (open it from the Archive). */
+  leadArchived: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

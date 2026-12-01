@@ -9,6 +9,7 @@ import {
   countFormSubmissions,
   countUnacknowledgedFormSubmissions,
   getFormSubmissionById,
+  getFormSubmissionHandlers,
   listFormSubmissions,
 } from '@/lib/queries/form-submissions'
 import {
@@ -19,6 +20,7 @@ import {
   type FormSubmissionStatusValue,
 } from '@/lib/form-submissions/types'
 import type { SubmissionSortField } from '@/lib/form-submissions/filters'
+import type { SubmissionRowState } from '@/lib/form-submissions/state'
 import type { ParsedSort } from '@/lib/pagination/sort'
 import type { FormSubmission } from '@pts/db/types'
 
@@ -48,16 +50,33 @@ type FetchOptions = {
   hasContact?: boolean
   /** `?spam=`: true for spam only, false for everything but spam. */
   spam?: boolean
+  /** `?state=`: New, Lead, Closed or Spam. */
+  state?: SubmissionRowState
   /** Validated `?sort=`; defaults to received desc. */
   sort?: ParsedSort<SubmissionSortField>
 }
 
-function toRecord(row: FormSubmission): FormSubmissionRecord {
-  return {
-    ...row,
-    responses: extractAuditResponses(row.responses),
-    result: extractAuditResult(row.result),
-  }
+async function toRecords(
+  rows: FormSubmission[]
+): Promise<FormSubmissionRecord[]> {
+  const ids = (values: Array<string | null>) => [
+    ...new Set(values.filter((value): value is string => value !== null)),
+  ]
+  const { people, archivedLeadIds } = await getFormSubmissionHandlers(
+    ids(rows.map(row => row.acknowledgedBy)),
+    ids(rows.map(row => row.leadId))
+  )
+  return rows.map(row => {
+    const handler = row.acknowledgedBy ? people.get(row.acknowledgedBy) : null
+    return {
+      ...row,
+      responses: extractAuditResponses(row.responses),
+      result: extractAuditResult(row.result),
+      handledByName: handler?.name ?? null,
+      handledByHasPhoto: handler?.hasPhoto ?? false,
+      leadArchived: row.leadId !== null && archivedLeadIds.has(row.leadId),
+    }
+  })
 }
 
 export const fetchFormSubmissions = cache(
@@ -74,6 +93,7 @@ export const fetchFormSubmissions = cache(
       search,
       hasContact,
       spam,
+      state,
       sort,
     }: FetchOptions
   ): Promise<FormSubmissionsPage> => {
@@ -92,6 +112,7 @@ export const fetchFormSubmissions = cache(
         search,
         hasContact,
         spam,
+        state,
         sort,
       }),
       countFormSubmissions({
@@ -103,13 +124,14 @@ export const fetchFormSubmissions = cache(
         search,
         hasContact,
         spam,
+        state,
       }),
       // Tab-scoped only: same active/archive slice, filters stripped.
       countFormSubmissions({ archived }),
     ])
 
     return {
-      items: rows.map(toRecord),
+      items: await toRecords(rows),
       totalCount,
       unfilteredTotalCount,
       totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
@@ -139,6 +161,7 @@ export const fetchFormSubmissionById = cache(
       throw new NotFoundError('Submission not found')
     }
 
-    return toRecord(row)
+    const [record] = await toRecords([row])
+    return record
   }
 )
