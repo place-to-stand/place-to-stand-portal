@@ -34,9 +34,13 @@ export async function recordTwoFactorApproval(
   const admin = getSupabaseServiceClient().auth.admin
   const { data, error } = await admin.getUserById(userId)
   if (error || !data.user) throw error ?? new Error('User not found')
+  // Database time, as `auth.sessions.created_at` is what it's compared with.
+  const [{ now }] = await db.execute<{ now: string | Date }>(
+    sql`select now() as now`
+  )
   await writeRecord(
     userId,
-    withApproval(readRecord(data.user.app_metadata), clientId, new Date())
+    withApproval(readRecord(data.user.app_metadata), clientId, new Date(now))
   )
 }
 
@@ -62,6 +66,9 @@ export async function oauthSessionHasTwoFactor(
   clientId: string
 ): Promise<boolean> {
   if (typeof sessionId !== 'string' || !sessionId) return false
+  const record = readRecord(user.app_metadata)
+  // Supabase has checked the token's session; one that claimed before counts.
+  if (record.sessions.includes(sessionId)) return true
   try {
     const rows = await db.execute<{ id: string; created_at: string | Date }>(
       sql`select id::text, created_at from auth.sessions where user_id = ${user.id}::uuid and oauth_client_id = ${clientId}::uuid`
@@ -73,16 +80,7 @@ export async function oauthSessionHasTwoFactor(
     const session = appSessions.find(row => row.id === sessionId)
     if (!session) return false
 
-    const record = readRecord(user.app_metadata)
-    if (record.sessions.includes(sessionId)) return true
-
-    const claimed = approvalClaimedBy(
-      record,
-      clientId,
-      session,
-      appSessions,
-      new Date()
-    )
+    const claimed = approvalClaimedBy(record, clientId, session, appSessions)
     if (!claimed) return false
 
     const live = await db.execute<{ id: string }>(

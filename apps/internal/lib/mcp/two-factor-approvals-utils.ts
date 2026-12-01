@@ -13,9 +13,11 @@
  * - `sessions`: app sessions that have claimed one.
  *
  * An app session claims an approval of its app when it is the first session
- * of that app to begin after it: the app swaps its code at once, so a
- * session made around the page has to win a race of a second or two, and
- * the real app is then refused, which shows.
+ * of that app to begin after it, within a few minutes. Both times come from
+ * the database clock. The real app swaps its code as soon as the page sends
+ * it back, so someone holding only the password would have to start a
+ * session in that gap of a second or so. If they do, the real app is asked
+ * to connect again.
  */
 
 /** `app_metadata` key; only the service key can write app metadata. */
@@ -23,9 +25,6 @@ export const OAUTH_APPROVALS_KEY = 'pts_oauth_two_factor'
 
 /** From approval to code exchange: the code lives 3 minutes; allow for slow clients. */
 export const APPROVAL_WINDOW_MS = 5 * 60_000
-
-/** The approval is stamped just after Supabase's; allow for clock difference. */
-export const CLOCK_SLACK_MS = 5_000
 
 /** Unclaimed approvals kept at once. */
 export const MAX_APPROVALS = 10
@@ -59,9 +58,9 @@ export function readRecord(appMetadata: unknown): OAuthTwoFactorRecord {
 }
 
 const fresh = (approval: OAuthApproval, now: Date) =>
-  now.getTime() - Date.parse(approval.at) <= APPROVAL_WINDOW_MS + CLOCK_SLACK_MS
+  now.getTime() - Date.parse(approval.at) <= APPROVAL_WINDOW_MS
 
-/** Adds an approval made on the consent page, dropping stale ones. */
+/** Adds an approval made on the consent page (at database time `now`), dropping stale ones. */
 export function withApproval(
   record: OAuthTwoFactorRecord,
   clientId: string,
@@ -78,19 +77,20 @@ export function withApproval(
 
 /**
  * The approval `session` claims: one of its app's whose first session after
- * it is this one. `appSessions` are the app's sessions for this person.
+ * it is this one, begun within the window. `appSessions` are the app's
+ * sessions for this person. The window runs from the approval to the
+ * session's start, so an app that makes its first request later still counts.
  */
 export function approvalClaimedBy(
   record: OAuthTwoFactorRecord,
   clientId: string,
   session: OAuthSession,
-  appSessions: OAuthSession[],
-  now: Date
+  appSessions: OAuthSession[]
 ): OAuthApproval | null {
   const created = session.createdAt.getTime()
   for (const approval of record.approvals) {
-    if (approval.clientId !== clientId || !fresh(approval, now)) continue
-    const from = Date.parse(approval.at) - CLOCK_SLACK_MS
+    if (approval.clientId !== clientId) continue
+    const from = Date.parse(approval.at)
     if (created < from || created > from + APPROVAL_WINDOW_MS) continue
     // Sessions that claimed an earlier approval don't count against it.
     const first = appSessions
