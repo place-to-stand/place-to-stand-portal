@@ -19,6 +19,9 @@ here, unless its description says `Changelog: none`.
 - **Recent items:** the records you opened lately, at the top of Ctrl K and in a new Home widget. They're kept in your browser.
 - **Lists:** hover the icon beside a count (people on a company, projects on a client) to see the records, as well as the number.
 - **Logo:** the logo matches the new website: a solid frame, and the square spins when you hover it.
+- **Leads:** Archiving a lead from its sheet now closes it and keeps you on the board, instead of sometimes jumping to the Archive tab with the lead open again.
+- **Reference:** opening Reference from the sidebar no longer flashes an empty gray page first.
+- **Fixes:** keyboard shortcut keys, the logo and a few small labels are back to their usual size after a library update shrank their line height.
 
 ## Week of November 23, 2026
 

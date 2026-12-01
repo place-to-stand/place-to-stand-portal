@@ -420,7 +420,7 @@ export function ProductCatalogSection({
               />
               <Label
                 htmlFor='product-is-active'
-                className='text-sm font-normal'
+                className='text-sm leading-5 font-normal'
               >
                 Active
               </Label>
@@ -508,7 +508,7 @@ export function ProductCatalogSection({
               <div className='space-y-1'>
                 <Label
                   htmlFor='product-creates-hour-block'
-                  className='text-sm font-normal'
+                  className='text-sm leading-5 font-normal'
                 >
                   Creates hour block
                 </Label>

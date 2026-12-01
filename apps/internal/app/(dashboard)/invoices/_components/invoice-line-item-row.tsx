@@ -171,7 +171,7 @@ function LineItemRow({
               name={`lineItems.${index}.productCatalogItemId`}
               render={({ field }) => (
                 <FormItem className='flex-1'>
-                  <FormLabel className='text-xs'>Item type</FormLabel>
+                  <FormLabel className='text-xs leading-4'>Item type</FormLabel>
                   <FormControl>
                     <SearchableCombobox
                       name={field.name}
@@ -207,7 +207,7 @@ function LineItemRow({
             name={`lineItems.${index}.description`}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className='text-xs'>Description</FormLabel>
+                <FormLabel className='text-xs leading-4'>Description</FormLabel>
                 <FormControl>
                   <Input
                     {...field}
@@ -228,7 +228,7 @@ function LineItemRow({
             name={`lineItems.${index}.quantity`}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className='text-xs'>Qty</FormLabel>
+                <FormLabel className='text-xs leading-4'>Qty</FormLabel>
                 <FormControl>
                   <Input
                     {...field}
@@ -251,7 +251,7 @@ function LineItemRow({
           />
           {isCatalogItem ? (
             <div className={FIELD_STACK_CLASS}>
-              <Label className='text-xs'>Unit price</Label>
+              <Label className='text-xs leading-4'>Unit price</Label>
               <div
                 className={cn(
                   'flex h-9 items-center rounded-md border px-3 text-sm',
@@ -267,7 +267,9 @@ function LineItemRow({
               name={`lineItems.${index}.unitPrice`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className='text-xs'>Unit price</FormLabel>
+                  <FormLabel className='text-xs leading-4'>
+                    Unit price
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -290,7 +292,7 @@ function LineItemRow({
             />
           )}
           <div className={FIELD_STACK_CLASS}>
-            <Label className='text-xs'>Amount</Label>
+            <Label className='text-xs leading-4'>Amount</Label>
             <div
               className={cn(
                 'flex h-9 items-center rounded-md border px-3 text-sm',
@@ -311,7 +313,7 @@ function LineItemRow({
 
         {/* Min quantity advisory warning */}
         {showMinQuantityWarning ? (
-          <Alert variant='warning' className='py-1.5 text-xs'>
+          <Alert variant='warning' className='py-1.5 text-xs leading-4'>
             <TriangleAlert />
             <AlertContent>
               <AlertDescription>
