@@ -8,7 +8,7 @@
 - **Reuse > Rebuild:** Prefer existing modules, utilities, and shadcn components. Flag gaps before introducing new abstractions.
 - **Guardrails:** Do not add, remove, or upgrade dependencies by hand, and never hand-edit lockfiles or Supabase migrations. Use the prescribed CLIs so `package-lock.json` and the schema stay in sync. Editing other `package.json` config — scripts, workspace fields — is fine and needs no approval. The test: if a change would require a lockfile update, stop and ask; if not, make it.
 - **Verification:** Always run build, linting, type-checking, and targeted tests for any touched surface. Share command results or blockers with the user.
-- **Documentation:** Update or create README snippets, inline comments, and changelog notes whenever behavior or interfaces shift.
+- **Documentation:** Update or create README snippets and inline comments whenever behavior or interfaces shift; add a What's new line only when a change alters how people use the portal.
 
 ## **1. Technical Stack**
 
@@ -112,7 +112,7 @@
 
 - **Living Docs:** Update `docs/prds` and API references when behavior changes. Include diagrams for complex flows.
 - **Developer Notes:** Add inline comments sparingly to explain non-obvious logic, especially around performance or security decisions.
-- **Changelogs:** Record noteworthy updates (features, migrations, dependency bumps) in a shared changelog or release notes file.
+- **Changelogs:** What's new (`apps/internal/CHANGELOG.md`) is for the people who use the portal: add a line only when a change alters how they use it. Looks, layout, wording, bug fixes, speed, migrations and dependency bumps get `Changelog: none` in the PR description instead (see the file's own note).
 
 <!-- BEGIN:turborepo-agent-rules -->
 
