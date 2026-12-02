@@ -8,8 +8,9 @@
  * with the PR description in PR_BODY. It passes when the PR:
  *   - changes nothing people can see (no app or shared UI code), or
  *   - adds a new `- **Area:** change` line to CHANGELOG.md, or
- *   - has a line `Changelog: none` in its description, for changes nobody
- *     sees (dependencies, tests, lint). The skip is in the open, for review.
+ *   - has a line `Changelog: none` in its description, for changes that
+ *     don't alter how people use the portal: looks, layout, wording, bug
+ *     fixes, speed, dependencies, migrations, tests, lint. The skip is in the open, for review.
  *
  * It can tell a line was added, not whether it says anything useful:
  * review checks the wording.
@@ -37,7 +38,8 @@ const SKIP = 'Changelog: none'
 
 /**
  * `addedLines`: lines the PR adds to CHANGELOG.md. `baseLines`: the file on
- * the base branch, so rewording or moving an old entry doesn't count as new.
+ * the base branch, so moving an old entry unchanged doesn't count as new (a
+ * reworded one does: review checks it).
  */
 export function checkChangelog({ files, addedLines, baseLines = [], body }) {
   const visible = files.filter(
@@ -91,16 +93,18 @@ function main() {
   }
   console.error(
     [
-      `This pull request changes what people see but adds no line to ${CHANGELOG}.`,
+      `This pull request changes the apps or shared UI but adds no line to ${CHANGELOG}.`,
       '',
-      "Either add one under this week's heading:",
-      '  - **Area:** what changed, in plain words for staff.',
-      '',
-      'or, if nobody will notice the change (dependencies, tests, lint),',
-      'add this line to the pull request description:',
+      'Most pull requests need no line. If this one does not change how people',
+      'use the portal (looks, layout, wording, bug fixes, speed, dependencies,',
+      'migrations, tests, lint), add this line to the pull request description:',
       `  ${SKIP}`,
       '',
-      'Changed files people can see:',
+      'Only if people can now do something new, or do something differently,',
+      "add one short line under this week's heading:",
+      '  - **Area:** what people can now do, in plain words for staff.',
+      '',
+      'Changed app files:',
       ...result.visible.slice(0, 20).map(file => `  ${file}`),
     ].join('\n')
   )

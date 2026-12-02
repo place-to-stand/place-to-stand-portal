@@ -123,37 +123,15 @@ What it does and why
 Step-by-step for users
 ```
 
-### 5. Changelog Entry
+### 5. What's new line
 
-Per AGENTS.md guidelines:
+`apps/internal/CHANGELOG.md` is the portal's What's new list, read by staff. Add a line only when the change alters how people use the portal (something new to do, a step gone or changed, something found in a new place); otherwise put `Changelog: none` in the PR description. One line of at most 200 characters under this week's `## Week of <Month> <day>, <year>` heading (the Monday):
 
 ```markdown
-## [Version] - YYYY-MM-DD
-
-### Added
-
-- New features
-
-### Changed
-
-- Modifications to existing functionality
-
-### Fixed
-
-- Bug fixes
-
-### Deprecated
-
-- Soon-to-be removed features
-
-### Removed
-
-- Removed features
-
-### Security
-
-- Security-related changes
+- **Area:** what people can now do, in plain words.
 ```
+
+The file's own note has the full rule.
 
 ## Output Locations
 
@@ -178,4 +156,4 @@ Per AGENTS.md:
 - Update docs when behavior changes
 - Include examples for complex features
 - Document "why" not just "what"
-- Per AGENTS.md: record noteworthy updates in changelog
+- Add a What's new line only when people use the portal differently (see section 5)
