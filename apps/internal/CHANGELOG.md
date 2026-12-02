@@ -13,6 +13,7 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Companies:** the Origination and Closer photos sit in the middle of the row, level with the other columns, instead of a little high.
 - **Feedback:** a project's feedback settings (Take feedback, the portal's own feedback, website allowlist, widget key) moved to Edit project and save with the project. The Feedback tab now shows just the reports. Only an internal project can take the portal's own feedback, and the switch shows only while no other project has it. The widget key sits above the website allowlist, with a Copy button.
 - **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
 - **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
