@@ -1,3 +1,5 @@
+// permission: public — the business logo, shown before anyone signs in
+
 import { NextResponse } from 'next/server'
 
 import { isBusinessImageKind, readBusinessImage } from '@pts/db/business'

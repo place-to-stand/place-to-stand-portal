@@ -1,3 +1,5 @@
+// permission: public — the business logo as PNG, for email clients
+
 import { NextResponse } from 'next/server'
 
 import { isBusinessImageKind, readBusinessImage } from '@pts/db/business'
