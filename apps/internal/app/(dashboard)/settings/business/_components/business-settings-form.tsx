@@ -67,28 +67,28 @@ const IMAGE_SLOTS: {
     label: 'Logo, light mode',
     shape: 'wide',
     ground: 'light',
-    hint: 'Wide image up to 256 KB. PNG, JPEG, WEBP or SVG. For light mode, and invoice PDFs if PNG or JPEG.',
+    hint: 'PNG or JPEG, up to 256 KB.',
   },
   {
     kind: 'logo-dark',
     label: 'Logo, dark mode',
     shape: 'wide',
     ground: 'dark',
-    hint: 'Wide image up to 256 KB. PNG, JPEG, WEBP or SVG. For dark mode and sign-in, and emails if PNG or JPEG.',
+    hint: 'PNG or JPEG, up to 256 KB.',
   },
   {
     kind: 'icon',
     label: 'Icon, light mode',
     shape: 'square',
     ground: 'light',
-    hint: 'Square image up to 256 KB. PNG, JPEG, WEBP or SVG. For light mode; a PNG or JPEG is also the browser tab icon.',
+    hint: 'PNG or JPEG, up to 256 KB.',
   },
   {
     kind: 'icon-dark',
     label: 'Icon, dark mode',
     shape: 'square',
     ground: 'dark',
-    hint: 'Square image up to 256 KB. PNG, JPEG, WEBP or SVG. For dark mode and sign-in.',
+    hint: 'PNG or JPEG, up to 256 KB.',
   },
 ]
 
