@@ -93,7 +93,7 @@ const isStructurallyEqual = (a: unknown, b: unknown): boolean => {
  *
  * Compare the whole row, never a fingerprint of a few fields: many changes
  * don't touch `updated_at` (logging time bumps `loggedHours`; attachments,
- * assignees, accepted_at, due_on written by the calendar route), and a
+ * assignees, due_on written by the calendar route), and a
  * fingerprint would drop them after `router.refresh()` until a hard reload.
  */
 export const areTaskCollectionsEqual = (
@@ -231,8 +231,8 @@ export const buildBoardPath = (
     return withQuery(`${rootPath}/${BOARD_VIEW_SEGMENTS.feedback}`)
   }
 
-  if (view === 'review') {
-    return withQuery(`${rootPath}/${BOARD_VIEW_SEGMENTS.review}`)
+  if (view === 'archive') {
+    return withQuery(`${rootPath}/${BOARD_VIEW_SEGMENTS.archive}`)
   }
 
   return withQuery(`${rootPath}/${BOARD_VIEW_SEGMENTS.board}`)
@@ -256,10 +256,6 @@ export const groupTasksByColumn = (
     .forEach(task => {
       const status = task.status
       if (!columnIds.has(status as BoardColumnId)) {
-        return
-      }
-
-      if (status === 'DONE' && task.accepted_at) {
         return
       }
 

@@ -13,7 +13,6 @@ export const TASK_STATUS_HUES = {
   IN_PROGRESS: 'emerald',
   BLOCKED: 'amber',
   DONE: 'neutral',
-  ACCEPTED: 'neutral',
   ARCHIVED: 'neutral',
 } as const satisfies Record<string, BadgeTint>
 
@@ -22,7 +21,6 @@ export const TASK_STATUS_TINTS = {
   IN_PROGRESS: BADGE_TINTS[TASK_STATUS_HUES.IN_PROGRESS],
   BLOCKED: BADGE_TINTS[TASK_STATUS_HUES.BLOCKED],
   DONE: BADGE_TINTS[TASK_STATUS_HUES.DONE],
-  ACCEPTED: BADGE_TINTS[TASK_STATUS_HUES.ACCEPTED],
   ARCHIVED: BADGE_TINTS[TASK_STATUS_HUES.ARCHIVED],
 } as const
 
@@ -31,7 +29,6 @@ export const TASK_STATUS_LABELS = {
   IN_PROGRESS: 'In progress',
   BLOCKED: 'Blocked',
   DONE: 'Done',
-  ACCEPTED: 'Accepted',
   ARCHIVED: 'Archived',
 } as const
 

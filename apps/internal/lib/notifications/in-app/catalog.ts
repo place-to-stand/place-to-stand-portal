@@ -84,7 +84,7 @@ export const IN_APP_NOTIFICATIONS: InAppNotificationGroup[] = [
         recipients: 'Each assignee who can work the task.',
         when: 'The morning after an open task’s due date (business time zone), once per due date.',
         notWhen:
-          'Not for Done or accepted tasks, and not on the due date itself: My Tasks shows what’s due today.',
+          'Not for Done tasks, and not on the due date itself: My Tasks shows what’s due today.',
       },
     ],
   },

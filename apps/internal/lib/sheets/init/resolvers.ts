@@ -280,7 +280,7 @@ const resolveTaskInit: SheetInitResolver<'task'> = async (user, id) => {
   if (!home) {
     throw new NotFoundError('Task not found')
   }
-  // Archived tasks open too: the Review tab stacks them over other sheets.
+  // Archived tasks open too: the Archive tab stacks them over other sheets.
   await ensureTaskWorkAccess(user, id, { includeArchived: true })
 
   // A lead task has no project to hydrate: load the task alone.

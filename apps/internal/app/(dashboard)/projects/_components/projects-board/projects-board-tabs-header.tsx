@@ -22,14 +22,14 @@ import { cn } from '@/lib/utils'
 import type { ProjectActionControls } from './projects-board-tabs'
 
 type ProjectsBoardTabsHeaderProps = {
-  initialTab: 'board' | 'activity' | 'review' | 'timeLogs' | 'feedback'
+  initialTab: 'board' | 'activity' | 'archive' | 'timeLogs' | 'feedback'
   boardHref: string
   activityHref: string
-  reviewHref: string
+  archiveHref: string
   timeLogsHref: string
   feedbackReportsHref: string
   activityDisabled: boolean
-  reviewDisabled: boolean
+  archiveDisabled: boolean
   timeLogsDisabled: boolean
   feedbackReportsDisabled: boolean
   /** Project members see the Tasks tab only. */
@@ -48,11 +48,11 @@ export function ProjectsBoardTabsHeader(props: ProjectsBoardTabsHeaderProps) {
     initialTab,
     boardHref,
     activityHref,
-    reviewHref,
+    archiveHref,
     timeLogsHref,
     feedbackReportsHref,
     activityDisabled,
-    reviewDisabled,
+    archiveDisabled,
     timeLogsDisabled,
     feedbackReportsDisabled,
     tasksOnly = false,
@@ -69,12 +69,6 @@ export function ProjectsBoardTabsHeader(props: ProjectsBoardTabsHeaderProps) {
       ? []
       : [
           {
-            value: 'review',
-            label: 'Review',
-            href: reviewHref,
-            disabled: reviewDisabled,
-          },
-          {
             value: 'timeLogs',
             label: 'Time logs',
             href: timeLogsHref,
@@ -85,6 +79,12 @@ export function ProjectsBoardTabsHeader(props: ProjectsBoardTabsHeaderProps) {
             label: 'Feedback',
             href: feedbackReportsHref,
             disabled: feedbackReportsDisabled,
+          },
+          {
+            value: 'archive',
+            label: 'Archive',
+            href: archiveHref,
+            disabled: archiveDisabled,
           },
           {
             value: 'activity',
@@ -122,31 +122,6 @@ export function ProjectsBoardTabsHeader(props: ProjectsBoardTabsHeaderProps) {
         </TabsTrigger>
         {tasksOnly ? null : (
           <>
-            <TabsTrigger
-              value='review'
-              className={TOOLBAR_TAB_CLASS}
-              asChild
-              disabled={reviewDisabled}
-            >
-              <Link
-                href={reviewHref}
-                prefetch={false}
-                aria-disabled={reviewDisabled}
-                tabIndex={reviewDisabled ? -1 : undefined}
-                onClick={event => {
-                  if (reviewDisabled) {
-                    event.preventDefault()
-                    return
-                  }
-                  startBoardTabInteraction(initialTab, 'review')
-                }}
-                className={
-                  reviewDisabled ? 'pointer-events-none opacity-50' : undefined
-                }
-              >
-                Review
-              </Link>
-            </TabsTrigger>
             <TabsTrigger
               value='timeLogs'
               className={TOOLBAR_TAB_CLASS}
@@ -199,6 +174,31 @@ export function ProjectsBoardTabsHeader(props: ProjectsBoardTabsHeaderProps) {
                 }
               >
                 Feedback
+              </Link>
+            </TabsTrigger>
+            <TabsTrigger
+              value='archive'
+              className={TOOLBAR_TAB_CLASS}
+              asChild
+              disabled={archiveDisabled}
+            >
+              <Link
+                href={archiveHref}
+                prefetch={false}
+                aria-disabled={archiveDisabled}
+                tabIndex={archiveDisabled ? -1 : undefined}
+                onClick={event => {
+                  if (archiveDisabled) {
+                    event.preventDefault()
+                    return
+                  }
+                  startBoardTabInteraction(initialTab, 'archive')
+                }}
+                className={
+                  archiveDisabled ? 'pointer-events-none opacity-50' : undefined
+                }
+              >
+                Archive
               </Link>
             </TabsTrigger>
             <TabsTrigger

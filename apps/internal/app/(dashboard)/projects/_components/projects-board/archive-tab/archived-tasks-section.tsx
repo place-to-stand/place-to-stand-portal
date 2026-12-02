@@ -20,41 +20,37 @@ import {
 import { cn } from '@/lib/utils'
 
 import type { RenderAssigneeFn } from '../../../../../../lib/projects/board/board-selectors'
-import type { ReviewActionKind } from './review-tab.types'
-import { ReviewTaskDataCells } from './review-task-data-cells'
-import { useReviewTaskSort } from './review-task-sort'
+import { ArchiveTaskDataCells } from './archive-task-data-cells'
+import { useArchiveTaskSort } from './archive-task-sort'
 import { PagePanel } from '@/components/layout/page-panel'
 import {
   CLICKABLE_ROW_CLASS,
   getClickableRowProps,
 } from '@/lib/table/clickable-row'
 
-type ReviewArchivedSectionProps = {
+type ArchivedTasksSectionProps = {
   tasks: TaskWithRelations[]
   canManageTasks: boolean
   renderAssignees: RenderAssigneeFn
   onEditTask: (task: TaskWithRelations) => void
   onRestoreTask: (taskId: string) => void
   activeSheetTaskId: string | null
-  reviewActionTaskId: string | null
-  reviewActionType: ReviewActionKind | null
-  isReviewActionPending: boolean
+  /** The task whose restore is saving, if any. */
+  restoringTaskId: string | null
 }
 
 const ARCHIVED_BADGE = getTaskStatusToken('ARCHIVED')
 
-export function ReviewArchivedSection({
+export function ArchivedTasksSection({
   tasks,
   canManageTasks,
   renderAssignees,
   onEditTask,
   onRestoreTask,
   activeSheetTaskId,
-  reviewActionTaskId,
-  reviewActionType,
-  isReviewActionPending,
-}: ReviewArchivedSectionProps) {
-  const { sorted, heads } = useReviewTaskSort(tasks, 'deleted_at')
+  restoringTaskId,
+}: ArchivedTasksSectionProps) {
+  const { sorted, heads } = useArchiveTaskSort(tasks)
   return (
     <PagePanel flush>
       <div className='border-b px-4 py-3'>
@@ -95,18 +91,13 @@ export function ReviewArchivedSection({
               </TableRow>
             ) : (
               sorted.map(task => {
-                const isRestoreAction =
-                  isReviewActionPending &&
-                  reviewActionTaskId === task.id &&
-                  reviewActionType === 'restore'
+                const isRestoreAction = restoringTaskId === task.id
                 const blockOtherActions =
-                  isReviewActionPending && reviewActionTaskId !== task.id
+                  restoringTaskId !== null && restoringTaskId !== task.id
                 const disabledReason = blockOtherActions
                   ? 'Please wait for the current task update to finish.'
                   : null
                 const isActive = task.id === activeSheetTaskId
-                const updatedOverride =
-                  task.deleted_at ?? task.updated_at ?? null
 
                 return (
                   <RecordContextMenu
@@ -128,10 +119,9 @@ export function ReviewArchivedSection({
                         isActive ? 'bg-primary/5' : 'hover:bg-muted/50'
                       )}
                     >
-                      <ReviewTaskDataCells
+                      <ArchiveTaskDataCells
                         task={task}
                         renderAssignees={renderAssignees}
-                        updatedAtOverride={updatedOverride}
                       />
                       <TableCell className='text-right max-md:ml-auto'>
                         <RecordRowActions>

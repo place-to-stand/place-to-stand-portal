@@ -6,25 +6,23 @@ import type { TaskWithRelations } from '@/lib/types'
 import type { RenderAssigneeFn } from '../../../../../../lib/projects/board/board-selectors'
 import {
   formatDueDate,
-  formatUpdatedAt,
+  formatRelativeDate,
   summarizeAssignees,
-} from './review-tab-helpers'
+} from './archive-tab-helpers'
 
-type ReviewTaskDataCellsProps = {
+type ArchiveTaskDataCellsProps = {
   task: TaskWithRelations
   renderAssignees: RenderAssigneeFn
-  updatedAtOverride?: string | null | undefined
 }
 
-export function ReviewTaskDataCells({
+export function ArchiveTaskDataCells({
   task,
   renderAssignees,
-  updatedAtOverride,
-}: ReviewTaskDataCellsProps) {
+}: ArchiveTaskDataCellsProps) {
   const commentCount = task.commentCount ?? 0
   const attachmentCount = task.attachmentCount ?? task.attachments?.length ?? 0
   const assignedSummary = summarizeAssignees(task, renderAssignees)
-  const updatedValue = updatedAtOverride ?? task.updated_at ?? null
+  const archivedAt = task.deleted_at ?? task.updated_at ?? null
 
   return (
     <>
@@ -69,8 +67,8 @@ export function ReviewTaskDataCells({
       <TableCell label='Due' className='text-muted-foreground text-sm'>
         {formatDueDate(task.due_on ?? null)}
       </TableCell>
-      <TableCell label='Updated' className='text-muted-foreground text-sm'>
-        {formatUpdatedAt(updatedValue)}
+      <TableCell label='Archived' className='text-muted-foreground text-sm'>
+        {formatRelativeDate(archivedAt)}
       </TableCell>
     </>
   )

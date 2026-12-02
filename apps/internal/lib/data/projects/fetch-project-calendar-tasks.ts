@@ -16,7 +16,6 @@ type TaskRow = {
   title: string
   description: string | null
   status: DbTask['status']
-  acceptedAt: string | null
   completedAt: string | null
   dueOn: string | null
   createdBy: string | null
@@ -55,7 +54,6 @@ export async function fetchProjectCalendarTasks({
       title: tasksTable.title,
       description: tasksTable.description,
       status: tasksTable.status,
-      acceptedAt: tasksTable.acceptedAt,
       completedAt: tasksTable.completedAt,
       dueOn: tasksTable.dueOn,
       createdBy: tasksTable.createdBy,
@@ -112,7 +110,6 @@ export async function fetchProjectCalendarTasks({
     description: row.description,
     status: row.status,
     rank: row.rank,
-    accepted_at: row.acceptedAt,
     completed_at: row.completedAt,
     due_on: row.dueOn,
     created_by: row.createdBy ?? null,
@@ -131,7 +128,6 @@ export async function fetchProjectCalendarTasks({
   const normalized = rawTasks
     .filter(task => Boolean(task?.due_on))
     .map(task => normalizeRawTask(task))
-    .filter(task => !(task.status === 'DONE' && task.accepted_at))
 
   normalized.sort((a, b) => {
     const dueA = a.due_on ?? ''

@@ -13,7 +13,7 @@ export const formatDueDate = (value: string | null | undefined) => {
   return formatCalendarDate(value) ?? value
 }
 
-export const formatUpdatedAt = (value: string | null | undefined) => {
+export const formatRelativeDate = (value: string | null | undefined) => {
   if (!value) {
     return FALLBACK_DASH
   }
