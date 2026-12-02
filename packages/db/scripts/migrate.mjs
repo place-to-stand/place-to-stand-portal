@@ -20,9 +20,16 @@ const envFile = process.argv[2]
 if (envFile) {
   let values
   try {
-    values = parseEnv(readFileSync(envFile, 'utf8'))
+    // Drop a leading byte-order mark, or the first key would miss.
+    values = parseEnv(readFileSync(envFile, 'utf8').replace(/^\uFEFF/, ''))
   } catch {
     console.error(`Could not read ${envFile}`)
+    process.exit(1)
+  }
+  // The file must name the database itself: falling back to a DATABASE_URL
+  // in the shell could migrate the wrong one.
+  if (!values.DATABASE_URL) {
+    console.error(`${envFile} has no DATABASE_URL`)
     process.exit(1)
   }
   // The file wins over the shell (process.loadEnvFile would not overwrite).

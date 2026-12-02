@@ -1,7 +1,7 @@
 # Pre-commit: fix and format only the staged files. Fast on purpose: no
 # type-check and no build here; CI runs those (.github/workflows/ci.yml).
-# Installed into .git/hooks by lefthook's own install script on `npm install`
-# (allowed in package.json `allowScripts`), or by hand: `npx lefthook install`.
+# Installed into .git/hooks on `npm install` by the root `prepare` script
+# (scripts/install-git-hooks.mjs), or by hand: `npx lefthook install`.
 glob_matcher: doublestar
 
 pre-commit:

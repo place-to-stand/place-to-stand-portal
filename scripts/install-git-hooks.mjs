@@ -24,8 +24,16 @@ if (git('config', '--get', 'core.hooksPath').stdout.trim() === '.husky/_') {
   rmSync(join(root, '.husky'), { recursive: true, force: true })
 }
 
-const lefthook = join(root, 'node_modules', '.bin', 'lefthook')
-const result = spawnSync(lefthook, ['install'], { cwd: root, stdio: 'inherit' })
+// Through node, so it also works on Windows (.bin/lefthook is a shell script).
+const lefthook = join(root, 'node_modules', 'lefthook', 'bin', 'index.js')
+const result = existsSync(lefthook)
+  ? spawnSync(process.execPath, [lefthook, 'install'], {
+      cwd: root,
+      stdio: 'inherit',
+    })
+  : { status: 1 }
 if (result.status !== 0) {
-  console.warn('Could not install the git hooks. Run `npx lefthook install`.')
+  console.warn(
+    'Could not install the git hooks. Run `npx lefthook install --reset-hooks-path`.'
+  )
 }

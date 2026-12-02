@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "dev:prod": "node --env-file-if-exists=.env.local --env-file=.env.prod ../../node_modules/next/dist/bin/next dev --turbopack",
+    "dev:prod": "node scripts/dev-prod.mjs",
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "pts-lint",
