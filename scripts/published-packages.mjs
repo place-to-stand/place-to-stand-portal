@@ -3,4 +3,4 @@
  * stays private. Read by scripts/publish-packages.mjs and the Changeset PR
  * check (scripts/pr-checks/changeset.mjs).
  */
-export const PUBLISHED = ['packages/ui']
+export const PUBLISHED = ['packages/ui', 'packages/feedback']

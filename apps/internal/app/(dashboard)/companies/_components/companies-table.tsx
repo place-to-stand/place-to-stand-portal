@@ -41,7 +41,7 @@ import { BALANCE_TONE_CLASS, balanceTone } from '@/lib/billing/balance-tone'
 import { BillingTypeBadge } from '@/components/billing/billing-type-badge'
 import { ClientBadge } from '@/components/companies/client-badge'
 import { CompanyIcon } from '@/components/companies/company-icon'
-import { PersonAvatar } from '@/components/ui/user-avatar'
+import { PersonAvatar, PersonAvatarStack } from '@/components/ui/user-avatar'
 import { useViewerAccess } from '@/components/providers/viewer-access-provider'
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
 import {
@@ -386,7 +386,7 @@ export function CompaniesTable({
                         </TableCell>
                         <TableCell label='Closer' className='md:text-center'>
                           {company.closers.length ? (
-                            <span className='inline-flex -space-x-1.5 [&>span]:rounded-full [&>span]:ring-2 [&>span]:ring-[var(--card)]'>
+                            <PersonAvatarStack>
                               {company.closers.map(closer => (
                                 <PersonAvatar
                                   key={`${closer.kind}:${closer.id}`}
@@ -404,7 +404,7 @@ export function CompaniesTable({
                                   ariaLabel={`Closed by ${closer.name}`}
                                 />
                               ))}
-                            </span>
+                            </PersonAvatarStack>
                           ) : (
                             <EmptyValue />
                           )}

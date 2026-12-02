@@ -63,8 +63,7 @@ export function FeedbackWidget({
   theme,
   sessionReplay = postHogSessionReplay,
   onSent,
-  sentLink,
-  recipient = 'Place To Stand',
+  recipient,
   diagnostics = true,
 }: FeedbackWidgetProps) {
   const [state, dispatch] = useReducer(reducer, initialState)
@@ -241,8 +240,6 @@ export function FeedbackWidget({
     onSent?.(result.id)
   }
 
-  const link = state.sentId && sentLink ? sentLink(state.sentId) : null
-
   return (
     <ShadowHost onHost={onHost}>
       <div
@@ -330,7 +327,7 @@ export function FeedbackWidget({
 
         {view === 'sent' ? (
           <Layer modal={false}>
-            <SentNote side={side} link={link} onClose={close} />
+            <SentNote side={side} onClose={close} />
           </Layer>
         ) : null}
       </div>

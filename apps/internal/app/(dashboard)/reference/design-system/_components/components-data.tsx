@@ -51,7 +51,11 @@ import { LinkedRecordsHoverCell } from '@/components/ui/linked-records-hover-cel
 import { PaginationControls } from '@/components/ui/pagination-controls'
 import { RecordRowButton } from '@/components/ui/record-row-button'
 import { TruncationTooltip } from '@/components/ui/truncation-tooltip'
-import { PersonAvatar, UserAvatar } from '@/components/ui/user-avatar'
+import {
+  PersonAvatar,
+  PersonAvatarStack,
+  UserAvatar,
+} from '@/components/ui/user-avatar'
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
 import { cn } from '@/lib/utils'
 import { ProjectStatusBadge } from '@/components/projects/project-status-badge'
@@ -83,12 +87,12 @@ export function ComponentsAvatars() {
             />
           ))}
         </Example>
-        <Example caption='PersonAvatar: a stack in a table cell (hover)'>
-          <span className='flex -space-x-1.5 [&>span]:rounded-full [&>span]:ring-2 [&>span]:ring-[var(--card)]'>
+        <Example caption='PersonAvatarStack: several people in a table cell (hover)'>
+          <PersonAvatarStack>
             {['Ada Lovelace', 'Grace Hopper', 'Alan Turing'].map(name => (
               <PersonAvatar key={name} name={name} hasPhoto={false} />
             ))}
-          </span>
+          </PersonAvatarStack>
         </Example>
       </Specimen>
     </DesignSection>

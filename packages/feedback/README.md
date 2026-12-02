@@ -5,8 +5,8 @@ item) opens a panel with a screenshot of the page already attached. The
 visitor can mark it up (draw, arrow, box, text, hide), leave it out, and send a
 bug, request or question to the portal, where it lands in Feedback.
 
-Private for now: the internal portal uses it for its own Send feedback. It will
-be published once a client site runs it.
+It needs a portal to send to: the Place To Stand portal is open source, and
+each project in it has a widget key and a list of websites allowed to send.
 
 ```tsx
 import { FeedbackWidget } from '@placetostand/feedback'
@@ -28,10 +28,9 @@ that removes it.
   the `@placetostand/ui` look.
 - **Session replay:** reads PostHog from `window.posthog`; pass
   `sessionReplay` to supply it another way.
-- **Who gets it:** the panel's title names Place To Stand;
-  `recipient` changes the name.
-- **After sending:** `onSent(id)`, and `sentLink(id)` to show a link on the
-  thank-you.
+- **Who gets it:** `recipient` names them in the panel's title ("Send
+  feedback to Acme"); without it the title is "Send feedback".
+- **After sending:** `onSent(id)` gets the report's id.
 - **Allowed websites:** the portal refuses reports from any website not listed
   in the project sheet's Feedback section (or its linked Vercel domains).
 
@@ -64,3 +63,8 @@ and tokens as the portal. `npm run build:css` compiles `src/styles.css` (Tailwin
 plus the ui theme) into `src/generated/styles.ts`; `npm run lint` fails when it
 is stale. The site's styles don't reach the widget and the widget's don't reach
 the site.
+
+The compiled CSS holds the classes of the exact `@placetostand/ui` version it
+was built with, so the widget pins that version rather than a range: a newer
+ui could use classes the widget's CSS doesn't have. Each ui release re-releases
+the widget with the new version.

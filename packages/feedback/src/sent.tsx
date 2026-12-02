@@ -2,14 +2,12 @@ import { CircleCheck, X } from 'lucide-react'
 
 import { RowActionButton } from '@placetostand/ui/row-action-button'
 
-/** The thank-you after a report is in, with the site's link to it if any. */
+/** The thank-you after a report is in. */
 export function SentNote({
   side,
-  link,
   onClose,
 }: {
   side: 'left' | 'right'
-  link: { label: string; href: string } | null
   onClose: () => void
 }) {
   return (
@@ -21,15 +19,6 @@ export function SentNote({
       <CircleCheck className='text-success mt-0.5 size-5 shrink-0' />
       <div className='min-w-0 flex-1'>
         <p className='text-sm font-semibold'>Thanks, we got it.</p>
-        {link ? (
-          <a
-            href={link.href}
-            className='text-primary mt-1 inline-block text-sm font-medium underline-offset-4 hover:underline'
-            onClick={onClose}
-          >
-            {link.label}
-          </a>
-        ) : null}
       </div>
       <RowActionButton
         type='button'

@@ -14,6 +14,8 @@ here, unless its description says `Changelog: none`.
 ## Week of November 30, 2026
 
 - **Sign in:** two-factor sign-in. Staff set up an authenticator app at their next sign in and enter its code each time after. Manage your apps under Account, then Security; an admin can reset a person's apps from their sheet if they lose their phone. Client portal users can turn it on from Security in their menu.
+- **Send feedback:** the thank-you after sending is just the thanks; the "Open in Feedback" link is gone.
+- **Companies:** the Origination and Closer photos sit in the middle of the row, level with the other columns, instead of a little high.
 - **Toasts:** the Undo button lines up with the toast's title, and archiving a feedback report names the report in the toast instead of a bare "Open feedback".
 - **Submissions:** each submission is New until you turn it into a lead, close it or mark it as spam, and the list shows who did. Turn into lead makes a new lead from the name, email and message (using the person already on file for that email), then opens it, and the submission shows its lead as a card. Filter the list by state.
 - **Feedback:** a report opens in the same two-column layout as a submission: the report on the left, and its task card, state and session on the right. The task shows its report as a card too.
