@@ -50,8 +50,9 @@ export type WidgetAction =
   | { kind: 'markupDone'; marks: Mark[] }
   | { kind: 'markupCancel' }
   | { kind: 'sending' }
-  | { kind: 'sendFailed'; error: string }
-  | { kind: 'sent'; id: string }
+  /** `token` is the open the report was sent from. */
+  | { kind: 'sendFailed'; token: number; error: string }
+  | { kind: 'sent'; token: number; id: string }
 
 export const initialState: WidgetState = {
   view: 'closed',
@@ -135,11 +136,17 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
     case 'sending':
       return { ...state, sending: true, error: null }
     case 'sendFailed':
+      // Closed (or closed and opened again) while it went: nothing to show.
+      if (state.view === 'closed' || state.token !== action.token) return state
       return { ...state, sending: false, error: action.error }
     case 'sent':
+      // Opened again meanwhile: leave the new report alone.
+      if (state.token !== action.token) return state
       return {
         ...state,
-        view: 'sent',
+        // Closed while it went: it still arrived, so the message is done
+        // with, but the thanks would come out of nowhere.
+        view: state.view === 'closed' ? 'closed' : 'sent',
         sending: false,
         sentId: action.id,
         message: '',
