@@ -99,7 +99,6 @@ async function syncDueTaskNotifications(user: AppUser) {
         eq(taskAssignees.userId, user.id),
         isNull(taskAssignees.deletedAt),
         isNull(tasks.deletedAt),
-        isNull(tasks.acceptedAt),
         ne(tasks.status, 'DONE'),
         lt(tasks.dueOn, today),
         // Within the archive window, so a notice pruned 90 days after it was

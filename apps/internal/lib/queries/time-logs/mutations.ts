@@ -19,8 +19,7 @@ import type { ActivitySourceValue } from '@/lib/types'
 /**
  * Server-side eligibility check for linked tasks (the client-side filter and
  * disabled button are advisory only): every linked task must exist, belong to
- * the log's project and not be archived (soft-deleted). Accepted tasks are
- * explicitly allowed — the task sheet pre-links them.
+ * the log's project and not be archived (soft-deleted).
  * Runs inside the mutation transaction so a task archived after the dialog
  * opened still fails cleanly with a 400.
  */

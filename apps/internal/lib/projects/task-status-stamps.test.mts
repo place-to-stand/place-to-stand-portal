@@ -6,10 +6,9 @@ import { resolveTaskStatusStamps } from './task-status-stamps.ts'
 
 const STAMP = '2026-11-01T12:00:00.000Z'
 
-test('entering Done stamps completion and leaves acceptance alone', () => {
+test('entering Done stamps completion', () => {
   const stamps = resolveTaskStatusStamps('DONE', null)
   assert.ok(stamps.completedAt)
-  assert.equal('acceptedAt' in stamps, false)
 })
 
 test('staying Done keeps the original completion stamp', () => {
@@ -18,11 +17,10 @@ test('staying Done keeps the original completion stamp', () => {
   })
 })
 
-test('reopening clears completion and acceptance', () => {
+test('reopening clears completion', () => {
   for (const status of ['ON_DECK', 'IN_PROGRESS', 'BLOCKED']) {
     assert.deepEqual(resolveTaskStatusStamps(status, STAMP), {
       completedAt: null,
-      acceptedAt: null,
     })
   }
 })

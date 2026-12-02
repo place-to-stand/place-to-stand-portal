@@ -17,7 +17,6 @@ type TaskWithRelationsSelection = {
   description: string | null
   status: RawTaskWithRelations['status']
   rank: string
-  acceptedAt: string | null
   completedAt: string | null
   dueOn: string | null
   createdBy: string | null
@@ -41,7 +40,6 @@ type TaskAssigneeSelection = {
 
 type ProjectTaskCollections = {
   active: RawTaskWithRelations[]
-  accepted: RawTaskWithRelations[]
   archived: RawTaskWithRelations[]
 }
 
@@ -120,7 +118,6 @@ async function queryTasksWithRelations(
       description: tasks.description,
       status: tasks.status,
       rank: tasks.rank,
-      acceptedAt: tasks.acceptedAt,
       completedAt: tasks.completedAt,
       dueOn: tasks.dueOn,
       createdBy: tasks.createdBy,
@@ -196,7 +193,6 @@ async function queryTasksWithRelations(
     description: row.description,
     status: row.status ?? 'ON_DECK',
     rank: row.rank,
-    accepted_at: row.acceptedAt,
     completed_at: row.completedAt,
     due_on: row.dueOn,
     created_by: row.createdBy ?? null,
@@ -232,17 +228,8 @@ export async function listProjectTaskCollectionsWithRelations(
       return bTime - aTime
     })
 
-  const accepted = active
-    .filter(task => task.status === 'DONE' && Boolean(task.accepted_at))
-    .sort((a, b) => {
-      const aTime = a.accepted_at ? Date.parse(a.accepted_at) : 0
-      const bTime = b.accepted_at ? Date.parse(b.accepted_at) : 0
-      return bTime - aTime
-    })
-
   return {
     active,
-    accepted,
     archived,
   }
 }

@@ -568,17 +568,17 @@
   },
   {
     "type": "page",
+    "name": "/projects/[clientSlug]/[projectSlug]/archive",
+    "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/archive/page.tsx",
+    "kind": "capability",
+    "capability": "projects.admin_tabs"
+  },
+  {
+    "type": "page",
     "name": "/projects/[clientSlug]/[projectSlug]/feedback",
     "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/feedback/page.tsx",
     "kind": "capability",
     "capability": "feedback.manage"
-  },
-  {
-    "type": "page",
-    "name": "/projects/[clientSlug]/[projectSlug]/review",
-    "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/review/page.tsx",
-    "kind": "capability",
-    "capability": "projects.admin_tabs"
   },
   {
     "type": "page",
@@ -593,20 +593,6 @@
     "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/time-logs/page.tsx",
     "kind": "capability",
     "capability": "projects.admin_tabs"
-  },
-  {
-    "type": "action",
-    "name": "acceptDoneTasks",
-    "file": "apps/internal/app/(dashboard)/projects/actions/accept-done-tasks.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "action",
-    "name": "acceptTask",
-    "file": "apps/internal/app/(dashboard)/projects/actions/accept-task.ts",
-    "kind": "admin",
-    "capability": null
   },
   {
     "type": "action",
@@ -675,13 +661,6 @@
     "type": "action",
     "name": "deployPlan",
     "file": "apps/internal/app/(dashboard)/projects/actions/trigger-worker.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "action",
-    "name": "unacceptTask",
-    "file": "apps/internal/app/(dashboard)/projects/actions/unaccept-task.ts",
     "kind": "admin",
     "capability": null
   },

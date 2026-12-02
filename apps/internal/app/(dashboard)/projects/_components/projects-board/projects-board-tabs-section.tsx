@@ -7,11 +7,11 @@ type NavigationProps = Pick<
   ProjectsBoardTabsProps,
   | 'boardHref'
   | 'activityHref'
-  | 'reviewHref'
+  | 'archiveHref'
   | 'timeLogsHref'
   | 'feedbackReportsHref'
   | 'activityDisabled'
-  | 'reviewDisabled'
+  | 'archiveDisabled'
   | 'timeLogsDisabled'
   | 'feedbackReportsDisabled'
 >
@@ -44,21 +44,9 @@ type DragProps = Pick<
   | 'onBoardScroll'
 >
 
-type ReviewProps = Pick<
+type ArchiveProps = Pick<
   ProjectsBoardTabsProps,
-  | 'doneTasks'
-  | 'acceptedTasks'
-  | 'archivedTasks'
-  | 'onAcceptAllDone'
-  | 'acceptAllDisabled'
-  | 'acceptAllDisabledReason'
-  | 'isAcceptingDone'
-  | 'onAcceptTask'
-  | 'onUnacceptTask'
-  | 'onRestoreTask'
-  | 'reviewActionTaskId'
-  | 'reviewActionType'
-  | 'isReviewActionPending'
+  'archivedTasks' | 'onRestoreTask' | 'restoringTaskId'
 >
 
 type DropProps = Pick<ProjectsBoardTabsProps, 'recentlyMovedTaskId'>
@@ -73,7 +61,7 @@ export type ProjectsBoardTabsSectionProps = {
   navigation: NavigationProps
   board: BoardProps
   drag: DragProps
-  review: ReviewProps
+  archive: ArchiveProps
   drop: DropProps
   timeLogs: TimeLogsProps
 }
@@ -90,7 +78,7 @@ export function ProjectsBoardTabsSection({
   navigation,
   board,
   drag,
-  review,
+  archive,
   drop,
   timeLogs,
   tasksOnly = false,
@@ -103,7 +91,7 @@ export function ProjectsBoardTabsSection({
       {...navigation}
       {...board}
       {...drag}
-      {...review}
+      {...archive}
       {...drop}
       {...timeLogs}
       tasksOnly={tasksOnly}

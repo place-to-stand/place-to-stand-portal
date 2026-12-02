@@ -135,8 +135,8 @@ function projectScopeConditions(
 }
 
 /**
- * Shared row filter for tasks that still matter: not deleted, not on an
- * archived project, and not yet accepted.
+ * Shared row filter for tasks that still matter: not deleted and not on an
+ * archived project.
  */
 function assignedTaskConditions(userId: string | null) {
   return [
@@ -147,7 +147,6 @@ function assignedTaskConditions(userId: string | null) {
     isNull(tasksTable.deletedAt),
     // A lead task joins no project row, which reads as not archived.
     isNull(projectsTable.deletedAt),
-    isNull(tasksTable.acceptedAt),
   ]
 }
 
@@ -577,7 +576,7 @@ export async function getActiveTaskHome(
 
 /**
  * Where a task lives, archived or not: the task sheet in a stack opens
- * archived tasks too (the Review tab links them).
+ * archived tasks too (the Archive tab links them).
  */
 export async function getTaskHome(
   taskId: string

@@ -27,7 +27,7 @@ export const NO_PROJECTS_MESSAGE = 'No projects are available yet.'
 export const BOARD_VIEW_SEGMENTS = {
   board: 'tasks',
   activity: 'activity',
-  review: 'review',
+  archive: 'archive',
   timeLogs: 'time-logs',
   feedback: 'feedback',
 } as const

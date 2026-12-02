@@ -12,7 +12,7 @@ export function revalidateTaskViews() {
   revalidatePath('/projects')
   revalidatePath('/projects/[clientSlug]/[projectSlug]/tasks', 'page')
   revalidatePath('/projects/[clientSlug]/[projectSlug]/activity', 'page')
-  revalidatePath('/projects/[clientSlug]/[projectSlug]/review', 'page')
+  revalidatePath('/projects/[clientSlug]/[projectSlug]/archive', 'page')
   // Route id, not a concrete path: both views share `/my/tasks/[view]`.
   revalidatePath('/my/tasks/[view]', 'page')
 }

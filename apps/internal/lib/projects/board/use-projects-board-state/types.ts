@@ -43,12 +43,11 @@ export type ProjectsBoardState = {
   activeProject: ProjectWithRelations | null
   activeProjectTasks: TaskWithRelations[]
   activeProjectArchivedTasks: TaskWithRelations[]
-  activeProjectAcceptedTasks: TaskWithRelations[]
   canManageTasks: boolean
   memberDirectory: Map<string, MemberDirectoryEntry>
   /** Board render view: the DONE bucket is limited to the rolling window. */
   tasksByColumn: Map<string, TaskWithRelations[]>
-  /** Every unaccepted DONE task, unwindowed — the Review tab's source. */
+  /** Every DONE task, unwindowed. */
   allDoneTasks: TaskWithRelations[]
   /** Current Done window width in weeks. */
   doneWeeks: number

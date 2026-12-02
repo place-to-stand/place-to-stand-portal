@@ -50,7 +50,6 @@ export function assembleProjectsWithRelations({
   const activeTasksByProject = groupTasksByProject(relations.tasks)
   const archivedTasksByProject = groupTasksByProject(relations.archivedTasks)
   sortArchivedTasksByDeletedAt(archivedTasksByProject)
-  const acceptedTasksByProject = buildAcceptedTasksLookup(activeTasksByProject)
 
   return projects.map(project => ({
     ...project,
@@ -63,7 +62,6 @@ export function assembleProjectsWithRelations({
     members: membersByProject.get(project.id) ?? [],
     tasks: activeTasksByProject.get(project.id) ?? [],
     archivedTasks: archivedTasksByProject.get(project.id) ?? [],
-    acceptedTasks: acceptedTasksByProject.get(project.id) ?? [],
     burndown: buildProjectBurndown(
       project,
       clientHours,
@@ -172,26 +170,6 @@ function sortArchivedTasksByDeletedAt(
       return bTime - aTime
     })
   })
-}
-
-function buildAcceptedTasksLookup(
-  activeTasksByProject: Map<string, TaskWithRelations[]>
-): Map<string, TaskWithRelations[]> {
-  const lookup = new Map<string, TaskWithRelations[]>()
-
-  activeTasksByProject.forEach((tasks, projectId) => {
-    const accepted = tasks
-      .filter(task => task.status === 'DONE' && task.accepted_at !== null)
-      .sort((a, b) => {
-        const aTime = a.accepted_at ? Date.parse(a.accepted_at) : 0
-        const bTime = b.accepted_at ? Date.parse(b.accepted_at) : 0
-        return bTime - aTime
-      })
-
-    lookup.set(projectId, accepted)
-  })
-
-  return lookup
 }
 
 function buildProjectBurndown(

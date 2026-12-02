@@ -22,7 +22,7 @@ const findTaskAcrossProjects = (
   if (!taskId) return undefined
 
   for (const project of projects) {
-    // Archived tasks too: a link to one opens its sheet (Review, or a
+    // Archived tasks too: a link to one opens its sheet (Archive, or a
     // board link the route hydrated it for).
     const match =
       project.tasks.find(task => task.id === taskId) ??
