@@ -1,0 +1,64 @@
+import { z } from 'zod'
+
+import type { MsMemoryKind } from './types'
+
+/** The memory sheet's form, checked the same way in the sheet and on the server. */
+
+export const MS_MEMORY_KIND_VALUES = ['DECISION', 'FACT', 'ANSWER'] as const
+
+export const MS_MEMORY_KIND_LABELS: Record<MsMemoryKind, string> = {
+  DECISION: 'Decision',
+  FACT: 'Fact',
+  ANSWER: 'Answer',
+}
+
+export const MS_MEMORY_BODY_MAX_LENGTH = 2000
+export const MS_MEMORY_TITLE_MAX_LENGTH = 120
+
+export const memoryFormSchema = z.object({
+  companyId: z.uuid('Select a client'),
+  kind: z.enum(MS_MEMORY_KIND_VALUES),
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Give the memory a title')
+    .max(
+      MS_MEMORY_TITLE_MAX_LENGTH,
+      `A title must be ${MS_MEMORY_TITLE_MAX_LENGTH} characters or fewer.`
+    ),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Write what the runner should know')
+    .max(
+      MS_MEMORY_BODY_MAX_LENGTH,
+      `A memory must be ${MS_MEMORY_BODY_MAX_LENGTH} characters or fewer.`
+    ),
+  repo: z.string().trim(),
+  path: z.string().trim().max(300, 'A path must be 300 characters or fewer.'),
+  findingId: z.string(),
+})
+
+export type MemoryFormValues = z.infer<typeof memoryFormSchema>
+
+export const MEMORY_FORM_FIELDS = [
+  'companyId',
+  'kind',
+  'title',
+  'body',
+  'repo',
+  'path',
+  'findingId',
+] as const satisfies readonly (keyof MemoryFormValues)[]
+
+export const buildMemoryFormDefaults = (
+  companyId: string | undefined
+): MemoryFormValues => ({
+  companyId: companyId ?? '',
+  kind: 'DECISION',
+  title: '',
+  body: '',
+  repo: '',
+  path: '',
+  findingId: '',
+})

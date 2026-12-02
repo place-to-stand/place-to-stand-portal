@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Search } from 'lucide-react'
+import { FlaskConical, Search } from 'lucide-react'
 
 import {
   BrandLogo,
@@ -177,7 +177,9 @@ export function Sidebar({ user, badges, brand }: Props) {
                       <SidebarMenuButton
                         asChild
                         isActive={isActive}
-                        tooltip={item.label}
+                        tooltip={
+                          item.beta ? `${item.label} (beta)` : item.label
+                        }
                         className={cn(
                           'h-auto gap-2 rounded-sm px-2 py-1.5 text-xs leading-normal',
                           // No transitions at all. Width: snap between the
@@ -207,6 +209,15 @@ export function Sidebar({ user, badges, brand }: Props) {
                           <span className='transition-opacity duration-200 group-data-[collapsible=icon]:opacity-0'>
                             {item.label}
                           </span>
+                          {item.beta ? (
+                            <>
+                              <FlaskConical
+                                aria-hidden='true'
+                                className='ml-auto size-3 shrink-0 opacity-70 group-data-[collapsible=icon]:hidden'
+                              />
+                              <span className='sr-only'>(beta)</span>
+                            </>
+                          ) : null}
                           {badgeCount ? (
                             <span className='sr-only'>({badgeCount} new)</span>
                           ) : null}

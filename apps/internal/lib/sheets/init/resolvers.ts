@@ -47,9 +47,14 @@ import { getProjectById } from '@/lib/queries/projects'
 import type { ProjectWithClient } from '@/lib/projects/sheet/project-sheet-form'
 
 import { NEW_SHEET_VALUE } from '../entities'
+import {
+  resolveFindingInit,
+  resolveMemoryInit,
+  resolveRunInit,
+} from './managed-services'
 import type { SheetInitEntity, SheetInitPayloads } from './payloads'
 
-type SheetInitResolver<E extends SheetInitEntity> = (
+export type SheetInitResolver<E extends SheetInitEntity> = (
   user: AppUser,
   /** Param value: a validated UUID, or `new` for create sheets. */
   id: string
@@ -340,6 +345,9 @@ const RESOLVERS: {
   project: resolveProjectInit,
   lead: resolveLeadInit,
   company: resolveCompanyInit,
+  finding: resolveFindingInit,
+  run: resolveRunInit,
+  memory: resolveMemoryInit,
 }
 
 export const isSheetInitEntity = (value: string): value is SheetInitEntity =>

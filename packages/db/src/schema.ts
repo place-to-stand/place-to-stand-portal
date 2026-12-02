@@ -2653,3 +2653,508 @@ export const clientPortalAccess = pgView('client_portal_access', {
   /** The contact's portal login (always set: access needs a login). */
   userId: uuid('user_id'),
 }).existing()
+
+// Managed services: the runner (pts-managed-services) checks a client's apps
+// on a schedule and reports here. An app is a portal project; its repos,
+// Vercel and Supabase come from the project's existing links.
+
+export const managedServiceRunStatus = pgEnum('managed_service_run_status', [
+  'RUNNING',
+  'COMPLETED',
+  'FAILED',
+])
+export const managedServiceRating = pgEnum('managed_service_rating', [
+  'GREEN',
+  'YELLOW',
+  'RED',
+])
+export const managedServiceFindingStatus = pgEnum(
+  'managed_service_finding_status',
+  ['OPEN', 'RESOLVED', 'ACCEPTED_RISK', 'FALSE_POSITIVE']
+)
+export const managedServiceOccurrenceKind = pgEnum(
+  'managed_service_occurrence_kind',
+  ['FINDING', 'FLAGGED', 'DISMISSED']
+)
+export const managedServiceCadence = pgEnum('managed_service_cadence', [
+  'DAILY',
+  'WEEKLY',
+  'BIWEEKLY',
+  'MONTHLY',
+])
+export const managedServiceRunTrigger = pgEnum('managed_service_run_trigger', [
+  'MANUAL',
+  'SCHEDULED',
+])
+// What a schedule does on a day another schedule already runs its jobs.
+export const managedServiceScheduleOverlap = pgEnum(
+  'managed_service_schedule_overlap',
+  ['RUN_BOTH', 'SKIP']
+)
+/** A service a contract connects with a token (src/clients.ts in the runner, before). */
+export const managedServiceProvider = pgEnum('managed_service_provider', [
+  'VERCEL',
+  'SUPABASE',
+  'POSTHOG',
+  'GITHUB',
+])
+export const managedServiceMemoryKind = pgEnum('managed_service_memory_kind', [
+  'DECISION',
+  'FACT',
+  'ANSWER',
+])
+
+/** One per client company: whether it is monitored and how. */
+export const managedServiceConfigs = pgTable(
+  'managed_service_configs',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    companyId: uuid('company_id').notNull(),
+    enabled: boolean().default(true).notNull(),
+    // The client's key in the runner (its env var prefix, e.g. "pts"), until
+    // the runner reads client config from the portal.
+    runnerKey: text('runner_key'),
+    // { worker, verify, coordinator }: AI Gateway model ids.
+    models: jsonb().default({}).notNull(),
+    // Set up and reviewed: a contract is "Setting up" until someone
+    // activates it, and its schedules don't run before.
+    activatedAt: timestamp('activated_at', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    activatedBy: uuid('activated_by'),
+    // The full report someone triaged before activating (the baseline).
+    baselineRunId: uuid('baseline_run_id'),
+    // { requiredApprovals, protectedBranches, ... }
+    reviewPolicy: jsonb('review_policy').default({}).notNull(),
+    // Log patterns the client has said are expected.
+    knownNoise: jsonb('known_noise').default([]).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
+  },
+  table => [
+    uniqueIndex('managed_service_configs_company_key')
+      .using('btree', table.companyId.asc().nullsLast().op('uuid_ops'))
+      .where(sql`(deleted_at IS NULL)`),
+    foreignKey({
+      columns: [table.companyId],
+      foreignColumns: [companies.id],
+      name: 'managed_service_configs_company_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.activatedBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_configs_activated_by_fkey',
+    }).onDelete('set null'),
+  ]
+)
+
+/**
+ * A contract's token for one service. The token itself is in Supabase Vault
+ * (`vault_secret_id`); the portal reads it only to test it and to seal it
+ * into a run request. One per service: each project's targets (repos,
+ * Vercel and Supabase projects) come from the project's own links.
+ */
+export const managedServiceConnections = pgTable(
+  'managed_service_connections',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    configId: uuid('config_id').notNull(),
+    service: managedServiceProvider().notNull(),
+    vaultSecretId: uuid('vault_secret_id').notNull(),
+    // The token's last 4 characters, to tell tokens apart.
+    tokenHint: text('token_hint').notNull(),
+    tokenSavedAt: timestamp('token_saved_at', {
+      withTimezone: true,
+      mode: 'string',
+    }).notNull(),
+    // The last test: when, and what failed (null when it passed).
+    testedAt: timestamp('tested_at', { withTimezone: true, mode: 'string' }),
+    testError: text('test_error'),
+    createdBy: uuid('created_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
+  },
+  table => [
+    uniqueIndex('managed_service_connections_config_service_key')
+      .using(
+        'btree',
+        table.configId.asc().nullsLast().op('uuid_ops'),
+        table.service.asc().nullsLast()
+      )
+      .where(sql`(deleted_at IS NULL)`),
+    foreignKey({
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_connections_config_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_connections_created_by_fkey',
+    }).onDelete('set null'),
+  ]
+)
+
+/** The company's projects that are monitored, plus what has no link table yet. */
+export const managedServiceApps = pgTable(
+  'managed_service_apps',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    configId: uuid('config_id').notNull(),
+    projectId: uuid('project_id').notNull(),
+    // PostHog has no integration provider yet: [{ id, name }].
+    posthogProjects: jsonb('posthog_projects').default([]).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
+  },
+  table => [
+    uniqueIndex('managed_service_apps_config_project_key')
+      .using(
+        'btree',
+        table.configId.asc().nullsLast().op('uuid_ops'),
+        table.projectId.asc().nullsLast().op('uuid_ops')
+      )
+      .where(sql`(deleted_at IS NULL)`),
+    foreignKey({
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_apps_config_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.projectId],
+      foreignColumns: [projects.id],
+      name: 'managed_service_apps_project_id_fkey',
+    }).onDelete('cascade'),
+  ]
+)
+
+/**
+ * A client's recurring run: which reports, how often, and when it is next
+ * due. A client can have several (say a daily status and a full report every
+ * 2 weeks).
+ */
+export const managedServiceSchedules = pgTable(
+  'managed_service_schedules',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    companyId: uuid('company_id').notNull(),
+    // full_report, or any combination of the single jobs.
+    kinds: text().array().notNull(),
+    cadence: managedServiceCadence().notNull(),
+    // The next slot; slots step from it on the same company wall time.
+    nextRunAt: timestamp('next_run_at', {
+      withTimezone: true,
+      mode: 'string',
+    }).notNull(),
+    // Upcoming slots someone cancelled: the scheduler passes over them.
+    skips: timestamp({ withTimezone: true, mode: 'string' })
+      .array()
+      .default(sql`'{}'::timestamptz[]`)
+      .notNull(),
+    // Slots set to run although the overlap rule would skip them.
+    forced: timestamp({ withTimezone: true, mode: 'string' })
+      .array()
+      .default(sql`'{}'::timestamptz[]`)
+      .notNull(),
+    // Decided when it shares a job with another schedule; null: undecided.
+    overlap: managedServiceScheduleOverlap(),
+    createdBy: uuid('created_by'),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
+  },
+  table => [
+    index('idx_managed_service_schedules_due')
+      .using('btree', table.nextRunAt.asc().nullsLast())
+      .where(sql`(deleted_at IS NULL)`),
+    index('idx_managed_service_schedules_company').using(
+      'btree',
+      table.companyId.asc().nullsLast().op('uuid_ops')
+    ),
+    foreignKey({
+      columns: [table.companyId],
+      foreignColumns: [companies.id],
+      name: 'managed_service_schedules_company_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_schedules_created_by_fkey',
+    }).onDelete('set null'),
+  ]
+)
+
+/** One runner run: a full report or a single job. */
+export const managedServiceRuns = pgTable(
+  'managed_service_runs',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    companyId: uuid('company_id').notNull(),
+    // full_report | status | log_trace | security_scan
+    kind: text().notNull(),
+    // Null until the runner accepts the run.
+    workflowRunId: text('workflow_run_id'),
+    status: managedServiceRunStatus().default('RUNNING').notNull(),
+    trigger: managedServiceRunTrigger().default('MANUAL').notNull(),
+    // The schedule slot a scheduled run fills (its due time), for dedupe.
+    scheduledFor: timestamp('scheduled_for', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    // Who started a manual run.
+    requestedBy: uuid('requested_by'),
+    startedAt: timestamp('started_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    completedAt: timestamp('completed_at', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    overallRating: managedServiceRating('overall_rating'),
+    overallReason: text('overall_reason'),
+    reportMarkdown: text('report_markdown'),
+    // What needs attention, most severe first: [{ job, text }].
+    attention: jsonb().default([]).notNull(),
+    // [{ job, ok, error, rating }], follow-ups, connections.
+    jobs: jsonb().default([]).notNull(),
+    followups: jsonb().default([]).notNull(),
+    connections: jsonb().default([]).notNull(),
+    // { model, synthModel, verifyModel, coordinatorModel }
+    models: jsonb().default({}).notNull(),
+    // { "owner/repo": sha } scanned, so the next scan can be incremental.
+    headShas: jsonb('head_shas'),
+    costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
+    costDetail: jsonb('cost_detail'),
+    // While running: the runner's latest per-job progress.
+    progress: jsonb(),
+    // The task created for this run (review and follow-up).
+    taskId: uuid('task_id'),
+    error: text(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  table => [
+    unique('managed_service_runs_workflow_run_id_key').on(table.workflowRunId),
+    // A schedule slot starts at most one run, however often the cron fires.
+    uniqueIndex('managed_service_runs_schedule_slot_key')
+      .using(
+        'btree',
+        table.companyId.asc().nullsLast().op('uuid_ops'),
+        table.kind.asc().nullsLast().op('text_ops'),
+        table.scheduledFor.asc().nullsLast().op('timestamptz_ops')
+      )
+      .where(sql`(scheduled_for IS NOT NULL)`),
+    // One run of a kind at a time per client, manual or scheduled.
+    uniqueIndex('managed_service_runs_one_running_key')
+      .using(
+        'btree',
+        table.companyId.asc().nullsLast().op('uuid_ops'),
+        table.kind.asc().nullsLast().op('text_ops')
+      )
+      .where(sql`(status = 'RUNNING'::managed_service_run_status)`),
+    index('idx_managed_service_runs_company_started').using(
+      'btree',
+      table.companyId.asc().nullsLast().op('uuid_ops'),
+      table.startedAt.desc().nullsFirst()
+    ),
+    foreignKey({
+      columns: [table.companyId],
+      foreignColumns: [companies.id],
+      name: 'managed_service_runs_company_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.taskId],
+      foreignColumns: [tasks.id],
+      name: 'managed_service_runs_task_id_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.requestedBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_runs_requested_by_fkey',
+    }).onDelete('set null'),
+  ]
+)
+
+/** One long-lived row per problem, deduplicated across runs by its key. */
+export const managedServiceFindings = pgTable(
+  'managed_service_findings',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    companyId: uuid('company_id').notNull(),
+    // e.g. scan:owner/repo:rls-disabled, vercel:portal:production-build-failed
+    key: text().notNull(),
+    job: text().notNull(),
+    // code | intrusion | health, as the runner tags it. Null for findings
+    // recorded before it did (the portal derives those from job and key).
+    area: text(),
+    // Latest values as last reported.
+    severity: text().notNull(),
+    title: text().notNull(),
+    evidence: text().notNull(),
+    suggestedFix: text('suggested_fix'),
+    status: managedServiceFindingStatus().default('OPEN').notNull(),
+    firstSeenRunId: uuid('first_seen_run_id'),
+    lastSeenRunId: uuid('last_seen_run_id'),
+    // Consecutive runs of this job without it; at 2 the sheet suggests
+    // closing it (a person closes it, with the PR or a reason).
+    missedRuns: integer('missed_runs').default(0).notNull(),
+    // Closing a finding (resolved, accepted risk, false positive) needs the
+    // PR that addressed it or a written reason, so we know it was handled.
+    decisionNote: text('decision_note'),
+    decisionPrUrl: text('decision_pr_url'),
+    decidedBy: uuid('decided_by'),
+    decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  table => [
+    unique('managed_service_findings_company_key_key').on(
+      table.companyId,
+      table.key
+    ),
+    index('idx_managed_service_findings_company_status').using(
+      'btree',
+      table.companyId.asc().nullsLast().op('uuid_ops'),
+      table.status.asc().nullsLast()
+    ),
+    foreignKey({
+      columns: [table.companyId],
+      foreignColumns: [companies.id],
+      name: 'managed_service_findings_company_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.firstSeenRunId],
+      foreignColumns: [managedServiceRuns.id],
+      name: 'managed_service_findings_first_seen_run_id_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.lastSeenRunId],
+      foreignColumns: [managedServiceRuns.id],
+      name: 'managed_service_findings_last_seen_run_id_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.decidedBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_findings_decided_by_fkey',
+    }),
+  ]
+)
+
+/** What one run reported for one finding. */
+export const managedServiceRunFindings = pgTable(
+  'managed_service_run_findings',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    runId: uuid('run_id').notNull(),
+    findingId: uuid('finding_id').notNull(),
+    kind: managedServiceOccurrenceKind().notNull(),
+    severity: text().notNull(),
+    title: text().notNull(),
+    evidence: text().notNull(),
+    // Scan deep dive verdict, e.g. "confirmed on coordinator follow-up".
+    verified: text(),
+    relatedKeys: jsonb('related_keys').default([]).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  table => [
+    unique('managed_service_run_findings_run_finding_key').on(
+      table.runId,
+      table.findingId
+    ),
+    index('idx_managed_service_run_findings_finding').using(
+      'btree',
+      table.findingId.asc().nullsLast().op('uuid_ops')
+    ),
+    foreignKey({
+      columns: [table.runId],
+      foreignColumns: [managedServiceRuns.id],
+      name: 'managed_service_run_findings_run_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.findingId],
+      foreignColumns: [managedServiceFindings.id],
+      name: 'managed_service_run_findings_finding_id_fkey',
+    }).onDelete('cascade'),
+  ]
+)
+
+/**
+ * What the runner should know about a client: decisions (accepted risk,
+ * false positive), facts about the system, and answers to questions a
+ * verifier raised. Written by people only; pinned to the code it was
+ * decided against so it can be re-checked when that changes.
+ */
+export const managedServiceMemories = pgTable(
+  'managed_service_memories',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    companyId: uuid('company_id').notNull(),
+    kind: managedServiceMemoryKind().notNull(),
+    // A short name to scan the list by.
+    title: text().notNull(),
+    // { repo?, rule?, path?, findingKey? }
+    scope: jsonb().default({}).notNull(),
+    findingId: uuid('finding_id'),
+    body: text().notNull(),
+    // { repo, commit, path, fileHash }
+    anchor: jsonb(),
+    createdBy: uuid('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
+  },
+  table => [
+    index('idx_managed_service_memories_company')
+      .using('btree', table.companyId.asc().nullsLast().op('uuid_ops'))
+      .where(sql`(deleted_at IS NULL)`),
+    foreignKey({
+      columns: [table.companyId],
+      foreignColumns: [companies.id],
+      name: 'managed_service_memories_company_id_fkey',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [table.findingId],
+      foreignColumns: [managedServiceFindings.id],
+      name: 'managed_service_memories_finding_id_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.createdBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_memories_created_by_fkey',
+    }),
+  ]
+)
