@@ -2,21 +2,17 @@ import 'server-only'
 
 import { PagePanel } from '@/components/layout/page-panel'
 import type { AppUser } from '@/lib/auth/session'
-import {
-  fetchFeedbackReports,
-  fetchProjectFeedbackSettings,
-} from '@/lib/data/feedback'
+import { fetchFeedbackReports } from '@/lib/data/feedback'
 import { parseFeedbackListParams } from '@/lib/feedback/list-params'
 import { readPageSize } from '@/lib/pagination/page-size.server'
 
 import { FeedbackFilters } from '../../../../feedback/_components/feedback-filters'
 import { FeedbackTable } from '../../../../feedback/_components/feedback-table'
-import { ProjectFeedbackSettings } from './project-feedback-settings'
 
 /**
- * A project's Feedback tab: the widget's settings, then this project's
- * reports (the Feedback list held to the project). Reports open their sheet
- * over the tab.
+ * A project's Feedback tab: this project's reports (the Feedback list held to
+ * the project). Reports open their sheet over the tab. The settings are in
+ * the project sheet.
  */
 export async function ProjectFeedbackPanel({
   user,
@@ -31,27 +27,17 @@ export async function ProjectFeedbackPanel({
 }) {
   const { page, type, state, search } = parseFeedbackListParams(searchParams)
   const pageSize = await readPageSize()
-  const [settings, reports] = await Promise.all([
-    fetchProjectFeedbackSettings(user, projectId),
-    fetchFeedbackReports(user, {
-      projectId,
-      page,
-      pageSize,
-      type,
-      state,
-      search,
-    }),
-  ])
+  const reports = await fetchFeedbackReports(user, {
+    projectId,
+    page,
+    pageSize,
+    type,
+    state,
+    search,
+  })
 
   return (
-    <PagePanel className='space-y-8'>
-      <ProjectFeedbackSettings
-        projectId={projectId}
-        enabled={settings.enabled}
-        origins={settings.origins}
-        forPortal={settings.forPortal}
-        productionDomains={settings.productionDomains}
-      />
+    <PagePanel>
       <div className='space-y-4'>
         <FeedbackFilters
           search={search}

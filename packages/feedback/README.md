@@ -12,7 +12,7 @@ be published once a client site runs it.
 import { FeedbackWidget } from '@placetostand/feedback'
 
 ;<FeedbackWidget
-  projectKey='<the project id, from its Feedback tab>'
+  projectKey='<the project id, shown in its project sheet>'
   endpoint='https://portal.example.com/api/feedback'
 />
 ```
@@ -33,7 +33,7 @@ that removes it.
 - **After sending:** `onSent(id)`, and `sentLink(id)` to show a link on the
   thank-you.
 - **Allowed websites:** the portal refuses reports from any website not listed
-  on the project's Feedback tab (or its linked Vercel domains).
+  in the project sheet's Feedback section (or its linked Vercel domains).
 
 ## Screenshots
 

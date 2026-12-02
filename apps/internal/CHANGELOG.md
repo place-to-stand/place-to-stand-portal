@@ -14,6 +14,7 @@ here, unless its description says `Changelog: none`.
 ## Week of November 30, 2026
 
 - **Sign in:** two-factor sign-in. Staff set up an authenticator app at their next sign in and enter its code each time after. Manage your apps under Account, then Security; an admin can reset a person's apps from their sheet if they lose their phone. Client portal users can turn it on from Security in their menu.
+- **Feedback:** a project's feedback settings (Take feedback, the portal's own feedback, website allowlist, widget key) moved to Edit project and save with the project. The Feedback tab now shows just the reports. Only an internal project can take the portal's own feedback, and the switch shows only while no other project has it. The widget key sits above the website allowlist, with a Copy button.
 - **Archive:** archiving no longer asks first. It happens at once, and the toast has an Undo button for 8 seconds, everywhere you can archive. It still asks for a person who can sign in or a former client, because Undo can't switch their access back on.
 - **Tasks:** paste a screenshot or file into an open task to attach it, as well as dropping it there.
 - **Keyboard:** walk lists and boards with the arrow keys and press Enter to open. Down arrow starts at the first row. Press ? to see every shortcut.
@@ -25,7 +26,7 @@ here, unless its description says `Changelog: none`.
 - **Reference:** opening Reference from the sidebar no longer flashes an empty gray page first.
 - **Fixes:** keyboard shortcut keys, the logo and a few small labels are back to their usual size after a library update shrank their line height.
 - **Feedback:** a new Feedback list (and a Feedback tab on each project) collects bugs, requests and questions sent from a project's website, with a marked-up screenshot and a link to the visitor's session. Each report is New until you turn it into a task, close it or mark it as spam, and the list shows who did. Tick several to close or archive them together. Each project chooses whether it takes feedback and from which websites.
-- **Send feedback:** report a portal bug, request or question from the user menu or Ctrl K. A screenshot of the page comes attached (switch it off if you like) and you can draw, point, box, write or hide things on it, then move or resize what you added. Bug reports can carry the page's console errors and failed requests, shown on the report. Pick the project these land in on its Feedback tab.
+- **Send feedback:** report a portal bug, request or question from the user menu or Ctrl K. A screenshot of the page comes attached (switch it off if you like) and you can draw, point, box, write or hide things on it, then move or resize what you added. Bug reports can carry the page's console errors and failed requests, shown on the report. Pick the project these land in from Edit project.
 - **User menu:** split into your own settings and Help (Get help, What's new, Send feedback, Keyboard shortcuts), the same groups as Ctrl K.
 
 ## Week of November 23, 2026
