@@ -558,10 +558,6 @@ export const tasks = pgTable(
       .default(sql`now()`)
       .notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
-    acceptedAt: timestamp('accepted_at', {
-      withTimezone: true,
-      mode: 'string',
-    }),
     // Stamped when a task enters DONE, cleared when it leaves. updated_at can't
     // stand in for this: any later edit to a finished task would bump it and
     // drag the task back into "completed recently" windows.
