@@ -112,8 +112,11 @@ export function FeedbackWidget({
   /** The editor is shrinking back into the panel's thumbnail. */
   const [editorLeaving, setEditorLeaving] = useState(false)
 
+  const [confirmingClose, setConfirmingClose] = useState(false)
+
   const close = useCallback(() => {
     setEditorLeaving(false)
+    setConfirmingClose(false)
     dispatch({ kind: 'close' })
     onOpenChange?.(false)
     returnFocus.current?.focus()
@@ -121,7 +124,6 @@ export function FeedbackWidget({
   }, [onOpenChange])
 
   // Closing keeps what was written, but the marks go with the screenshot.
-  const [confirmingClose, setConfirmingClose] = useState(false)
   const requestClose = () => {
     if (state.marks.length > 0) setConfirmingClose(true)
     else close()
@@ -187,6 +189,7 @@ export function FeedbackWidget({
 
   const send = async () => {
     if (state.sending || !state.message.trim()) return
+    const { token } = state
     dispatch({ kind: 'sending' })
     let file: File | null = null
     if (ready && state.includeShot) {
@@ -198,6 +201,7 @@ export function FeedbackWidget({
       if (!file) {
         dispatch({
           kind: 'sendFailed',
+          token,
           error:
             'This page’s screenshot can’t be sent. Switch it off, or capture your screen instead.',
         })
@@ -225,11 +229,13 @@ export function FeedbackWidget({
       replay,
     })
     if (!result.ok) {
-      dispatch({ kind: 'sendFailed', error: result.error })
+      dispatch({ kind: 'sendFailed', token, error: result.error })
       return
     }
     setSentFrom(formRef.current?.offsetHeight ?? null)
-    dispatch({ kind: 'sent', id: result.id })
+    // A close asked for while it went is moot now.
+    setConfirmingClose(false)
+    dispatch({ kind: 'sent', token, id: result.id })
     onSent?.(result.id)
   }
 
@@ -255,7 +261,6 @@ export function FeedbackWidget({
           // One dialog from open to close: the thank-you takes the form's
           // place without the dim going and coming back.
           <Layer
-            modal
             onEscape={() =>
               view !== 'editing' && !confirmingClose && requestClose()
             }
