@@ -21,6 +21,7 @@ import {
 } from '@placetostand/ui/table'
 
 import { SheetLink } from '@/components/ui/sheet-link'
+import { TruncationTooltip } from '@/components/ui/truncation-tooltip'
 import { useToast } from '@/components/ui/use-toast'
 import type { MsApp } from '@/lib/managed-services/types'
 
@@ -28,9 +29,12 @@ import { saveContractProjects } from '../actions/contracts'
 import { PosthogProjectsDialog } from './posthog-projects-dialog'
 import { ProjectChecklist } from './project-checklist'
 
+/** A cell's names on one line, clipped to the column; all of them on hover when cut off. */
 const list = (items: string[]) =>
   items.length ? (
-    items.join(', ')
+    <TruncationTooltip content={items.join(', ')}>
+      <span className='block truncate'>{items.join(', ')}</span>
+    </TruncationTooltip>
   ) : (
     <span className='text-muted-foreground'>None</span>
   )
@@ -112,15 +116,19 @@ export function SetupProjects({
                   <TableCell>{list(app.vercel.map(v => v.name))}</TableCell>
                   <TableCell>{list(app.supabase.map(s => s.name))}</TableCell>
                   <TableCell>
-                    <button
-                      type='button'
-                      className='text-left hover:underline'
-                      onClick={() => setPosthogFor(app)}
+                    <TruncationTooltip
+                      content={app.posthog.map(p => p.name).join(', ')}
                     >
-                      {app.posthog.length
-                        ? app.posthog.map(p => p.name).join(', ')
-                        : 'Add'}
-                    </button>
+                      <button
+                        type='button'
+                        className='truncate-link block max-w-full text-left hover:underline'
+                        onClick={() => setPosthogFor(app)}
+                      >
+                        {app.posthog.length
+                          ? app.posthog.map(p => p.name).join(', ')
+                          : 'Add'}
+                      </button>
+                    </TruncationTooltip>
                   </TableCell>
                 </TableRow>
               ))
