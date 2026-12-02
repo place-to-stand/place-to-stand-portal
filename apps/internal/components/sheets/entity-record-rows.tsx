@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
  * and actions.
  */
 
-type RowExtras = {
+export type RowExtras = {
   /** Replaces the default detail line (e.g. "Pending save"). */
   note?: ReactNode
   actions?: ReactNode
@@ -72,7 +72,10 @@ export function ContactRecordRow({
         )
       }
       description={
-        note ?? contact.jobTitle ?? (contact.name ? contact.email : null)
+        note ??
+        (contact.jobTitle ||
+          (contact.name ? contact.email : null) ||
+          'No job title')
       }
       onOpen={openable ? () => open('contact', contact.id) : undefined}
       openLabel={`Open ${name}`}
@@ -115,7 +118,7 @@ export function CompanyRecordRow({
           company.name
         )
       }
-      description={note}
+      description={note ?? (isClient ? 'Client' : 'Company')}
       onOpen={openable ? () => open('company', company.id) : undefined}
       openLabel={`Open ${company.name}`}
       actions={actions}
@@ -146,7 +149,7 @@ export function LeadRecordRow({
     <SheetRecordRow
       icon={ENTITY_ICONS.lead}
       title={lead.contactName}
-      description={note ?? lead.assigneeName}
+      description={note ?? (lead.assigneeName || 'Unassigned')}
       onOpen={openable ? () => open('lead', lead.id) : undefined}
       openLabel={`Open lead ${lead.contactName}`}
       badge={<LeadStatusBadge status={lead.status} />}
@@ -177,7 +180,7 @@ export function ProjectRecordRow({
 }) {
   const counts =
     project.totalTasks === undefined
-      ? null
+      ? 'Project'
       : `${project.doneTasks ?? 0}/${project.totalTasks} tasks`
   return (
     <SheetRecordRow
@@ -222,7 +225,9 @@ export function InvoiceRecordRow({
     <SheetRecordRow
       icon={ENTITY_ICONS.invoice}
       title={title}
-      description={note ?? (details.length ? details.join(' · ') : null)}
+      description={
+        note ?? (details.length ? details.join(' · ') : 'Not issued yet')
+      }
       onOpen={openable ? () => open('invoice', invoice.id) : undefined}
       openLabel={`Open invoice ${title}`}
       badge={

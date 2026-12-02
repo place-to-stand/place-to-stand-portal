@@ -904,6 +904,13 @@
   },
   {
     "type": "action",
+    "name": "turnSubmissionIntoLead",
+    "file": "apps/internal/app/(dashboard)/submissions/actions/turn-into-lead.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
     "name": "unacknowledgeSubmission",
     "file": "apps/internal/app/(dashboard)/submissions/actions/unacknowledge-submission.ts",
     "kind": "admin",
@@ -1443,6 +1450,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/leads/[leadId]/submissions",
+    "file": "apps/internal/app/api/leads/[leadId]/submissions/route.ts",
+    "kind": "capability",
+    "capability": "submissions.manage"
+  },
+  {
+    "type": "route",
     "name": "GET /api/leads/[leadId]/tasks",
     "file": "apps/internal/app/api/leads/[leadId]/tasks/route.ts",
     "kind": "capability",
@@ -1769,6 +1783,13 @@
     "file": "apps/internal/app/api/tasks/[taskId]/deployments/route.ts",
     "kind": "admin",
     "capability": null
+  },
+  {
+    "type": "route",
+    "name": "GET /api/tasks/[taskId]/feedback",
+    "file": "apps/internal/app/api/tasks/[taskId]/feedback/route.ts",
+    "kind": "capability",
+    "capability": "feedback.manage"
   },
   {
     "type": "route",

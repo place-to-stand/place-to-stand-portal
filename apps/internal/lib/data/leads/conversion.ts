@@ -6,13 +6,14 @@ import {
 } from '@pts/db/client-state'
 import 'server-only'
 
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 
 import type { AppUser } from '@/lib/auth/session'
 import { assertAdmin } from '@/lib/auth/permissions'
 import { db } from '@/lib/db'
-import { companies, contacts, leads, projects } from '@/lib/db/schema'
+import { companies, contacts, leads } from '@/lib/db/schema'
 import { NotFoundError } from '@/lib/errors/http'
+import { fetchProjectsForClient } from '@/lib/data/clients'
 import type { LeadConversionSummary } from '@/lib/leads/types'
 
 /**
@@ -72,16 +73,8 @@ export async function fetchLeadConversionSummary(
       .from(contacts)
       .where(and(eq(contacts.id, lead.contactId), isNull(contacts.deletedAt)))
       .limit(1),
-    db
-      .select({
-        id: projects.id,
-        name: projects.name,
-        slug: projects.slug,
-        status: projects.status,
-      })
-      .from(projects)
-      .where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt)))
-      .orderBy(asc(projects.name)),
+    // With task counts, for the cards' second line.
+    fetchProjectsForClient(user, companyId),
   ])
 
   const client = clientRows[0]
@@ -97,6 +90,13 @@ export async function fetchLeadConversionSummary(
       billingType: client.billingType ?? null,
     },
     contact: contactRows[0] ?? null,
-    projects: projectRows,
+    projects: projectRows.map(project => ({
+      id: project.id,
+      name: project.name,
+      slug: project.slug,
+      status: project.status,
+      doneTasks: project.doneTasks,
+      totalTasks: project.totalTasks,
+    })),
   }
 }

@@ -143,7 +143,7 @@ export function ClientOriginationPicker({
           description={
             selected.email && selected.email !== selected.name
               ? selected.email
-              : null
+              : 'Originator'
           }
           actions={
             <DisabledFieldTooltip disabled={locked} reason={lockedReason}>
@@ -165,6 +165,7 @@ export function ClientOriginationPicker({
         <SheetRecordRow
           icon={ENTITY_ICONS.contact}
           title={pendingRemoval.name}
+          description='Originator'
           pendingRemoval={{
             disabled: locked,
             onUndo: () => {

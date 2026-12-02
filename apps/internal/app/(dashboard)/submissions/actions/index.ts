@@ -7,3 +7,4 @@ export {
   markSubmissionNotSpam,
   markSubmissionSpam,
 } from './set-submission-spam'
+export { turnSubmissionIntoLead } from './turn-into-lead'

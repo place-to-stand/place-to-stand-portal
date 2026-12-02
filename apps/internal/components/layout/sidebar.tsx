@@ -204,9 +204,7 @@ export function Sidebar({ user, badges, brand }: Props) {
                             {item.label}
                           </span>
                           {badgeCount ? (
-                            <span className='sr-only'>
-                              ({badgeCount} unacknowledged)
-                            </span>
+                            <span className='sr-only'>({badgeCount} new)</span>
                           ) : null}
                         </Link>
                       </SidebarMenuButton>

@@ -4,6 +4,7 @@ import { useArchivedToast } from '@/components/table/use-archived-toast'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   Check,
   CalendarClock,
@@ -20,16 +21,21 @@ import {
 import { Badge } from '@placetostand/ui/badge'
 import { Button } from '@placetostand/ui/button'
 import { Separator } from '@placetostand/ui/separator'
-import {
-  SHEET_SIDE_COLUMN_CLASSES,
-  Sheet,
-  SheetContent,
-} from '@/components/ui/sheet'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 // oxlint-disable-next-line no-restricted-imports -- a read-only sheet: its footer holds actions, not a save
 import { SheetFooterBar } from '@/components/sheets/sheet-form-footer'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
 import { SheetSection } from '@/components/sheets/sheet-section'
+import {
+  ReadOnlySheetBody,
+  SheetFact,
+  SheetFacts,
+  SheetMetaItem,
+  SheetMetaList,
+} from '@/components/sheets/read-only-sheet'
+import { EntityList } from '@/components/sheets/entity-list'
+import { LeadRecordRow } from '@/components/sheets/entity-record-rows'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { formatCalendarDate, formatRelativeTime } from '@placetostand/ui/dates'
 import { RETRY_MAX_AGE_HOURS } from '@/lib/form-submissions/delivery/constants'
@@ -43,9 +49,15 @@ import {
   FORM_SUBMISSION_KIND_LABELS,
   FORM_SUBMISSION_STATUS_LABELS,
   FORM_SUBMISSION_STATUS_TOKENS,
-  SPAM_BADGE_TOKEN,
-  submissionWarrantsAttention,
 } from '@/lib/form-submissions/constants'
+import {
+  SUBMISSION_STATE_LABELS,
+  SUBMISSION_STATE_TOKENS,
+  submissionHandledLabel,
+  submissionRowState,
+} from '@/lib/form-submissions/state'
+import { ENTITY_ICONS } from '@/lib/entity-accents'
+import { leadHref } from '@/lib/sheets/hrefs'
 import { isSpamReason, SPAM_REASON_LABELS } from '@/lib/form-submissions/spam'
 import type { FormSubmissionRecord } from '@/lib/form-submissions/types'
 import {
@@ -54,6 +66,7 @@ import {
   markSubmissionNotSpam,
   markSubmissionSpam,
   restoreSubmission,
+  turnSubmissionIntoLead,
   unacknowledgeSubmission,
 } from '../actions'
 
@@ -64,27 +77,6 @@ type SubmissionDetailSheetProps = {
   /** Called instead of a plain refresh when an action removed the row from the current list (pagination back-step). */
   onRowRemoved?: () => void
 }
-
-type KvProps = {
-  label: string
-  value: React.ReactNode
-  /** Span both columns — for long unbroken values (user agent, keys). */
-  wide?: boolean
-}
-
-/** One label-over-value cell of a two-column definition grid. */
-function Kv({ label, value, wide = false }: KvProps) {
-  return (
-    <div className={cn('flex min-w-0 flex-col gap-1', wide && 'sm:col-span-2')}>
-      <dt className='text-muted-foreground text-xs'>{label}</dt>
-      {/* min-w-0 + break-words let long unbroken tokens (GCLIDs, URLs)
-          wrap instead of forcing horizontal overflow. */}
-      <dd className='min-w-0 text-sm break-words'>{value ?? '—'}</dd>
-    </div>
-  )
-}
-
-const KV_GRID = 'grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2'
 
 /** "42s" under a minute, "3m 12s" above it. */
 function formatDuration(ms: number): string {
@@ -165,6 +157,7 @@ export function SubmissionDetailSheet({
   onRowRemoved,
 }: SubmissionDetailSheetProps) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { toast } = useToast()
   const archivedToast = useArchivedToast()
   // Acknowledge/unacknowledge keep the sheet open, so the state is
@@ -233,10 +226,12 @@ export function SubmissionDetailSheet({
         }
 
         onSuccess()
+        // A lead sheet below may show this submission's card.
+        void queryClient.invalidateQueries({ queryKey: ['leadSubmissions'] })
         router.refresh()
       })
     },
-    [router, submission, toast]
+    [queryClient, router, submission, toast]
   )
 
   const handleAcknowledge = useCallback(() => {
@@ -250,7 +245,7 @@ export function SubmissionDetailSheet({
           // Version token: the row as rendered (the stale-view guard).
           expectedLastActivityAt: submission.lastActivityAt,
         }),
-      'Unable to acknowledge submission',
+      'Unable to close submission',
       () => setAckOverride({ id: submission.id, acknowledged: true })
     )
   }, [runInlineAction, submission])
@@ -261,7 +256,7 @@ export function SubmissionDetailSheet({
     }
     runInlineAction(
       () => unacknowledgeSubmission({ id: submission.id }),
-      'Unable to unacknowledge submission',
+      'Unable to reopen submission',
       () => setAckOverride({ id: submission.id, acknowledged: false })
     )
   }, [runInlineAction, submission])
@@ -286,11 +281,32 @@ export function SubmissionDetailSheet({
       'Unable to mark submission as not spam',
       () => {
         setSpamOverride({ id: submission.id, spam: false })
-        // Not spam re-flags the row as unacknowledged.
+        // Not spam re-flags the row as New.
         setAckOverride({ id: submission.id, acknowledged: false })
       }
     )
   }, [runInlineAction, submission])
+
+  // Makes the lead, then opens it.
+  const handleTurnIntoLead = useCallback(() => {
+    if (!submission) {
+      return
+    }
+    startTransition(async () => {
+      const result = await turnSubmissionIntoLead({ id: submission.id })
+      if (result.error || !result.leadId) {
+        toast({
+          title: 'Unable to make the lead',
+          description: result.error,
+          variant: 'destructive',
+          link: toastLink('submission', submission.id),
+        })
+        router.refresh()
+        return
+      }
+      router.push(leadHref(result.leadId))
+    })
+  }, [router, submission, toast])
 
   // Archive/restore CLOSE the sheet — the row leaves the
   // current tab's list.
@@ -324,6 +340,7 @@ export function SubmissionDetailSheet({
         }
 
         onSuccess?.(submission.id)
+        void queryClient.invalidateQueries({ queryKey: ['leadSubmissions'] })
 
         // The row left this tab's list — let the parent step pagination
         // back if that emptied the page.
@@ -334,7 +351,7 @@ export function SubmissionDetailSheet({
         }
       })
     },
-    [onOpenChange, onRowRemoved, router, submission, toast]
+    [onOpenChange, onRowRemoved, queryClient, router, submission, toast]
   )
 
   const handleArchive = useCallback(() => {
@@ -377,17 +394,34 @@ export function SubmissionDetailSheet({
       : null
     : displaySubmission.spamReason
   const isSpam = spamReason !== null
-  // Acknowledgement only exists as a concept for rows that can flag —
-  // in-progress/abandoned audits and spam get no acknowledge-family UI.
-  const warrantsAttention = submissionWarrantsAttention({
+  // New until turned into a lead, closed or marked as spam.
+  const state = submissionRowState({
     ...displaySubmission,
     spamReason,
+    acknowledgedAt: acknowledged
+      ? (displaySubmission.acknowledgedAt ?? 'now')
+      : null,
   })
+  // An optimistic change is the viewer's own; the name lands on refresh.
+  const handled =
+    override || spamOverrideHere
+      ? null
+      : submissionHandledLabel(state, displaySubmission.handledByName)
+  const handledAt =
+    override || spamOverrideHere ? null : displaySubmission.acknowledgedAt
+  const open = mode === 'active' && (state === 'new' || state === 'closed')
   // Only the contact form is checked for spam, so only it can be marked.
-  const canMarkSpam =
-    mode === 'active' && displaySubmission.kind === 'contact' && !isSpam
-  const unacknowledged = mode === 'active' && warrantsAttention && !acknowledged
-  const acknowledgedAt = displaySubmission.acknowledgedAt
+  const canMarkSpam = open && displaySubmission.kind === 'contact'
+  // A lead needs someone to call: a name or an email.
+  const canTurnIntoLead =
+    mode === 'active' &&
+    state !== 'lead' &&
+    state !== 'spam' &&
+    Boolean(
+      displaySubmission.contactName?.trim() ||
+      displaySubmission.contactEmail?.trim()
+    )
+  const LeadIcon = ENTITY_ICONS.lead
 
   const isAudit = displaySubmission.kind === 'audit'
   // A mailing-list signup carries an email only: no name, company or note.
@@ -447,21 +481,18 @@ export function SubmissionDetailSheet({
           }
         />
 
-        {/* Two columns: what the visitor sent on the left (with the
-            actions), the technical trail on the right. Below lg they stack
-            into one scroll with the footer pinned to the bottom. */}
-        <div className='flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto'>
-          <div className='flex flex-1 flex-col overflow-hidden max-lg:contents lg:border-r'>
-            <div className='flex flex-1 flex-col gap-6 px-6 pt-6 pb-8 lg:overflow-y-auto [&>*]:shrink-0'>
+        <ReadOnlySheetBody
+          main={
+            <>
               <SheetSection title='Contact details'>
-                <dl className={KV_GRID}>
+                <SheetFacts>
                   {!isSubscribe && (
-                    <Kv
+                    <SheetFact
                       label='Name'
                       value={value(displaySubmission.contactName)}
                     />
                   )}
-                  <Kv
+                  <SheetFact
                     label='Email'
                     value={
                       displaySubmission.contactEmail ? (
@@ -480,37 +511,37 @@ export function SubmissionDetailSheet({
                   />
                   {!isSubscribe && (
                     <>
-                      <Kv
+                      <SheetFact
                         label='Company'
                         value={value(displaySubmission.contactCompany)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Website'
                         value={value(displaySubmission.contactWebsite)}
                       />
                     </>
                   )}
                   {displaySubmission.kind === 'contact' && (
-                    <Kv
+                    <SheetFact
                       label='Subject'
                       value={value(displaySubmission.subject)}
                     />
                   )}
                   {!isSubscribe && (
-                    <Kv
+                    <SheetFact
                       label='Heard about us'
                       value={value(displaySubmission.heardFrom)}
                     />
                   )}
-                  <Kv
+                  <SheetFact
                     label='Marketing consent'
                     value={value(displaySubmission.marketingConsent)}
                   />
-                  <Kv
+                  <SheetFact
                     label='Source'
                     value={value(displaySubmission.sourceDetail)}
                   />
-                </dl>
+                </SheetFacts>
                 {displaySubmission.message && (
                   <div className='flex flex-col gap-1'>
                     <span className='text-muted-foreground text-xs'>
@@ -563,16 +594,16 @@ export function SubmissionDetailSheet({
                 <>
                   <Separator />
                   <SheetSection title='Result'>
-                    <dl className={KV_GRID}>
-                      <Kv
+                    <SheetFacts>
+                      <SheetFact
                         label='Phase'
                         value={value(displaySubmission.result.phaseName)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Generated by'
                         value={value(displaySubmission.result.generatedBy)}
                       />
-                    </dl>
+                    </SheetFacts>
                     <p className='text-sm'>
                       {displaySubmission.result.summary}
                     </p>
@@ -610,8 +641,8 @@ export function SubmissionDetailSheet({
                 <>
                   <Separator />
                   <SheetSection title='Feedback'>
-                    <dl className={KV_GRID}>
-                      <Kv
+                    <SheetFacts>
+                      <SheetFact
                         label='Helpful'
                         value={
                           displaySubmission.feedbackHelpful === null ? (
@@ -628,7 +659,7 @@ export function SubmissionDetailSheet({
                           )
                         }
                       />
-                      <Kv
+                      <SheetFact
                         label='Submitted'
                         value={
                           displaySubmission.feedbackAt
@@ -639,7 +670,7 @@ export function SubmissionDetailSheet({
                             : '—'
                         }
                       />
-                    </dl>
+                    </SheetFacts>
                     {displaySubmission.feedbackComment && (
                       <div className='flex flex-col gap-1'>
                         <span className='text-muted-foreground text-xs'>
@@ -653,26 +684,31 @@ export function SubmissionDetailSheet({
                   </SheetSection>
                 </>
               )}
-            </div>
-            {/* Only the submission's own step lives here, on the right like
-                a save; Archive is in the header's Actions menu. */}
-            {mode !== 'active' || warrantsAttention || isSpam ? (
-              <div className='max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:order-last'>
-                <SheetFooterBar>
-                  {canMarkSpam ? (
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      size='sm'
-                      disabled={isPending}
-                      onClick={handleMarkSpam}
-                    >
-                      <ShieldAlert />
-                      Mark as spam
-                    </Button>
-                  ) : (
-                    <span />
-                  )}
+            </>
+          }
+          // Only the submission's own step lives here, on the right like a
+          // save; Archive is in the header's Actions menu. A lead's footer
+          // would be empty: its card opens the lead.
+          footer={
+            mode !== 'active' ||
+            (state !== null && state !== 'lead') ||
+            canTurnIntoLead ? (
+              <SheetFooterBar>
+                {canMarkSpam ? (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='sm'
+                    disabled={isPending}
+                    onClick={handleMarkSpam}
+                  >
+                    <ShieldAlert />
+                    Mark as spam
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <div className='flex items-center gap-2'>
                   {mode !== 'active' ? (
                     <Button
                       type='button'
@@ -684,7 +720,7 @@ export function SubmissionDetailSheet({
                       <RefreshCw className='h-4 w-4' />
                       Restore
                     </Button>
-                  ) : isSpam ? (
+                  ) : state === 'spam' ? (
                     <Button
                       type='button'
                       variant='outline'
@@ -695,61 +731,83 @@ export function SubmissionDetailSheet({
                       <ShieldCheck />
                       Not spam
                     </Button>
-                  ) : unacknowledged ? (
-                    <Button
-                      type='button'
-                      size='sm'
-                      disabled={isPending}
-                      onClick={handleAcknowledge}
-                    >
-                      <Check />
-                      {isPending ? 'Acknowledging…' : 'Acknowledge'}
-                    </Button>
                   ) : (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      size='sm'
-                      disabled={isPending}
-                      onClick={handleUnacknowledge}
-                    >
-                      <Undo2 />
-                      Unacknowledge
-                    </Button>
+                    <>
+                      {state === 'new' ? (
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          disabled={isPending}
+                          onClick={handleAcknowledge}
+                        >
+                          <Check />
+                          Mark as closed
+                        </Button>
+                      ) : state === 'closed' ? (
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          disabled={isPending}
+                          onClick={handleUnacknowledge}
+                        >
+                          <Undo2 />
+                          Reopen
+                        </Button>
+                      ) : null}
+                      {canTurnIntoLead ? (
+                        <Button
+                          type='button'
+                          size='sm'
+                          disabled={isPending}
+                          onClick={handleTurnIntoLead}
+                        >
+                          <LeadIcon />
+                          Turn into lead
+                        </Button>
+                      ) : null}
+                    </>
                   )}
-                </SheetFooterBar>
-              </div>
-            ) : null}
-          </div>
-          <div
-            className={cn(
-              'bg-muted/20 flex-shrink-0 max-lg:border-t lg:overflow-y-auto',
-              SHEET_SIDE_COLUMN_CLASSES.even
-            )}
-          >
-            <div className='flex flex-col gap-6 px-6 pt-6 pb-8'>
+                </div>
+              </SheetFooterBar>
+            ) : null
+          }
+          side={
+            <>
+              {/* The lead it turned into, as an invoice shows its hour
+                  blocks. Archived leads open in place too. */}
+              {displaySubmission.lead ? (
+                <EntityList title='Linked lead' isEmpty={false} emptyMessage=''>
+                  <LeadRecordRow
+                    lead={displaySubmission.lead}
+                    note={
+                      displaySubmission.lead.archived ? 'Archived' : undefined
+                    }
+                  />
+                </EntityList>
+              ) : null}
               {/* What it is and when, above the technical trail. */}
               {/* Two deliberate rows — what it is, then when — instead of a
                 justify-between pair that wrapped into a ragged second line
                 at sheet width. */}
               <div className='flex flex-col gap-3'>
                 <div className='flex flex-wrap items-center gap-2'>
-                  {isSpam ? (
-                    <Badge variant='outline' className={SPAM_BADGE_TOKEN}>
-                      Spam
-                    </Badge>
-                  ) : (
+                  <Badge
+                    variant='outline'
+                    className={cn(
+                      FORM_SUBMISSION_STATUS_TOKENS[displaySubmission.status]
+                    )}
+                  >
+                    {FORM_SUBMISSION_STATUS_LABELS[displaySubmission.status]}
+                  </Badge>
+                  {state ? (
                     <Badge
                       variant='outline'
-                      className={cn(
-                        FORM_SUBMISSION_STATUS_TOKENS[displaySubmission.status]
-                      )}
+                      className={SUBMISSION_STATE_TOKENS[state]}
                     >
-                      {FORM_SUBMISSION_STATUS_LABELS[displaySubmission.status]}
+                      {SUBMISSION_STATE_LABELS[state]}
                     </Badge>
-                  )}
-                  {unacknowledged ? (
-                    <Badge variant='secondary'>Unacknowledged</Badge>
                   ) : null}
                   {/* Same summary the table and the team email show, so the
                     answer to "where did this come from" is above the fold
@@ -769,60 +827,38 @@ export function SubmissionDetailSheet({
                 {/* Each fact is its own icon-led item that never breaks
                   internally, so a narrow sheet wraps between facts rather
                   than mid-timestamp. */}
-                <ul className='text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs'>
-                  <li className='flex items-center gap-1.5 whitespace-nowrap'>
-                    <CalendarClock
-                      className='size-3.5 shrink-0'
-                      aria-hidden='true'
-                    />
-                    {/* Company timezone, like the email stamps below — an
-                      ambient-TZ format here put two clocks in one sheet. */}
-                    <span>
-                      Started{' '}
-                      {formatCalendarDate(
-                        displaySubmission.startedAt,
-                        STARTED_STYLE
-                      )}
-                    </span>
-                  </li>
+                <SheetMetaList>
+                  {/* Company timezone, like the email stamps below — an
+                    ambient-TZ format here put two clocks in one sheet. */}
+                  <SheetMetaItem icon={CalendarClock}>
+                    Started{' '}
+                    {formatCalendarDate(
+                      displaySubmission.startedAt,
+                      STARTED_STYLE
+                    )}
+                  </SheetMetaItem>
                   {displaySubmission.durationMs !== null ? (
-                    <li className='flex items-center gap-1.5 whitespace-nowrap'>
-                      <Timer className='size-3.5 shrink-0' aria-hidden='true' />
-                      <span>
-                        {formatDuration(displaySubmission.durationMs)} on page
-                      </span>
-                    </li>
+                    <SheetMetaItem icon={Timer}>
+                      {formatDuration(displaySubmission.durationMs)} on page
+                    </SheetMetaItem>
                   ) : null}
                   {isSpam ? (
-                    <li className='flex items-center gap-1.5 whitespace-nowrap'>
-                      <ShieldAlert
-                        className='size-3.5 shrink-0'
-                        aria-hidden='true'
-                      />
-                      <span>
-                        {isSpamReason(spamReason)
-                          ? SPAM_REASON_LABELS[spamReason]
-                          : SPAM_REASON_LABELS.marked}
-                        {displaySubmission.deliveryRequestedAt
-                          ? ''
-                          : ' · no emails sent'}
-                      </span>
-                    </li>
+                    <SheetMetaItem icon={ShieldAlert}>
+                      {isSpamReason(spamReason)
+                        ? SPAM_REASON_LABELS[spamReason]
+                        : SPAM_REASON_LABELS.marked}
+                      {displaySubmission.deliveryRequestedAt
+                        ? ''
+                        : ' · no emails sent'}
+                    </SheetMetaItem>
                   ) : null}
-                  {mode === 'active' && warrantsAttention && acknowledged ? (
-                    <li className='flex items-center gap-1.5 whitespace-nowrap'>
-                      <Check className='size-3.5 shrink-0' aria-hidden='true' />
-                      <span>
-                        Acknowledged{' '}
-                        {override
-                          ? 'just now'
-                          : acknowledgedAt
-                            ? formatRelativeTime(acknowledgedAt)
-                            : ''}
-                      </span>
-                    </li>
+                  {handled ? (
+                    <SheetMetaItem icon={Check}>
+                      {handled}
+                      {handledAt ? ` ${formatRelativeTime(handledAt)}` : ''}
+                    </SheetMetaItem>
                   ) : null}
-                </ul>
+                </SheetMetaList>
               </div>
               {/* Only when the marketing site asked for email. Rows that never
                 requested delivery would show an "Emails" block full of
@@ -831,13 +867,16 @@ export function SubmissionDetailSheet({
                 <>
                   <Separator />
                   <SheetSection title='Emails'>
-                    <dl className={KV_GRID}>
-                      <Kv label='Team notification' value={emailStamps.team} />
-                      <Kv
+                    <SheetFacts>
+                      <SheetFact
+                        label='Team notification'
+                        value={emailStamps.team}
+                      />
+                      <SheetFact
                         label='Visitor confirmation'
                         value={emailStamps.confirmation}
                       />
-                    </dl>
+                    </SheetFacts>
                   </SheetSection>
                 </>
               ) : null}
@@ -846,52 +885,52 @@ export function SubmissionDetailSheet({
                 <>
                   <Separator />
                   <SheetSection title='Attribution'>
-                    <dl className={KV_GRID}>
-                      <Kv
+                    <SheetFacts>
+                      <SheetFact
                         label='Source'
                         value={value(displaySubmission.utmSource)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Medium'
                         value={value(displaySubmission.utmMedium)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Campaign'
                         value={value(displaySubmission.utmCampaign)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Term'
                         value={value(displaySubmission.utmTerm)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Content'
                         value={value(displaySubmission.utmContent)}
                       />
-                      <Kv
+                      <SheetFact
                         label='GCLID'
                         value={value(displaySubmission.gclid)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Referrer'
                         value={value(displaySubmission.referrer)}
                       />
-                      <Kv
+                      <SheetFact
                         label='Landing path'
                         value={value(displaySubmission.landingPath)}
                       />
-                    </dl>
+                    </SheetFacts>
                   </SheetSection>
                 </>
               )}
 
               <Separator />
               <SheetSection title='Session'>
-                <dl className={KV_GRID}>
-                  <Kv
+                <SheetFacts>
+                  <SheetFact
                     label='Viewport'
                     value={value(displaySubmission.viewport)}
                   />
-                  <Kv
+                  <SheetFact
                     label='Screen width'
                     value={
                       displaySubmission.screenWidth
@@ -899,20 +938,20 @@ export function SubmissionDetailSheet({
                         : '—'
                     }
                   />
-                  <Kv
+                  <SheetFact
                     label='Timezone'
                     value={value(displaySubmission.timezone)}
                   />
-                  <Kv
+                  <SheetFact
                     label='Language'
                     value={value(displaySubmission.language)}
                   />
-                  <Kv
+                  <SheetFact
                     label='User agent'
                     value={value(displaySubmission.userAgent)}
                     wide
                   />
-                  <Kv
+                  <SheetFact
                     label='Session key'
                     value={
                       <code className='text-xs'>
@@ -921,7 +960,7 @@ export function SubmissionDetailSheet({
                     }
                     wide
                   />
-                </dl>
+                </SheetFacts>
                 {displaySubmission.posthogReplayUrl && (
                   <a
                     href={displaySubmission.posthogReplayUrl}
@@ -934,9 +973,9 @@ export function SubmissionDetailSheet({
                   </a>
                 )}
               </SheetSection>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
       </SheetContent>
     </Sheet>
   )

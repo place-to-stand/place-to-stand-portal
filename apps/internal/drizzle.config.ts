@@ -1,8 +1,12 @@
-import { config } from 'dotenv'
+import { existsSync } from 'node:fs'
+
 import type { Config } from 'drizzle-kit'
 
-config({ path: '.env.local', override: false })
-config({ path: '.env', override: false })
+// .env.local first; a variable already set (by the shell or an earlier file)
+// is never overwritten.
+for (const file of ['.env.local', '.env']) {
+  if (existsSync(file)) process.loadEnvFile(file)
+}
 
 if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL is not set')

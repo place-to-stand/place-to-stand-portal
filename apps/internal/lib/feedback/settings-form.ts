@@ -53,8 +53,6 @@ export const feedbackSettingsSchema = z
     }
   })
 
-export type FeedbackSettingsValues = z.infer<typeof feedbackSettingsSchema>
-
 /** The allowed websites from the form text: the lines that parse. */
 export function feedbackSettingsOrigins(text: string): string[] {
   return validFeedbackOrigins(text)

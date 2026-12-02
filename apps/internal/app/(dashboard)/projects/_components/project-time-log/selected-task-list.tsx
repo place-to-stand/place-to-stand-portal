@@ -29,7 +29,7 @@ export function SelectedTaskList(props: SelectedTaskListProps) {
           key={task.id}
           icon={ENTITY_ICONS.task}
           title={task.title}
-          description={formatTaskStatusLabel(task.status) || null}
+          description={formatTaskStatusLabel(task.status) || 'Task'}
           pendingRemoval={
             pending
               ? { disabled: isActionDisabled, onUndo: () => onUndo(task) }

@@ -48,17 +48,6 @@ const KINDS = {
     variant: 'destructive',
   },
   /** Solid, like a primary button: the one thing an unread row asks for. */
-  acknowledge: {
-    label: e => `Acknowledge ${e}`,
-    icon: <Check />,
-    variant: 'default',
-  },
-  unacknowledge: {
-    label: e => `Unacknowledge ${e}`,
-    icon: <Undo2 />,
-    variant: 'outline',
-  },
-  /** Solid too: done with a report or submission, nothing to build. */
   close: {
     label: e => `Mark ${e} as closed`,
     icon: <Check />,

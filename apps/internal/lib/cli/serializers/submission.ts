@@ -1,4 +1,8 @@
 import { describeAttribution } from '@/lib/form-submissions/attribution'
+import {
+  submissionRowState,
+  type SubmissionRowState,
+} from '@/lib/form-submissions/state'
 import type { FormSubmissionRecord } from '@/lib/form-submissions/types'
 
 import { isoTimestamp } from './timestamp'
@@ -27,6 +31,10 @@ type CliSubmission = {
   acknowledgedAt: string | null
   /** Why it looks like spam (honeypot, too_fast, sales_pitch, marked), or null. */
   spamReason: string | null
+  /** new, lead, closed or spam; null for an audit that isn't worth a look. */
+  state: SubmissionRowState | null
+  /** The lead it was turned into, or null. */
+  leadId: string | null
   archivedAt: string | null
 }
 
@@ -56,6 +64,8 @@ export function serializeSubmission(row: FormSubmissionRecord): CliSubmission {
     lastActivityAt: isoTimestamp(row.lastActivityAt),
     acknowledgedAt: isoTimestamp(row.acknowledgedAt),
     spamReason: row.spamReason,
+    state: submissionRowState(row),
+    leadId: row.leadId,
     archivedAt: isoTimestamp(row.deletedAt),
   }
 }

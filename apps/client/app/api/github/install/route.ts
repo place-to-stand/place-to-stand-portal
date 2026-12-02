@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { nanoid } from 'nanoid'
 
 import { getCurrentUser } from '@/lib/auth/session'
 import { safeRedirectPath } from '@/lib/auth/callback'
@@ -37,7 +36,7 @@ export async function GET(request: Request) {
   if (denied) return denied
 
   getGitHubAppEnv() // throws when the GitHub App env is missing
-  const state = nanoid(32)
+  const state = crypto.randomUUID()
 
   const cookieStore = await cookies()
 
