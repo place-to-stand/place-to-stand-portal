@@ -167,9 +167,18 @@ test('sign-in shows the dark-mode logo in both portals', async ({
   const context = await browser.newContext({ storageState: undefined })
   const page = await context.newPage()
   for (const url of ['/sign-in', `${portal}/sign-in`]) {
-    await page.goto(url)
-    await expectHealthy(page)
+    // Polled: each server keeps the business for up to a minute after a save.
     const logo = page.locator('img[src*="/api/public/business/logo-dark?"]')
+    await expect
+      .poll(
+        async () => {
+          await page.goto(url)
+          return logo.count()
+        },
+        { timeout: 75_000, intervals: [2_000] }
+      )
+      .toBe(1)
+    await expectHealthy(page)
     await expect(logo).toBeVisible()
     await expect(
       page.locator('img[src*="/api/public/business/logo?"]')

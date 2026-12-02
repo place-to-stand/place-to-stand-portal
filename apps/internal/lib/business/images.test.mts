@@ -6,7 +6,12 @@ import {
   pickBusinessImage,
   type BusinessImages,
 } from '@pts/db/business'
-import { pngSizeForSvg, rasterSize, svgSize } from '@pts/db/business-images'
+import {
+  pngSizeForSvg,
+  rasterSize,
+  svgSize,
+  withPngCache,
+} from '@pts/db/business-images'
 import {
   DEFAULT_EMAIL_BRAND,
   emailBrandFor,
@@ -153,4 +158,25 @@ test('an SVG is drawn 192px tall as a logo, centred in 512px as an icon', () => 
     drawWidth: 1536,
     drawHeight: 77,
   })
+})
+
+test('each SVG is drawn once, and a failed drawing is tried again', async () => {
+  let calls = 0
+  let fail = true
+  const render = withPngCache(async () => {
+    calls += 1
+    if (fail) throw new Error('boom')
+    return new Uint8Array([calls])
+  })
+  const size = { width: 4, height: 2, drawWidth: 4, drawHeight: 2 }
+  await assert.rejects(render('data:image/svg+xml;base64,AA==', size))
+  fail = false
+  // Let the failed drawing leave the cache.
+  await new Promise(resolve => setTimeout(resolve, 0))
+  const first = await render('data:image/svg+xml;base64,AA==', size)
+  const again = await render('data:image/svg+xml;base64,AA==', size)
+  assert.equal(first, again)
+  assert.equal(calls, 2)
+  await render('data:image/svg+xml;base64,AQ==', size)
+  assert.equal(calls, 3)
 })

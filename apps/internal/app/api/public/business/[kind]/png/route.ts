@@ -14,7 +14,7 @@ import { db } from '@/lib/db'
  * `?v=` with the last save time.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: RouteContext<'/api/public/business/[kind]/png'>
 ) {
   const { kind } = await params
@@ -38,7 +38,11 @@ export async function GET(
   return new NextResponse(body.slice(), {
     headers: {
       'Content-Type': contentType,
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      // With a version, Vercel's CDN keeps it too (s-maxage), so a drawing
+      // is made once per upload; without one, a new upload must show.
+      'Cache-Control': new URL(request.url).searchParams.has('v')
+        ? 'public, max-age=31536000, s-maxage=31536000, immutable'
+        : 'public, max-age=300',
       'X-Content-Type-Options': 'nosniff',
     },
   })

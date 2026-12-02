@@ -33,6 +33,26 @@ export type PngSize = {
   drawHeight: number
 }
 
+/**
+ * Keeps the last few drawings, so each uploaded SVG is drawn once per server
+ * instance (emails, PDFs and the tab icon ask again and again). Keyed by the
+ * image itself, so a new upload draws afresh.
+ */
+export function withPngCache(render: RenderPng): RenderPng {
+  const drawn = new Map<string, Promise<Uint8Array>>()
+  return (svgDataUrl, size) => {
+    const key = `${size.width}x${size.height}|${svgDataUrl}`
+    const hit = drawn.get(key)
+    if (hit) return hit
+    const png = render(svgDataUrl, size)
+    // A failed drawing is not kept: the next ask tries again.
+    png.catch(() => drawn.delete(key))
+    if (drawn.size >= 8) drawn.delete(drawn.keys().next().value as string)
+    drawn.set(key, png)
+    return png
+  }
+}
+
 /** Logos are drawn 192px tall, icons 512px square: sharp on any screen. */
 const LOGO_HEIGHT = 192
 const LOGO_MAX_WIDTH = 1536
