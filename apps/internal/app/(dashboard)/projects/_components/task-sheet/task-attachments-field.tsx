@@ -99,6 +99,7 @@ export function TaskAttachmentsField({
             <SheetRecordRow
               leading={<FileText className='text-muted-foreground h-4 w-4' />}
               title={truncateName(attachment.name)}
+              description={formatBytes(attachment.size)}
               pendingRemoval={{
                 disabled,
                 onUndo: () => onUndoRemove(attachment.key),

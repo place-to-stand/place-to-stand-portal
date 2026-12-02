@@ -12,6 +12,7 @@ const SUBMISSION_SORT_FIELDS = [
   'company',
   'outcome',
   'source',
+  'state',
   'archived',
 ] as const
 export type SubmissionSortField = (typeof SUBMISSION_SORT_FIELDS)[number]

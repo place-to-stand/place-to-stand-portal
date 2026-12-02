@@ -25,7 +25,6 @@ import {
   CLICKABLE_ROW_CLASS,
   getClickableRowProps,
 } from '@/lib/table/clickable-row'
-import { UNREAD_ROW_CLASS } from '@/lib/table/unread-row'
 import { cn } from '@/lib/utils'
 
 const RECEIVED_TITLE_STYLE = {
@@ -45,7 +44,6 @@ export function FeedbackTableRow({
   onOpen,
   onArchive,
   onRestore,
-  onToggleClosed,
 }: {
   report: FeedbackReportRecord
   mode: 'active' | 'archive'
@@ -54,11 +52,8 @@ export function FeedbackTableRow({
   onOpen: () => void
   onArchive: () => void
   onRestore: () => void
-  /** Close a new report, or reopen a closed one. */
-  onToggleClosed: () => void
 }) {
   const state = feedbackRowState(report)
-  const unread = mode === 'active' && state === 'new'
   const handled = feedbackHandledLabel(state, report.handledByName)
   return (
     <RecordContextMenu
@@ -73,17 +68,11 @@ export function FeedbackTableRow({
         {...getClickableRowProps(onOpen)}
         className={cn(
           CLICKABLE_ROW_CLASS,
-          unread && UNREAD_ROW_CLASS,
           state === 'spam' && 'text-muted-foreground',
           report.deletedAt && ARCHIVED_ROW_CLASS
         )}
       >
-        <SelectRowCell
-          id={report.id}
-          label={report.message}
-          unread={unread}
-          unreadLabel='New'
-        />
+        <SelectRowCell id={report.id} label={report.message} />
         <TableCell
           className='max-md:first-cell:basis-auto'
           title={
@@ -147,26 +136,20 @@ export function FeedbackTableRow({
             )}
           </TableCell>
         ) : null}
-        <TableCell className='text-right max-md:ml-auto'>
-          <RecordRowActions>
-            {mode === 'active' && (state === 'new' || state === 'closed') ? (
-              <RecordRowAction
-                kind={unread ? 'close' : 'reopen'}
-                entity='report'
-                disabled={pending}
-                onClick={onToggleClosed}
-              />
-            ) : null}
-            {mode === 'archive' ? (
+        {/* State changes live in the sheet and the bulk bar; the only
+            row action left is the Archive's Restore. */}
+        {mode === 'archive' ? (
+          <TableCell className='text-right max-md:ml-auto'>
+            <RecordRowActions>
               <RecordRowAction
                 kind='restore'
                 entity='report'
                 disabled={pending}
                 onClick={onRestore}
               />
-            ) : null}
-          </RecordRowActions>
-        </TableCell>
+            </RecordRowActions>
+          </TableCell>
+        ) : null}
       </TableRow>
     </RecordContextMenu>
   )

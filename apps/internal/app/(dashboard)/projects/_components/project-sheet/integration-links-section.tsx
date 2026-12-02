@@ -75,6 +75,9 @@ export function IntegrationLinksSection({
   onRemovedLinkIdsChange,
 }: IntegrationLinksSectionProps) {
   const config = INTEGRATION_PROVIDERS[provider]
+  // The card's second line: its team (or organization), else what it is.
+  const linkDetail = (link: { ownerName: string | null }) =>
+    link.ownerName || `${config.label} ${config.projectNoun}`
   const isCreateMode = !projectId
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -257,6 +260,7 @@ export function IntegrationLinksSection({
                 />
               }
               title={formatIntegrationLinkLabel(link)}
+              description={linkDetail(link)}
               pendingRemoval={{
                 disabled,
                 onUndo: () => {
@@ -284,11 +288,9 @@ export function IntegrationLinksSection({
                     <ExternalLink className='text-muted-foreground ml-1 inline h-3 w-3' />
                   </a>
                 </div>
-                {link.ownerName ? (
-                  <div className='text-muted-foreground pl-6 text-xs'>
-                    {link.ownerName}
-                  </div>
-                ) : null}
+                <div className='text-muted-foreground pl-6 text-xs'>
+                  {linkDetail(link)}
+                </div>
               </div>
               <RowActionButton
                 type='button'

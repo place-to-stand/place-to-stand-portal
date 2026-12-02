@@ -36,9 +36,6 @@ export const FORM_SUBMISSION_STATUS_TOKENS: Record<
   captured: BADGE_TINTS.emerald,
 }
 
-/** The Spam badge, shown in place of the status badge on a spam row. */
-export const SPAM_BADGE_TOKEN = BADGE_TINTS.rose
-
 /** Source column badges. Always paired with the text label. */
 export const ATTRIBUTION_CHANNEL_TOKENS: Record<AttributionChannel, string> = {
   paid: BADGE_TINTS.rose,
@@ -57,18 +54,13 @@ export const FORM_SUBMISSION_KIND_TOKENS: Record<FormSubmissionKind, string> = {
 }
 
 /**
- * Only rows that warrant attention count as unacknowledged: contact
- * submissions (any status, unless flagged as spam) and audits that reached `completed`/`captured`. Subscribe signups always arrive `captured`, so they
- * flag through the status arm. In-progress and abandoned audits are noise at ad
- * volume and never flag.
+ * Only rows that warrant attention can be New: contact submissions (unless
+ * flagged as spam) and audits that reached `completed`/`captured`. Subscribe
+ * signups always arrive `captured`, so they flag through the status arm.
+ * In-progress and abandoned audits are noise at ad volume and never flag.
  *
- * Terminology: the UI uses the "acknowledge" family everywhere. The
- * indicator, badge and filter say "Unacknowledged"; the actions are
- * Acknowledge/Unacknowledge.
- *
- * Must stay in sync with the SQL predicates in
- * `apps/internal/lib/queries/form-submissions.ts` (`buildFilters`
- * unacknowledgedOnly + `countUnacknowledgedFormSubmissions`).
+ * Must stay in sync with `newPredicate` in
+ * `apps/internal/lib/queries/form-submissions.ts`.
  */
 const ATTENTION_AUDIT_STATUSES = [
   'completed',
@@ -76,10 +68,9 @@ const ATTENTION_AUDIT_STATUSES = [
 ] as const satisfies readonly FormSubmissionStatus[]
 
 /**
- * Whether acknowledgement is meaningful for this row at all. In-progress and
- * abandoned audits never flag, so they get no acknowledge/unacknowledge
- * affordances anywhere in the UI. Neither does spam (`spam_reason` set):
- * it stays listed with a Spam badge, and "Not spam" makes it flag again.
+ * Whether the row can be New at all. In-progress and abandoned audits never
+ * flag. Neither does spam (`spam_reason` set): "Not spam" makes it flag
+ * again.
  */
 export function submissionWarrantsAttention(submission: {
   kind: FormSubmissionKind
@@ -91,19 +82,6 @@ export function submissionWarrantsAttention(submission: {
     submission.kind === 'contact' ||
     (ATTENTION_AUDIT_STATUSES as readonly string[]).includes(submission.status)
   )
-}
-
-export function isUnacknowledgedSubmission(submission: {
-  kind: FormSubmissionKind
-  status: FormSubmissionStatus
-  spamReason: string | null
-  acknowledgedAt: string | null
-  deletedAt: string | null
-}): boolean {
-  if (submission.acknowledgedAt !== null || submission.deletedAt !== null) {
-    return false
-  }
-  return submissionWarrantsAttention(submission)
 }
 
 export function isFormSubmissionKind(

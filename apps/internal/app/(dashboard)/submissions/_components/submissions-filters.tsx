@@ -16,34 +16,25 @@ import {
   type FormSubmissionKind,
   type FormSubmissionStatus,
 } from '@/lib/form-submissions/constants'
+import { isContactFilterValue } from '@/lib/form-submissions/filters'
 import {
-  isContactFilterValue,
-  isSpamFilterValue,
-} from '@/lib/form-submissions/filters'
+  isSubmissionState,
+  SUBMISSION_STATE_LABELS,
+  SUBMISSION_STATE_TOKENS,
+  SUBMISSION_STATES,
+  type SubmissionRowState,
+} from '@/lib/form-submissions/state'
 
-type AcknowledgementFilter = 'unacknowledged' | 'acknowledged'
+const STATE_OPTIONS = SUBMISSION_STATES.map(state => ({
+  value: state,
+  label: SUBMISSION_STATE_LABELS[state],
+  badgeClassName: SUBMISSION_STATE_TOKENS[state],
+}))
 
-const ACKNOWLEDGEMENT_OPTIONS = [
-  { value: 'unacknowledged', label: 'Unacknowledged' },
-  { value: 'acknowledged', label: 'Acknowledged' },
-]
-
-// One `?unacknowledged=` key with two states: '1' selects unacknowledged
-// rows, '0' acknowledged ones; absent means no filter.
-const ACK_PARAM: Record<AcknowledgementFilter, string> = {
-  unacknowledged: '1',
-  acknowledged: '0',
-}
-
-// Same one-param-two-states shape as the acknowledgement filter.
+// One param, two states: '1' or '0'; absent means no filter.
 const CONTACT_OPTIONS = [
   { value: '1', label: 'With contact details only' },
   { value: '0', label: 'Anonymous only' },
-]
-
-const SPAM_OPTIONS = [
-  { value: '0', label: 'Hide spam' },
-  { value: '1', label: 'Spam only' },
 ]
 
 const KIND_OPTIONS = FORM_SUBMISSION_KIND_VALUES.map(kind => ({
@@ -64,14 +55,8 @@ type SubmissionsFiltersProps = {
   activeStatus?: FormSubmissionStatus
   /** `?contact=` — true: identified rows only, false: anonymous only. */
   activeContact?: boolean
-  /** `?spam=` — true: spam only, false: everything but spam. */
-  activeSpam?: boolean
-  /**
-   * Acknowledgement quick filter, List tab only (archived rows never count
-   * as unread, so the archive page leaves it off).
-   */
-  activeAcknowledgement?: AcknowledgementFilter
-  showUnacknowledgedFilter?: boolean
+  /** `?state=`: New, Lead, Closed or Spam. */
+  activeState?: SubmissionRowState
   /** Base path to push filter changes to — '/submissions' or '/submissions/archive'. */
   basePath: string
 }
@@ -81,9 +66,7 @@ export function SubmissionsFilters({
   activeKind,
   activeStatus,
   activeContact,
-  activeSpam,
-  activeAcknowledgement,
-  showUnacknowledgedFilter = false,
+  activeState,
   basePath,
 }: SubmissionsFiltersProps) {
   // Filters reset to page 1 — staying on page 7 of a smaller result set
@@ -93,11 +76,10 @@ export function SubmissionsFilters({
     resetKeys: ['page'],
     filters: {
       q: {},
-      unacknowledged: { isValid: value => value === '1' || value === '0' },
+      state: { isValid: value => isSubmissionState(value) },
       kind: { isValid: value => isFormSubmissionKind(value) },
       status: { isValid: value => isFormSubmissionStatus(value) },
       contact: { isValid: isContactFilterValue },
-      spam: { isValid: isSpamFilterValue },
     },
   })
 
@@ -111,31 +93,19 @@ export function SubmissionsFilters({
         />
       }
       activeFilterCount={
-        [
-          activeAcknowledgement,
-          activeKind,
-          activeStatus,
-          activeContact,
-          activeSpam,
-        ].filter(value => value !== undefined).length
+        [activeState, activeKind, activeStatus, activeContact].filter(
+          value => value !== undefined
+        ).length
       }
       showReset={hasActiveFilters}
       onReset={reset}
     >
-      {showUnacknowledgedFilter ? (
-        <FilterSelect
-          value={activeAcknowledgement}
-          onChange={value =>
-            update({
-              unacknowledged: value
-                ? ACK_PARAM[value as AcknowledgementFilter]
-                : undefined,
-            })
-          }
-          placeholder='All submissions'
-          options={ACKNOWLEDGEMENT_OPTIONS}
-        />
-      ) : null}
+      <FilterSelect
+        value={activeState}
+        onChange={value => update({ state: value })}
+        placeholder='All submissions'
+        options={STATE_OPTIONS}
+      />
       <FilterSelect
         value={activeKind}
         onChange={value => update({ kind: value })}
@@ -155,12 +125,6 @@ export function SubmissionsFilters({
         onChange={value => update({ contact: value })}
         placeholder='All visitors'
         options={CONTACT_OPTIONS}
-      />
-      <FilterSelect
-        value={activeSpam === undefined ? undefined : activeSpam ? '1' : '0'}
-        onChange={value => update({ spam: value })}
-        placeholder='Spam included'
-        options={SPAM_OPTIONS}
       />
     </FilterBar>
   )

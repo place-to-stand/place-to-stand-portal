@@ -17,7 +17,7 @@ export default async function SubmissionsActivityPage() {
       tabs={SUBMISSIONS_TABS}
       targetType='SUBMISSION'
       emptyState='No recent submission activity.'
-      description='Audit submission acknowledgement changes, archives, restores, and deletions in one place.'
+      description='Every submission closed, reopened, turned into a lead, marked as spam, archived or restored.'
     />
   )
 }

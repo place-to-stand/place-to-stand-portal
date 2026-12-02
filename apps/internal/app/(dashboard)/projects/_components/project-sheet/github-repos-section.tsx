@@ -343,6 +343,7 @@ export function GitHubReposSection({
                 />
               }
               title={repo.repoFullName}
+              description={repo.defaultBranch}
               pendingRemoval={{
                 disabled,
                 onUndo: () => {

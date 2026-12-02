@@ -150,7 +150,7 @@ export function ProjectMembersField({
             key={member.id}
             icon={ENTITY_ICONS.user}
             title={name}
-            description={member.fullName ? member.email : null}
+            description={member.fullName ? member.email : 'No name yet'}
             pendingRemoval={
               pending
                 ? {

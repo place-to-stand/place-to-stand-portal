@@ -49,11 +49,9 @@ export async function SubmissionsListPage({
     page: currentPage,
     kind,
     status,
-    unacknowledgedOnly,
-    acknowledgedOnly,
+    state,
     search,
     hasContact,
-    spam,
     sort,
   } = parseSubmissionsListParams(params, mode)
 
@@ -71,12 +69,10 @@ export async function SubmissionsListPage({
       pageSize: pageSize,
       kind,
       status,
-      unacknowledgedOnly,
-      acknowledgedOnly,
+      state,
       archived: mode === 'archive',
       search,
       hasContact,
-      spam,
       sort,
     })
 
@@ -97,15 +93,7 @@ export async function SubmissionsListPage({
           activeKind={kind}
           activeStatus={status}
           activeContact={hasContact}
-          activeSpam={spam}
-          activeAcknowledgement={
-            unacknowledgedOnly
-              ? 'unacknowledged'
-              : acknowledgedOnly
-                ? 'acknowledged'
-                : undefined
-          }
-          showUnacknowledgedFilter={mode === 'active'}
+          activeState={state}
           basePath={view.basePath}
         />
         <SubmissionsTable
