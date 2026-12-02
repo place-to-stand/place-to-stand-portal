@@ -21,6 +21,8 @@ type SheetCreateButtonProps = {
    * it); defaults to a plus.
    */
   icon?: ReactNode
+  /** Prefills the create sheet (`{ memoryCompanyId }`), as `openNew` does. */
+  aux?: Record<string, string>
 }
 
 /**
@@ -34,6 +36,7 @@ export function SheetCreateButton({
   disabledReason = null,
   className,
   icon = <Plus className='h-4 w-4' />,
+  aux,
 }: SheetCreateButtonProps) {
   const { openCreate } = useSheetParamSelection(entity)
   const disabled = Boolean(disabledReason)
@@ -44,7 +47,7 @@ export function SheetCreateButton({
         <Button
           size='sm'
           type='button'
-          onClick={openCreate}
+          onClick={() => openCreate(aux)}
           disabled={disabled}
           aria-label={label}
           className='gap-2'

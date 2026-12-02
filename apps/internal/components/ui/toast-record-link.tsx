@@ -30,6 +30,9 @@ const SHEET_ENTITY: Record<SheetEntityKey, AccentEntity> = {
   'hour-block': 'hourBlock',
   project: 'project',
   company: 'company',
+  finding: 'finding',
+  run: 'run',
+  memory: 'memory',
 }
 
 /**

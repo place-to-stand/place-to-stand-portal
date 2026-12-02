@@ -1,0 +1,312 @@
+import 'server-only'
+
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  sql,
+} from 'drizzle-orm'
+
+import { db } from '@/lib/db'
+import {
+  managedServiceConfigs,
+  managedServiceRuns,
+  managedServiceSchedules,
+} from '@/lib/db/schema'
+import { MS_RUN_KIND_LABELS } from '@/lib/managed-services/constants'
+import {
+  getRunnerRun,
+  RunnerError,
+  runnerConfigured,
+  startRunnerRun,
+} from '@/lib/managed-services/runner'
+import { msNextRunAfter } from '@/lib/managed-services/schedule'
+import { msDayOf, msPlanRuns } from '@/lib/managed-services/schedule-plan'
+import type { MsRunKind } from '@/lib/managed-services/types'
+
+import { ingestRunnerRun } from './run-ingest'
+import { runnerClientOf } from './runner-request'
+import { SCHEDULE_FIELDS, toSchedule } from './schedule'
+
+/** A run the runner never accepted, or never finished, after this long. */
+const NEVER_STARTED_MS = 10 * 60 * 1000
+const TIMED_OUT_MS = 3 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const message = (error: unknown) =>
+  error instanceof RunnerError
+    ? error.message
+    : 'The runner couldn’t be reached.'
+
+export type StartRunResult =
+  | { ok: true; runId: string }
+  | { ok: false; error: string; duplicate?: boolean }
+
+/**
+ * Starts a run: records it as running first, so a second start of the same
+ * kind (or a second claim of the same schedule slot) hits the unique indexes
+ * and is skipped, then asks the runner to start it.
+ */
+export async function startRun(input: {
+  companyId: string
+  kind: MsRunKind
+  trigger: 'MANUAL' | 'SCHEDULED'
+  scheduledFor?: string
+  requestedBy?: string
+}): Promise<StartRunResult> {
+  if (!runnerConfigured()) {
+    return {
+      ok: false,
+      error:
+        'The runner isn’t configured (MANAGED_SERVICES_RUNNER_URL, MANAGED_SERVICES_RUN_SECRET).',
+    }
+  }
+
+  const [run] = await db
+    .insert(managedServiceRuns)
+    .values({
+      companyId: input.companyId,
+      kind: input.kind,
+      trigger: input.trigger,
+      scheduledFor: input.scheduledFor ?? null,
+      requestedBy: input.requestedBy ?? null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: managedServiceRuns.id })
+  if (!run) {
+    return {
+      ok: false,
+      duplicate: true,
+      error: `A ${MS_RUN_KIND_LABELS[input.kind].toLowerCase()} is already running.`,
+    }
+  }
+
+  try {
+    const client = await runnerClientOf(input.companyId)
+    if (!client) throw new RunnerError('This client isn’t monitored.')
+    const workflowRunId = await startRunnerRun(client, input.kind)
+    await db
+      .update(managedServiceRuns)
+      .set({ workflowRunId })
+      .where(eq(managedServiceRuns.id, run.id))
+    return { ok: true, runId: run.id }
+  } catch (error) {
+    const now = new Date().toISOString()
+    await db
+      .update(managedServiceRuns)
+      .set({
+        status: 'FAILED',
+        completedAt: now,
+        error: message(error),
+        updatedAt: now,
+      })
+      .where(eq(managedServiceRuns.id, run.id))
+    return { ok: false, error: message(error) }
+  }
+}
+
+/**
+ * Claims every schedule slot that is due and moves each schedule to its next
+ * slot, in one transaction. Rows are locked and skipped if locked, so two
+ * overlapping cron calls never claim the same slot; the slot's unique index
+ * catches anything else, and runs the same report at the same time from two
+ * schedules once.
+ *
+ * A slot passes without a run when it was cancelled, or when its schedule
+ * skips overlaps and other runs that day (started or still to come) cover
+ * its reports.
+ */
+export async function claimDueSchedules(now = new Date()) {
+  return db.transaction(async tx => {
+    const due = await tx
+      .select(SCHEDULE_FIELDS)
+      .from(managedServiceSchedules)
+      .innerJoin(
+        managedServiceConfigs,
+        and(
+          eq(
+            managedServiceConfigs.companyId,
+            managedServiceSchedules.companyId
+          ),
+          isNull(managedServiceConfigs.deletedAt),
+          eq(managedServiceConfigs.enabled, true),
+          // Schedules start once the contract is activated.
+          isNotNull(managedServiceConfigs.activatedAt)
+        )
+      )
+      .where(
+        and(
+          isNull(managedServiceSchedules.deletedAt),
+          lte(managedServiceSchedules.nextRunAt, now.toISOString())
+        )
+      )
+      .for('update', { of: managedServiceSchedules, skipLocked: true })
+    if (!due.length) return []
+
+    const companyIds = [...new Set(due.map(d => d.companyId))]
+    // Every schedule of these clients as it stood before this claim, and
+    // the scheduled runs that already started lately, for the overlap rule.
+    const [all, ran] = await Promise.all([
+      tx
+        .select(SCHEDULE_FIELDS)
+        .from(managedServiceSchedules)
+        .where(
+          and(
+            inArray(managedServiceSchedules.companyId, companyIds),
+            isNull(managedServiceSchedules.deletedAt)
+          )
+        ),
+      tx
+        .select({
+          companyId: managedServiceRuns.companyId,
+          kind: managedServiceRuns.kind,
+          scheduledFor: managedServiceRuns.scheduledFor,
+        })
+        .from(managedServiceRuns)
+        .where(
+          and(
+            inArray(managedServiceRuns.companyId, companyIds),
+            eq(managedServiceRuns.trigger, 'SCHEDULED'),
+            ne(managedServiceRuns.status, 'FAILED'),
+            gte(
+              managedServiceRuns.scheduledFor,
+              new Date(now.getTime() - 2 * DAY_MS).toISOString()
+            )
+          )
+        ),
+    ])
+    const schedules = all.map(toSchedule)
+
+    const slots: {
+      companyId: string
+      kind: MsRunKind
+      scheduledFor: string
+    }[] = []
+    for (const d of due) {
+      const s = toSchedule(d)
+      const slot = new Date(s.nextRunAt)
+      const next = msNextRunAfter(slot, s.cadence, now)
+      await tx
+        .update(managedServiceSchedules)
+        .set({
+          nextRunAt: next.toISOString(),
+          // Marks on slots that have passed are spent.
+          skips: s.skips.filter(x => new Date(x) >= next),
+          forced: s.forced.filter(x => new Date(x) >= next),
+        })
+        .where(eq(managedServiceSchedules.id, s.id))
+
+      const alreadyRan = new Map<string, MsRunKind[]>()
+      for (const r of ran) {
+        if (r.companyId !== s.companyId || !r.scheduledFor) continue
+        const day = msDayOf(r.scheduledFor)
+        alreadyRan.set(day, [
+          ...(alreadyRan.get(day) ?? []),
+          r.kind as MsRunKind,
+        ])
+      }
+      const planned = msPlanRuns(
+        schedules.filter(o => o.companyId === s.companyId),
+        { until: new Date(slot.getTime() + 1.5 * DAY_MS), alreadyRan }
+      ).find(r => r.scheduleId === s.id && r.at === slot.toISOString())
+      if (planned?.state === 'cancelled' || planned?.state === 'skipped') {
+        continue
+      }
+      // One run per report the slot asks for.
+      for (const kind of s.kinds) {
+        slots.push({ companyId: s.companyId, kind, scheduledFor: s.nextRunAt })
+      }
+    }
+    return slots
+  })
+}
+
+/**
+ * Checks the runner for this client's running runs (every client's, without
+ * one): records the progress of each still running and imports each that
+ * finished. The import locks the run and only proceeds while it is still
+ * running, so overlapping syncs import it once. Returns how many finished
+ * and how many reported new progress.
+ */
+export async function syncRunningRuns(companyId?: string) {
+  const running = await db
+    .select({
+      id: managedServiceRuns.id,
+      companyId: managedServiceRuns.companyId,
+      kind: managedServiceRuns.kind,
+      workflowRunId: managedServiceRuns.workflowRunId,
+      startedAt: managedServiceRuns.startedAt,
+    })
+    .from(managedServiceRuns)
+    .where(
+      and(
+        eq(managedServiceRuns.status, 'RUNNING'),
+        companyId ? eq(managedServiceRuns.companyId, companyId) : undefined
+      )
+    )
+
+  let finished = 0
+  let progressed = 0
+  for (const run of running) {
+    const age = Date.now() - new Date(run.startedAt).getTime()
+    let result: Awaited<ReturnType<typeof getRunnerRun>> | null = null
+    if (!run.workflowRunId) {
+      if (age < NEVER_STARTED_MS) continue
+      result = {
+        runId: '',
+        status: 'failed',
+        error: 'The runner never started it.',
+      }
+    } else {
+      try {
+        result = await getRunnerRun(run.workflowRunId)
+      } catch {
+        continue // Try again on the next sync.
+      }
+      if (result.status === 'running' || result.status === 'pending') {
+        if (age < TIMED_OUT_MS) {
+          if (result.progress) {
+            const [moved] = await db
+              .update(managedServiceRuns)
+              .set({ progress: result.progress })
+              .where(
+                and(
+                  eq(managedServiceRuns.id, run.id),
+                  eq(managedServiceRuns.status, 'RUNNING'),
+                  // Only when it moved, so callers refresh only then.
+                  sql`${managedServiceRuns.progress}->'jobs' is distinct from ${JSON.stringify(result.progress.jobs)}::jsonb`
+                )
+              )
+              .returning({ id: managedServiceRuns.id })
+            if (moved) progressed += 1
+          }
+          continue
+        }
+        result = { ...result, status: 'failed', error: 'Timed out.' }
+      }
+    }
+
+    const done = await db.transaction(async tx => {
+      const [locked] = await tx
+        .select({ id: managedServiceRuns.id })
+        .from(managedServiceRuns)
+        .where(
+          and(
+            eq(managedServiceRuns.id, run.id),
+            eq(managedServiceRuns.status, 'RUNNING')
+          )
+        )
+        .for('update')
+      if (!locked) return false
+      await ingestRunnerRun(tx, run, result)
+      return true
+    })
+    if (done) finished += 1
+  }
+  return { finished, progressed }
+}

@@ -37,6 +37,7 @@ export default toOxlint([
     dir: import.meta.dirname,
     portal: 'internal',
     entityRegistry: 'lib/entity-accents.ts',
+    entityAccents: 'lib/entity-accent-classes.ts',
     sheetRegistry: 'lib/sheets/entities.ts',
     pagePanel: 'components/layout/page-panel.tsx',
     queryLayerAllowlist: QUERY_LAYER_ALLOWLIST,
