@@ -27,12 +27,13 @@
  */
 
 import { randomUUID } from 'crypto'
+import { existsSync } from 'fs'
 
-import { config } from 'dotenv'
 import { eq } from 'drizzle-orm'
 
-config({ path: '.env.local', override: false })
-config({ path: '.env', override: false })
+for (const file of ['.env.local', '.env']) {
+  if (existsSync(file)) process.loadEnvFile(file)
+}
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3000'
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324'

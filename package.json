@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "prepare": "node scripts/install-git-hooks.mjs",
     "dev": "turbo dev",
     "build": "turbo build",
     "format": "oxfmt",
@@ -19,7 +20,6 @@
     "cli:link": "npm run build -w @pts/cli && cd packages/cli && npm link",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:e2e:seed": "node e2e/seed/seed.mjs",
-    "prepare": "husky",
     "knip": "DATABASE_URL=${DATABASE_URL:-postgres://localhost/knip} knip",
     "changeset": "changeset",
     "version-packages": "changeset version && npm install --package-lock-only --no-audit --no-fund",
@@ -29,9 +29,8 @@
     "@changesets/cli": "^3.0.3",
     "@playwright/test": "^1.65.1",
     "@pts/lint-config": "^0.1.0",
-    "husky": "^9.1.7",
     "knip": "^6.48.0",
-    "lint-staged": "^17.6.2",
+    "lefthook": "^2.2.2",
     "oxfmt": "^0.79.0",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3"
@@ -49,6 +48,7 @@
     "esbuild": true,
     "@posthog/cli": true,
     "core-js": false,
-    "fsevents": false
+    "fsevents": false,
+    "lefthook": false
   }
 }

@@ -6,7 +6,7 @@
  * directory it runs in, with paths relative to it, so running once from the
  * repo root would ignore every workspace's config and list.
  *
- *   node scripts/lint-staged-lint.mjs <file>...
+ *   node scripts/pre-commit-lint.mjs <file>...
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'

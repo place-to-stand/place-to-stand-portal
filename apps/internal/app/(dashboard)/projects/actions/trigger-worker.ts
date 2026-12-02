@@ -1,5 +1,6 @@
 'use server'
 
+import { randomInt } from 'node:crypto'
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -24,7 +25,6 @@ import {
 } from '@/lib/github/client'
 import { composeIssueBody } from '@/lib/github/compose-issue-body'
 import { serverEnv } from '@/lib/env.server'
-import { customAlphabet } from 'nanoid'
 import {
   getRevisionByVersion,
   getThreadById,
@@ -35,7 +35,14 @@ import {
   type PlanningModelTier,
 } from '@/lib/planning/models'
 
-const generatePlanId = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyz', 6)
+const PLAN_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
+
+/** Six random characters from 0-9 and a-z, e.g. `k3x9q0`. */
+const generatePlanId = () =>
+  Array.from(
+    { length: 6 },
+    () => PLAN_ID_ALPHABET[randomInt(PLAN_ID_ALPHABET.length)]
+  ).join('')
 
 // Worker accepts the same generic model tiers used across the planning UI.
 const modelSchema = z.enum(PLANNING_MODEL_TIERS)

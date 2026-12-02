@@ -24,9 +24,6 @@ permissions:
   # so no npm token is stored once the package's trusted publisher is set.
   id-token: write
 
-env:
-  HUSKY: '0'
-
 jobs:
   release:
     name: Release

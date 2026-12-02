@@ -15,7 +15,6 @@ permissions:
 # No secrets: the build only needs env that passes the apps' env schemas
 # (apps/*/lib/env.server.ts). Nothing here is real.
 env:
-  HUSKY: '0'
   NEXT_TELEMETRY_DISABLED: '1'
   DISABLE_POSTHOG_UPLOAD_SOURCEMAPS: 'true'
   DATABASE_URL: postgres://postgres:postgres@127.0.0.1:54322/postgres
