@@ -7,7 +7,7 @@ import { consumeBoardTabSwitch } from '@/lib/posthog/board-tab-switch'
 import { startClientInteraction } from '@/lib/posthog/client'
 import { INTERACTION_EVENTS } from '@/lib/posthog/types'
 
-type BoardTabName = 'board' | 'calendar' | 'backlog' | 'activity' | 'review'
+type BoardTabName = 'board' | 'calendar' | 'backlog' | 'activity' | 'archive'
 
 type BoardTabInfo = {
   tab: BoardTabName
@@ -20,13 +20,13 @@ const BOARD_VIEWS: ReadonlyArray<BoardTabName> = [
   'calendar',
   'backlog',
   'activity',
-  'review',
+  'archive',
 ] as const
 
 const BOARD_VIEW_SET = new Set<string>(BOARD_VIEWS)
 
 const BOARD_ROUTE_PATTERN =
-  /^\/projects\/([^/]+)\/([^/]+)\/(board|calendar|backlog|activity|review)(?:\/|$)/
+  /^\/projects\/([^/]+)\/([^/]+)\/(board|calendar|backlog|activity|archive)(?:\/|$)/
 
 function parseBoardTab(url: string): BoardTabInfo | null {
   const match = BOARD_ROUTE_PATTERN.exec(url)

@@ -13,6 +13,7 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Projects:** tasks no longer need accepting. A project's Review tab is now Archive, next to Activity, and lists the project's archived tasks. Every finished task stays in Done.
 - **Send feedback:** the thanks after sending now shows in the feedback panel itself, with a Close button, instead of a note in the corner that closed on its own.
 - **Send feedback:** the thank-you after sending is just the thanks; the "Open in Feedback" link is gone.
 - **Companies:** the Origination and Closer photos sit in the middle of the row, level with the other columns, instead of a little high.

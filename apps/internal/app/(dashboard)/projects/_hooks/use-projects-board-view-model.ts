@@ -23,7 +23,7 @@ const NO_PROJECTS_MESSAGE = 'No projects assigned yet.'
 type BaseProps = Omit<UseProjectsBoardCoreStateArgs, 'currentView'>
 
 export type ProjectsBoardProps = BaseProps & {
-  initialTab?: 'board' | 'activity' | 'review' | 'timeLogs' | 'feedback'
+  initialTab?: 'board' | 'activity' | 'archive' | 'timeLogs' | 'feedback'
   /** The Time logs tab's list, rendered on the server for its route. */
   timeLogsList?: ReactNode
   /** The Feedback tab's list, rendered on the server. */
@@ -61,7 +61,7 @@ export function useProjectsBoardViewModel({
   const {
     boardState,
     derivedState,
-    reviewActions,
+    archiveActions,
     renderAssignees,
     boardViewportRef,
     handleBoardScroll,
@@ -102,9 +102,6 @@ export function useProjectsBoardViewModel({
     }
   }, [boardState.activeProject])
 
-  const reviewActionTaskId = reviewActions.pendingReviewAction?.taskId ?? null
-  const reviewActionType = reviewActions.pendingReviewAction?.type ?? null
-
   const header = buildProjectsBoardHeader({
     projectItems: boardState.projectItems,
     projectGroups: boardState.projectGroups,
@@ -143,20 +140,10 @@ export function useProjectsBoardViewModel({
       boardViewportRef,
       onBoardScroll: handleBoardScroll,
     },
-    review: {
-      doneTasks: derivedState.doneColumnTasks,
-      acceptedTasks: derivedState.acceptedTasks,
+    archive: {
       archivedTasks: derivedState.archivedTasks,
-      onAcceptAllDone: reviewActions.handleAcceptAllDone,
-      acceptAllDisabled: derivedState.acceptAllDisabled,
-      acceptAllDisabledReason: derivedState.acceptAllDisabledReason,
-      isAcceptingDone: reviewActions.isAcceptingDone,
-      onAcceptTask: reviewActions.handleAcceptTask,
-      onUnacceptTask: reviewActions.handleUnacceptTask,
-      onRestoreTask: reviewActions.handleRestoreTask,
-      reviewActionTaskId,
-      reviewActionType,
-      isReviewActionPending: reviewActions.isReviewActionPending,
+      onRestoreTask: archiveActions.handleRestoreTask,
+      restoringTaskId: archiveActions.restoringTaskId,
     },
     drop: {
       recentlyMovedTaskId: boardState.recentlyMovedTaskId,

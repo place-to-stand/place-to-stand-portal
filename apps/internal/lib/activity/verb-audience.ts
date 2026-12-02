@@ -17,9 +17,6 @@ const ACTIVITY_VERB_AUDIENCE = {
   TASK_UPDATED: 'any',
   TASK_STATUS_CHANGED: 'any',
   TASK_ARCHIVED: 'any',
-  TASK_ACCEPTED: 'any',
-  TASK_ACCEPTANCE_REVERTED: 'any',
-  TASKS_ACCEPTED: 'any',
   TASK_RESTORED: 'any',
   TASK_DELETED: 'any',
   TASK_COMMENT_CREATED: 'any',
@@ -129,9 +126,13 @@ const ACTIVITY_VERB_AUDIENCE = {
 
 /**
  * Verbs nothing writes, whose old rows still sit on task and lead feeds
- * (task and lead suggestions). None is about billing, so they stay readable.
+ * (task and lead suggestions, task acceptance). None is about billing, so
+ * they stay readable.
  */
 const RETIRED_NON_BILLING_VERBS = [
+  'TASK_ACCEPTED',
+  'TASK_ACCEPTANCE_REVERTED',
+  'TASKS_ACCEPTED',
   'TASK_SUGGESTION_REJECTED',
   'TASK_CREATED_FROM_SUGGESTION',
   'LEAD_SUGGESTION_APPROVED',

@@ -3,8 +3,6 @@ const REOPENING_STATUSES = new Set(['ON_DECK', 'IN_PROGRESS', 'BLOCKED'])
 
 type TaskStatusStamps = {
   completedAt: string | null
-  /** Present only when the write must clear acceptance. */
-  acceptedAt?: null
 }
 
 /**
@@ -19,10 +17,6 @@ type TaskStatusStamps = {
  *   reading `updated_at`.
  * - Reopening to an active status clears it.
  * - Any other value (defensive: nothing else exists today) preserves it.
- *
- * `accepted_at` only means something on a DONE task, so reopening clears it.
- * Left set, a reopened task would drop off My Tasks and due-date alerts (both
- * hide accepted tasks) and skip review when it is marked Done again.
  */
 export function resolveTaskStatusStamps(
   nextStatus: string,
@@ -33,7 +27,7 @@ export function resolveTaskStatusStamps(
   }
 
   if (REOPENING_STATUSES.has(nextStatus)) {
-    return { completedAt: null, acceptedAt: null }
+    return { completedAt: null }
   }
 
   return { completedAt: currentCompletedAt ?? null }

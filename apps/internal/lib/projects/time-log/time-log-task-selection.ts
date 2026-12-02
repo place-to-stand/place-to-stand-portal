@@ -23,10 +23,9 @@ export function useTimeLogTaskSelection(
   tasks: ProjectTimeLogDialogParams['tasks'],
   options?: {
     /**
-     * Task ids that bypass the eligibility filter (task-sheet pre-link):
-     * an accepted task can take hours from its own sheet even though the
-     * picker normally hides accepted tasks. Archived/deleted tasks never
-     * reach here — the sheet disables the Log time button instead.
+     * Task ids that bypass the eligibility filter (task-sheet pre-link).
+     * Archived tasks never reach here: the sheet disables the Log time
+     * button instead.
      */
     pinnedTaskIds?: string[]
   }
@@ -43,9 +42,6 @@ export function useTimeLogTaskSelection(
           return true
         }
         if (task.deleted_at !== null) {
-          return false
-        }
-        if (task.accepted_at !== null) {
           return false
         }
         return true

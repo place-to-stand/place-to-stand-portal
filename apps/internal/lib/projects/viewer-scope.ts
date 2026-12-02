@@ -56,7 +56,6 @@ function redactProjectForMember<P extends ProjectWithRelations>(project: P): P {
     client: project.client ? pickClientForMember(project.client) : null,
     members: [],
     tasks: redactTaskHours(project.tasks),
-    acceptedTasks: redactTaskHours(project.acceptedTasks),
     archivedTasks: redactTaskHours(project.archivedTasks),
     burndown: EMPTY_BURNDOWN,
     githubRepos: [],

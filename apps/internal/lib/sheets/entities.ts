@@ -111,7 +111,7 @@ export const SHEET_ENTITIES: Record<SheetEntityKey, SheetEntityConfig> = {
     auxParams: [],
     claimsPathname: pathname =>
       /^\/my\/tasks(\/|$)/.test(pathname) ||
-      /^\/projects\/[^/]+\/[^/]+\/(tasks|review)$/.test(pathname),
+      /^\/projects\/[^/]+\/[^/]+\/(tasks|archive)$/.test(pathname),
   },
   lead: {
     auxParams: [],

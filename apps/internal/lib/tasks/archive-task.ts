@@ -117,7 +117,7 @@ export async function archiveTask(user: AppUser, taskId: string) {
   })
 }
 
-/** Restoring is for admins (the board's Review tab). */
+/** Restoring is for admins (the project's Archive tab). */
 export async function restoreTask(user: AppUser, taskId: string) {
   if (!roleCan(user.role, 'projects.admin_tabs')) {
     throw new ForbiddenError('Only administrators can restore tasks.')

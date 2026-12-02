@@ -121,10 +121,10 @@ const nextConfig: NextConfig = {
         '/projects/:clientSlug/:projectSlug/scope',
         '/projects/:clientSlug/:projectSlug/tasks'
       ),
-      // A project's archived tasks live on its Review tab.
+      // The Review tab became Archive when task acceptance was retired.
       to(
-        '/projects/:clientSlug/:projectSlug/archive',
-        '/projects/:clientSlug/:projectSlug/review'
+        '/projects/:clientSlug/:projectSlug/review',
+        '/projects/:clientSlug/:projectSlug/archive'
       ),
     ]
   },

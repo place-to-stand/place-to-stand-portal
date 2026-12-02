@@ -6,7 +6,7 @@ type BuildTabsArgs = {
   navigation: ProjectsBoardNavigation
   board: ProjectsBoardTabsSectionProps['board']
   drag: ProjectsBoardTabsSectionProps['drag']
-  review: ProjectsBoardTabsSectionProps['review']
+  archive: ProjectsBoardTabsSectionProps['archive']
   drop: ProjectsBoardTabsSectionProps['drop']
   timeLogs: ProjectsBoardTabsSectionProps['timeLogs']
 }
@@ -16,7 +16,7 @@ export function buildProjectsBoardTabs({
   navigation,
   board,
   drag,
-  review,
+  archive,
   drop,
   timeLogs,
 }: BuildTabsArgs): ProjectsBoardTabsSectionProps {
@@ -25,7 +25,7 @@ export function buildProjectsBoardTabs({
     navigation,
     board,
     drag,
-    review,
+    archive,
     drop,
     timeLogs,
   }

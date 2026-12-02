@@ -55,7 +55,6 @@ const TASK_STATUSES = [
   'IN_PROGRESS',
   'BLOCKED',
   'DONE',
-  'ACCEPTED',
   'ARCHIVED',
 ] as const
 
