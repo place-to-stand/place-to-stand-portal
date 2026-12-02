@@ -197,13 +197,6 @@
   },
   {
     "type": "action",
-    "name": "saveProjectFeedbackSettings",
-    "file": "apps/internal/app/(dashboard)/feedback/actions/project-settings.ts",
-    "kind": "capability",
-    "capability": "feedback.manage"
-  },
-  {
-    "type": "action",
     "name": "closeFeedback",
     "file": "apps/internal/app/(dashboard)/feedback/actions/report-actions.ts",
     "kind": "capability",
@@ -1534,6 +1527,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/projects/[projectId]/feedback-settings",
+    "file": "apps/internal/app/api/projects/[projectId]/feedback-settings/route.ts",
+    "kind": "capability",
+    "capability": "feedback.manage"
+  },
+  {
+    "type": "route",
     "name": "DELETE /api/projects/[projectId]/github-repos/[linkId]",
     "file": "apps/internal/app/api/projects/[projectId]/github-repos/[linkId]/route.ts",
     "kind": "capability",
@@ -1636,6 +1636,13 @@
     "file": "apps/internal/app/api/projects/[projectId]/time-logs/route.ts",
     "kind": "admin",
     "capability": null
+  },
+  {
+    "type": "route",
+    "name": "GET /api/projects/portal-feedback",
+    "file": "apps/internal/app/api/projects/portal-feedback/route.ts",
+    "kind": "capability",
+    "capability": "feedback.manage"
   },
   {
     "type": "route",

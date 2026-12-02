@@ -26,7 +26,7 @@ export type ProjectsBoardProps = BaseProps & {
   initialTab?: 'board' | 'activity' | 'review' | 'timeLogs' | 'feedback'
   /** The Time logs tab's list, rendered on the server for its route. */
   timeLogsList?: ReactNode
-  /** The Feedback tab's list and settings, rendered on the server. */
+  /** The Feedback tab's list, rendered on the server. */
   feedbackReportsList?: ReactNode
 }
 

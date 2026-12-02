@@ -93,10 +93,18 @@ export function useFormHistory<T extends FieldValues>({
     }
   }, [])
 
+  // Through a ref: React Compiler would otherwise make this callback depend
+  // on `_defaultValues` itself, which react-hook-form replaces as fields
+  // mount, and every new callback restarted the stack below (an edit that
+  // showed or hid fields was never undoable).
+  const controlRef = useRef(form.control)
+  useEffect(() => {
+    controlRef.current = form.control
+  })
   const readDefaults = useCallback(
     (): Partial<T> =>
-      cloneData((form.control._defaultValues ?? {}) as Partial<T>),
-    [form]
+      cloneData((controlRef.current._defaultValues ?? {}) as Partial<T>),
+    []
   )
 
   const clearPendingTimer = useCallback(() => {

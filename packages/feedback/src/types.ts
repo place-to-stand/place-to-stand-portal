@@ -33,7 +33,7 @@ export type SessionReplay = {
 }
 
 export type FeedbackWidgetProps = {
-  /** The project's widget key, from its Feedback tab in the portal. */
+  /** The project's widget key, shown in its project sheet in the portal. */
   projectKey: string
   /** The portal's intake address, e.g. `https://portal.example.com/api/feedback`. */
   endpoint: string
