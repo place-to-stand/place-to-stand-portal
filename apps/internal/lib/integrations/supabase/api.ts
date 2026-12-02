@@ -26,8 +26,7 @@ export class SupabaseApiError extends Error {
 type SupabaseProfile = {
   id: string
   primaryEmail: string | null
-  firstName: string | null
-  lastName: string | null
+  username: string | null
 }
 
 type SupabaseOrganization = {
@@ -69,21 +68,26 @@ async function supabaseFetch<T>(token: string, path: string): Promise<T> {
   return (await response.json()) as T
 }
 
+/**
+ * The token's Supabase user. The profile's `gotrue_id` is the user's id
+ * (there is no `id` field), with `primary_email` and `username`.
+ */
 export async function fetchSupabaseProfile(
   token: string
 ): Promise<SupabaseProfile> {
   const profile = await supabaseFetch<{
-    id: string
+    gotrue_id?: string | null
     primary_email?: string | null
-    first_name?: string | null
-    last_name?: string | null
+    username?: string | null
   }>(token, '/v1/profile')
 
+  if (!profile.gotrue_id) {
+    throw new SupabaseApiError('Supabase didn’t say whose token this is.', 502)
+  }
   return {
-    id: profile.id,
+    id: profile.gotrue_id,
     primaryEmail: profile.primary_email ?? null,
-    firstName: profile.first_name ?? null,
-    lastName: profile.last_name ?? null,
+    username: profile.username ?? null,
   }
 }
 

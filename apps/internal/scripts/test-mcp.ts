@@ -53,6 +53,100 @@ const ARCHIVE_TOOLS = [
   'restore_person',
 ]
 
+/** The read-only managed-services tools (admin only). */
+const MANAGED_TOOLS = [
+  'list_managed_contracts',
+  'get_managed_contract',
+  'list_managed_runs',
+  'get_managed_run',
+  'list_managed_findings',
+  'get_managed_finding',
+]
+
+/** Whether any key in a tool's output names a token: none may. */
+const hasTokenField = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null
+    ? Object.entries(value).some(
+        ([key, v]) => /token(?!SavedAt)/i.test(key) || hasTokenField(v)
+      )
+    : false
+
+/** Reads the first contract, its latest run and an open finding, if any. */
+async function checkManagedServices(accessToken: string) {
+  console.log('\nManaged services')
+  const contracts = await callTool(accessToken, 'list_managed_contracts')
+  check('list_managed_contracts lists contracts', contracts.ok, contracts)
+  // One that has run, so the run and finding reads have something to read.
+  const items: Loose[] = contracts.data.items ?? []
+  const first = items.find(c => c.lastRunAt) ?? items[0]
+  if (!first) return
+  const contract = await callTool(accessToken, 'get_managed_contract', {
+    contract: first.slug,
+  })
+  check(
+    'get_managed_contract returns setup, services and projects',
+    contract.ok &&
+      Array.isArray(contract.data.contract?.setup) &&
+      contract.data.contract?.services?.length === 4,
+    contract.message
+  )
+  check(
+    'get_managed_contract returns no token or token hint',
+    !hasTokenField(contract.data),
+    contract.data.contract?.services
+  )
+  const missing = await callTool(accessToken, 'get_managed_contract', {
+    contract: 'no-such-contract',
+  })
+  check('an unknown contract is not found', !missing.ok, missing.message)
+
+  const runs = await callTool(accessToken, 'list_managed_runs', {
+    contract: first.slug,
+    limit: 3,
+  })
+  check(
+    'list_managed_runs honours limit',
+    runs.ok && runs.data.items.length <= 3,
+    runs.message
+  )
+  const run = runs.data.items?.[0]
+  if (run) {
+    const detail = await callTool(accessToken, 'get_managed_run', {
+      runId: run.id,
+    })
+    check(
+      'get_managed_run returns the report and its items',
+      detail.ok && Array.isArray(detail.data.run?.items),
+      detail.message
+    )
+  }
+
+  const findings = await callTool(accessToken, 'list_managed_findings', {
+    contract: first.slug,
+  })
+  check(
+    'list_managed_findings lists open findings with paths',
+    findings.ok &&
+      findings.data.items.every(
+        (f: Loose) => f.status === 'OPEN' && f.path.includes('?finding=')
+      ),
+    findings.message
+  )
+  const finding = findings.data.items?.[0]
+  if (finding) {
+    const detail = await callTool(accessToken, 'get_managed_finding', {
+      findingId: finding.id,
+    })
+    check(
+      'get_managed_finding returns evidence and history',
+      detail.ok &&
+        typeof detail.data.finding?.evidence === 'string' &&
+        Array.isArray(detail.data.finding?.history),
+      detail.message
+    )
+  }
+}
+
 function check(label: string, condition: boolean, detail?: unknown) {
   if (condition) {
     console.log(`  ✓ ${label}`)
@@ -514,6 +608,7 @@ async function main() {
     'get_client_hour_balance',
     'get_monthly_close',
     ...ARCHIVE_TOOLS,
+    ...MANAGED_TOOLS,
   ]
   check(
     `tools/list has all ${expected.length} tools`,
@@ -557,6 +652,8 @@ async function main() {
     whoami.data.agent
   )
   const userId = whoami.data.user?.id as string
+
+  await checkManagedServices(accessToken)
 
   console.log('\nReads')
   const clients = await callTool(accessToken, 'list_clients', { limit: 2 })
@@ -1355,6 +1452,8 @@ async function main() {
           month: lastMonth.getUTCMonth() + 1,
         },
       ],
+      ['list_managed_contracts', {}],
+      ['list_managed_findings', { contract: 'any' }],
     ]
     // Archiving another project's task, or restoring any task, is refused.
     for (const name of ['archive_task', 'restore_task']) {
