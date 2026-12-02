@@ -10,6 +10,7 @@
     "./brand-icon-assets": "./src/brand-icon-assets.ts",
     "./brand-og-mark": "./src/brand-og-mark.tsx",
     "./business-brand": "./src/business-brand.tsx",
+    "./business-image-canvas": "./src/business-image-canvas.tsx",
     "./status-tints": "./src/status-tints.ts",
     "./two-factor": "./src/two-factor.tsx",
     "./two-factor-dialog": "./src/two-factor-dialog.tsx",

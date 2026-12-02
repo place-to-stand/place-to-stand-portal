@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { BusinessImageKind } from '@pts/db/business'
+
 /**
  * The Business page form (Settings → Business), shared by the page and its
  * save action so both check the same rules.
@@ -40,6 +42,24 @@ const imageChange = z.discriminatedUnion('kind', [
 
 export type BusinessImageChange = z.infer<typeof imageChange>
 
+/** One change per upload slot: light and dark logo, light and dark icon. */
+const imageChanges = z.object({
+  logo: imageChange,
+  'logo-dark': imageChange,
+  icon: imageChange,
+  'icon-dark': imageChange,
+} satisfies Record<BusinessImageKind, typeof imageChange>)
+
+export type BusinessImageChanges = z.infer<typeof imageChanges>
+
+/** Activity log names for each slot. */
+export const BUSINESS_IMAGE_LABELS: Record<BusinessImageKind, string> = {
+  logo: 'logo (light mode)',
+  'logo-dark': 'logo (dark mode)',
+  icon: 'icon (light mode)',
+  'icon-dark': 'icon (dark mode)',
+}
+
 export const businessSettingsSchema = z.object({
   name: z
     .string()
@@ -63,8 +83,7 @@ export const businessSettingsSchema = z.object({
   sendingEmail: optionalEmail,
   bookingUrl: optionalUrl,
   timeZone: z.string().min(1, 'Pick a time zone.'),
-  logo: imageChange,
-  icon: imageChange,
+  images: imageChanges,
 })
 
 export type BusinessSettingsInput = z.input<typeof businessSettingsSchema>
@@ -72,7 +91,7 @@ export type BusinessSettingsValues = z.output<typeof businessSettingsSchema>
 
 /** Labels for the activity log's list of changed text fields. */
 export const BUSINESS_FIELD_LABELS: Record<
-  Exclude<keyof BusinessSettingsValues, 'logo' | 'icon'>,
+  Exclude<keyof BusinessSettingsValues, 'images'>,
   string
 > = {
   name: 'name',

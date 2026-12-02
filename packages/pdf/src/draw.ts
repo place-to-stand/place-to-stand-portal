@@ -87,26 +87,64 @@ export function drawSectionLabel(
   doc.text('»', end + 6 * PX - charSpace, baseline)
 }
 
+/** An uploaded logo: 32px tall, at most 240px wide. */
+const LOGO_HEIGHT = 32
+const LOGO_MAX_WIDTH = 240
+
 /**
- * Blueprint mark (framed square, lime dot) beside the wordmark. `top` is the
- * mark's top edge. The mark is Place To Stand's own, so another business's
- * invoice shows its name alone, in the same place.
+ * Blueprint mark (framed square, lime dot) beside the wordmark, or the
+ * business's uploaded logo. `top` is the top edge; returns the height drawn.
+ * The mark is Place To Stand's own, so another business's invoice without a
+ * logo shows its name alone, in the same place.
  */
 export function drawLogo(
   doc: jsPDF,
   x: number,
   top: number,
-  { name, showMark }: { name: string; showMark: boolean }
-) {
+  {
+    name,
+    showMark,
+    logo,
+  }: {
+    name: string
+    showMark: boolean
+    logo: {
+      dataUrl: string
+      format: 'PNG' | 'JPEG'
+      width: number
+      height: number
+    } | null
+  }
+): number {
   const size = 24 * PX
   const dot = 8 * PX
+
+  if (logo) {
+    const scale = Math.min(
+      LOGO_HEIGHT / logo.height,
+      LOGO_MAX_WIDTH / logo.width
+    )
+    const width = logo.width * scale * PX
+    const height = logo.height * scale * PX
+    try {
+      doc.addImage(logo.dataUrl, logo.format, x, top, width, height)
+      return height
+    } catch (error) {
+      // A file the PDF writer can't decode must not stop every invoice:
+      // print the name as if no logo were uploaded.
+      console.error(
+        'Invoice logo could not be drawn; printing the name.',
+        error
+      )
+    }
+  }
 
   if (!showMark) {
     setType(doc, FONTS.head, 20, COLORS.ink)
     drawText(doc, name, x, top + size / 2 + capHeight(doc) / 2, {
       charSpace: tracking(doc, -0.025),
     })
-    return
+    return size
   }
 
   doc.setLineWidth(1 * PX)
@@ -119,6 +157,7 @@ export function drawLogo(
   drawText(doc, name, x + size + 12 * PX, top + size / 2 + capHeight(doc) / 2, {
     charSpace: tracking(doc, -0.025),
   })
+  return size
 }
 
 /**

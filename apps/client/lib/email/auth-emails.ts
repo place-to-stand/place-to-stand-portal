@@ -8,7 +8,7 @@ import {
   type TransportConfig,
 } from '@pts/email'
 
-import { emailBrandFor, getBusiness } from '@/lib/business'
+import { emailBrandForBusiness, getBusiness } from '@/lib/business'
 import { getEnv } from '@/lib/env.server'
 
 export async function sendPasswordResetEmail(
@@ -59,7 +59,7 @@ async function deliver(to: string, auth: AuthEmail): Promise<void> {
     auth,
     'client',
     replyTo,
-    emailBrandFor(business)
+    await emailBrandForBusiness(business)
   )
 
   await sendEmail(

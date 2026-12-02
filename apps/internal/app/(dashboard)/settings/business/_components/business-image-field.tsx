@@ -23,11 +23,13 @@ type BusinessImageFieldProps = {
   disabled?: boolean
   /** The icon previews square; the logo keeps its shape. */
   shape: 'square' | 'wide'
+  /** The ground the image is for, so the preview shows it on that colour. */
+  ground: 'light' | 'dark'
   /** Size and types allowed, under the tile. */
   hint: string
 }
 
-/** Upload, replace or remove the logo or icon. Nothing saves until Save. */
+/** Upload, replace or remove one logo or icon version. Nothing saves until Save. */
 export function BusinessImageField({
   label,
   currentSrc,
@@ -36,6 +38,7 @@ export function BusinessImageField({
   error,
   disabled,
   shape,
+  ground,
   hint,
 }: BusinessImageFieldProps) {
   const inputId = useId()
@@ -50,7 +53,7 @@ export function BusinessImageField({
 
   const handleFile = (file: File) => {
     if (!isBusinessImageType(file.type)) {
-      setLocalError('Use a PNG, JPEG, WebP or SVG image.')
+      setLocalError('Use an SVG, PNG, JPEG or WebP image.')
       return
     }
     if (file.size > BUSINESS_IMAGE_MAX_BYTES) {
@@ -67,7 +70,7 @@ export function BusinessImageField({
   }
 
   return (
-    // Logo then icon, side by side: both tiles are 64px tall, so they line up.
+    // Light then dark, side by side: the tiles are 64px tall, so they line up.
     <div className='grid content-start gap-2'>
       <Label htmlFor={inputId}>
         {label}
@@ -76,6 +79,7 @@ export function BusinessImageField({
       <ImageUploadControls
         inputId={inputId}
         shape={shape}
+        ground={ground}
         image={
           previewSrc ? (
             // oxlint-disable-next-line next-js/no-img-element -- a data URL or our own route; next/image adds nothing

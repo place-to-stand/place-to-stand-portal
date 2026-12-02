@@ -4,7 +4,10 @@ import { NextResponse } from 'next/server'
 import { generateInvoicePdf } from '@pts/pdf'
 
 import { getInvoiceByShareToken } from '@/lib/queries/invoices'
-import { getBusinessIdentity, invoiceIssuerFor } from '@/lib/business/identity'
+import {
+  getBusinessIdentity,
+  invoiceIssuerForBusiness,
+} from '@/lib/business/identity'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,7 +45,7 @@ export async function GET(
   try {
     pdf = await generateInvoicePdf(
       invoice,
-      invoiceIssuerFor(await getBusinessIdentity())
+      await invoiceIssuerForBusiness(await getBusinessIdentity())
     )
   } catch (error) {
     console.error(

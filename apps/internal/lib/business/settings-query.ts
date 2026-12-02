@@ -1,13 +1,16 @@
 import 'server-only'
 
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 
-import { DEFAULT_TIME_ZONE } from '@pts/db/business'
+import {
+  BUSINESS_IMAGE_KINDS,
+  DEFAULT_TIME_ZONE,
+  imageType,
+  type BusinessImageKind,
+} from '@pts/db/business'
 import { businessSettings, companies } from '@pts/db/schema'
 
 import { db } from '@/lib/db'
-
-import { businessImageSrc } from './images'
 
 /** What the Business page form starts from: the stored values, no fallbacks. */
 export type BusinessSettingsFormData = {
@@ -25,8 +28,8 @@ export type BusinessSettingsFormData = {
   sendingEmail: string
   bookingUrl: string
   timeZone: string
-  logoSrc: string | null
-  iconSrc: string | null
+  /** Each upload slot's stored image (its public URL), or null when empty. */
+  imageSrcs: Record<BusinessImageKind, string | null>
   confirmedAt: string | null
 }
 
@@ -52,8 +55,10 @@ export async function loadBusinessSettingsForm(): Promise<BusinessSettingsFormDa
         sendingEmail: businessSettings.sendingEmail,
         bookingUrl: businessSettings.bookingUrl,
         timeZone: businessSettings.timeZone,
-        hasLogo: sql<boolean>`${businessSettings.logoDataUrl} is not null`,
-        hasIcon: sql<boolean>`${businessSettings.iconDataUrl} is not null`,
+        logo: imageType(businessSettings.logoDataUrl),
+        'logo-dark': imageType(businessSettings.logoDarkDataUrl),
+        icon: imageType(businessSettings.iconDataUrl),
+        'icon-dark': imageType(businessSettings.iconDarkDataUrl),
         confirmedAt: businessSettings.confirmedAt,
         updatedAt: businessSettings.updatedAt,
       })
@@ -76,16 +81,18 @@ export async function loadBusinessSettingsForm(): Promise<BusinessSettingsFormDa
     sendingEmail: row?.sendingEmail ?? '',
     bookingUrl: row?.bookingUrl ?? '',
     timeZone: row?.timeZone ?? DEFAULT_TIME_ZONE,
-    logoSrc: businessImageSrc(
-      'logo',
-      row?.hasLogo ?? false,
-      row?.updatedAt ?? null
-    ),
-    iconSrc: businessImageSrc(
-      'icon',
-      row?.hasIcon ?? false,
-      row?.updatedAt ?? null
-    ),
+    imageSrcs: Object.fromEntries(
+      BUSINESS_IMAGE_KINDS.map(kind => [
+        kind,
+        row?.[kind] ? imageSrc(kind, row.updatedAt) : null,
+      ])
+    ) as Record<BusinessImageKind, string | null>,
     confirmedAt: row?.confirmedAt ?? null,
   }
+}
+
+/** The slot's own image (no fallback), versioned by the last save. */
+function imageSrc(kind: BusinessImageKind, version: string | null): string {
+  const v = version ? `?v=${encodeURIComponent(version)}` : ''
+  return `/api/public/business/${kind}${v}`
 }

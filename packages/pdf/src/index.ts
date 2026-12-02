@@ -4,6 +4,7 @@ export {
   invoiceIssuerFor,
   issuerFromLines,
   type InvoiceIssuer,
+  type InvoiceLogo,
 } from './invoice-pdf'
 export type {
   InvoiceLineItemRow,

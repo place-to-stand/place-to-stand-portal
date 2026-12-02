@@ -14,7 +14,8 @@
     "./terms": "./src/terms.ts",
     "./uuid": "./src/uuid.ts",
     "./business": "./src/business.ts",
-    "./two-factor": "./src/two-factor.ts"
+    "./two-factor": "./src/two-factor.ts",
+    "./business-images": "./src/business-images.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",

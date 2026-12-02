@@ -1,12 +1,15 @@
+// permission: public — the business logo, shown before anyone signs in
+
 import { NextResponse } from 'next/server'
 
-import { readBusinessImage } from '@pts/db/business'
+import { isBusinessImageKind, readBusinessImage } from '@pts/db/business'
 
 import { db } from '@/lib/db'
 import { decodeImageDataUrl } from '@/lib/business/images'
 
 /**
- * The business's uploaded logo or icon (Settings → Business). Public, because
+ * The business's uploaded logo or icon, light or dark version (Settings →
+ * Business): `logo`, `logo-dark`, `icon`, `icon-dark`. Public, because
  * share pages and sign-in screens show it before anyone signs in; it is the
  * same image the business prints on its invoices. Links carry `?v=` with the
  * last save time, so a long cache is safe.
@@ -16,7 +19,7 @@ export async function GET(
   { params }: RouteContext<'/api/public/business/[kind]'>
 ) {
   const { kind } = await params
-  if (kind !== 'logo' && kind !== 'icon') {
+  if (!isBusinessImageKind(kind)) {
     return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 })
   }
 

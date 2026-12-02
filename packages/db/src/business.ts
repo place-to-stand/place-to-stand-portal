@@ -1,4 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 
 import type { DbClient } from './client'
 import { businessSettings, companies } from './schema'
@@ -25,6 +26,91 @@ export type BusinessAddress = {
   country: string | null
 }
 
+/**
+ * The uploaded images (Settings → Business): a wide logo and a square icon,
+ * each with a light-mode version (for light grounds) and a dark-mode one (for
+ * dark grounds). Either version may be missing; `pickBusinessImage` falls back
+ * to the other.
+ */
+export const BUSINESS_IMAGE_KINDS = [
+  'logo',
+  'logo-dark',
+  'icon',
+  'icon-dark',
+] as const
+
+export type BusinessImageKind = (typeof BUSINESS_IMAGE_KINDS)[number]
+
+/** Content type of each stored image (`image/png`, …), or null when empty. */
+export type BusinessImages = Record<BusinessImageKind, string | null>
+
+const NO_IMAGES: BusinessImages = {
+  logo: null,
+  'logo-dark': null,
+  icon: null,
+  'icon-dark': null,
+}
+
+export function isBusinessImageKind(value: string): value is BusinessImageKind {
+  return (BUSINESS_IMAGE_KINDS as readonly string[]).includes(value)
+}
+
+/**
+ * Which stored image to show for a `logo` or `icon` on a light or dark ground:
+ * the matching version, else (with `fallback`, the default) the other one,
+ * else null. Places whose ground never changes (the dark email masthead and
+ * sign-in screens, the white invoice PDF) pass `fallback: false`: a version
+ * made for the other ground could be unreadable there, so they print the
+ * name instead.
+ */
+export function pickBusinessImage(
+  images: BusinessImages,
+  image: 'logo' | 'icon',
+  ground: 'light' | 'dark',
+  { fallback = true }: { fallback?: boolean } = {}
+): BusinessImageKind | null {
+  const dark = `${image}-dark` as const
+  const own = ground === 'dark' ? dark : image
+  const other = ground === 'dark' ? image : dark
+  if (images[own]) return own
+  return fallback && images[other] ? other : null
+}
+
+/**
+ * One image's URL for light and for dark mode (each falling back to the other
+ * version), plus `brand`: the dark-mode version alone, or null, for grounds
+ * that are always dark (sign-in, share page headers).
+ */
+export type ThemedImage = { light: string; dark: string; brand: string | null }
+
+/**
+ * Paths (`/api/public/business/<kind>?v=…`) for the logo and icon, each
+ * resolved for both grounds with `pickBusinessImage`; null when neither
+ * version is uploaded. Callers on another origin prefix it.
+ */
+export function businessImagePaths(
+  images: BusinessImages,
+  version: string | null,
+  origin = ''
+): { logo: ThemedImage | null; icon: ThemedImage | null } {
+  const v = version ? `?v=${encodeURIComponent(version)}` : ''
+  const path = (kind: BusinessImageKind) =>
+    `${origin}/api/public/business/${kind}${v}`
+  const themed = (image: 'logo' | 'icon'): ThemedImage | null => {
+    const light = pickBusinessImage(images, image, 'light')
+    const dark = pickBusinessImage(images, image, 'dark')
+    const brand = pickBusinessImage(images, image, 'dark', { fallback: false })
+    return light && dark
+      ? {
+          light: path(light),
+          dark: path(dark),
+          brand: brand ? path(brand) : null,
+        }
+      : null
+  }
+  return { logo: themed('logo'), icon: themed('icon') }
+}
+
 export type BusinessIdentity = {
   /** Short name: email sender name, wordmark, footers. */
   name: string
@@ -44,8 +130,8 @@ export type BusinessIdentity = {
   sendingEmail: string | null
   bookingUrl: string | null
   timeZone: string
-  hasLogo: boolean
-  hasIcon: boolean
+  /** Which images are uploaded, by content type. */
+  images: BusinessImages
   /** Null until an admin saves the Business page. */
   confirmedAt: string | null
   updatedAt: string | null
@@ -105,8 +191,7 @@ function fallbackIdentity(name: string): BusinessIdentity {
     sendingEmail: null,
     bookingUrl: null,
     timeZone: DEFAULT_TIME_ZONE,
-    hasLogo: false,
-    hasIcon: false,
+    images: NO_IMAGES,
     confirmedAt: null,
     updatedAt: null,
   }
@@ -165,8 +250,7 @@ export async function readBusinessIdentity(
     bookingUrl: blank(row.bookingUrl),
     timeZone:
       timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE,
-    hasLogo: row.hasLogo,
-    hasIcon: row.hasIcon,
+    images: await readImageTypes(db),
     confirmedAt: row.confirmedAt,
     updatedAt: row.updatedAt,
   }
@@ -189,8 +273,6 @@ function selectRow(db: DbClient) {
       sendingEmail: businessSettings.sendingEmail,
       bookingUrl: businessSettings.bookingUrl,
       timeZone: businessSettings.timeZone,
-      hasLogo: sql<boolean>`${businessSettings.logoDataUrl} is not null`,
-      hasIcon: sql<boolean>`${businessSettings.iconDataUrl} is not null`,
       confirmedAt: businessSettings.confirmedAt,
       updatedAt: businessSettings.updatedAt,
     })
@@ -198,19 +280,51 @@ function selectRow(db: DbClient) {
     .limit(1)
 }
 
-/** The stored logo or icon as a data URL, or null when none is uploaded. */
-export async function readBusinessImage(
-  db: DbClient,
-  kind: 'logo' | 'icon'
-): Promise<string | null> {
+/**
+ * Which images are uploaded, in their own query: a database without a newer
+ * image column (a release before its migration) loses only the images, not
+ * the whole business.
+ */
+async function readImageTypes(db: DbClient): Promise<BusinessImages> {
   try {
     const [row] = await db
       .select({
-        value:
-          kind === 'logo'
-            ? businessSettings.logoDataUrl
-            : businessSettings.iconDataUrl,
+        logo: imageType(businessSettings.logoDataUrl),
+        'logo-dark': imageType(businessSettings.logoDarkDataUrl),
+        icon: imageType(businessSettings.iconDataUrl),
+        'icon-dark': imageType(businessSettings.iconDarkDataUrl),
       })
+      .from(businessSettings)
+      .limit(1)
+    return row ?? NO_IMAGES
+  } catch (error) {
+    if (isMissingRelation(error)) return NO_IMAGES
+    throw error
+  }
+}
+
+/** The content type from a stored data URL, without reading the image. */
+export function imageType(column: AnyPgColumn) {
+  return sql<
+    string | null
+  >`substring(${column} from '^data:([a-z+/.-]+);base64,')`
+}
+
+const IMAGE_COLUMNS = {
+  logo: businessSettings.logoDataUrl,
+  'logo-dark': businessSettings.logoDarkDataUrl,
+  icon: businessSettings.iconDataUrl,
+  'icon-dark': businessSettings.iconDarkDataUrl,
+} as const satisfies Record<BusinessImageKind, AnyPgColumn>
+
+/** The stored image as a data URL, or null when none is uploaded. */
+export async function readBusinessImage(
+  db: DbClient,
+  kind: BusinessImageKind
+): Promise<string | null> {
+  try {
+    const [row] = await db
+      .select({ value: IMAGE_COLUMNS[kind] })
       .from(businessSettings)
       .limit(1)
     return row?.value ?? null

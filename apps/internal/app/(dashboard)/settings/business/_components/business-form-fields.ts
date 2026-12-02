@@ -3,10 +3,7 @@ import type { z } from 'zod'
 import { businessSettingsSchema } from '@/lib/business/settings-form'
 
 /** The Business page fields react-hook-form holds (images live apart). */
-export const textSchema = businessSettingsSchema.omit({
-  logo: true,
-  icon: true,
-})
+export const textSchema = businessSettingsSchema.omit({ images: true })
 export type TextInput = z.input<typeof textSchema>
 export type TextOutput = z.output<typeof textSchema>
 type TextField = keyof TextInput

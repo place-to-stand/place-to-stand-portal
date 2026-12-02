@@ -3,7 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { eq, sql } from 'drizzle-orm'
 
-import { isValidTimeZone } from '@pts/db/business'
+import {
+  BUSINESS_IMAGE_KINDS,
+  isValidTimeZone,
+  type BusinessImageKind,
+} from '@pts/db/business'
 import { businessSettings, companies } from '@pts/db/schema'
 
 import { businessSettingsUpdatedEvent } from '@/lib/activity/events'
@@ -14,10 +18,10 @@ import { validateImageDataUrl } from '@/lib/business/images'
 import { checkSendingAddress } from '@/lib/business/sending-domain'
 import {
   BUSINESS_FIELD_LABELS,
+  BUSINESS_IMAGE_LABELS,
   businessSettingsSchema,
   type BusinessImageChange,
   type BusinessSettingsInput,
-  type BusinessSettingsValues,
 } from '@/lib/business/settings-form'
 import { db } from '@/lib/db'
 
@@ -26,7 +30,8 @@ type SaveBusinessSettingsResult =
   | {
       ok: false
       error: string
-      fieldErrors?: Partial<Record<keyof BusinessSettingsValues, string>>
+      fieldErrors?: Partial<Record<TextField, string>>
+      imageErrors?: Partial<Record<BusinessImageKind, string>>
     }
 
 type TextField = keyof typeof BUSINESS_FIELD_LABELS
@@ -44,13 +49,20 @@ export async function saveBusinessSettings(
 
   const parsed = businessSettingsSchema.safeParse(input)
   if (!parsed.success) {
-    const fieldErrors: Partial<Record<keyof BusinessSettingsValues, string>> =
-      {}
+    const fieldErrors: Partial<Record<TextField, string>> = {}
+    const imageErrors: Partial<Record<BusinessImageKind, string>> = {}
     for (const issue of parsed.error.issues) {
-      const key = issue.path[0] as keyof BusinessSettingsValues
-      fieldErrors[key] ??= issue.message
+      const [key, kind] = issue.path as string[]
+      if (key === 'images')
+        imageErrors[kind as BusinessImageKind] ??= issue.message
+      else fieldErrors[key as TextField] ??= issue.message
     }
-    return { ok: false, error: 'Check the highlighted fields.', fieldErrors }
+    return {
+      ok: false,
+      error: 'Check the highlighted fields.',
+      fieldErrors,
+      imageErrors,
+    }
   }
   const values = parsed.data
 
@@ -65,15 +77,15 @@ export async function saveBusinessSettings(
     }
   }
 
-  for (const kind of ['logo', 'icon'] as const) {
-    const change = values[kind]
+  for (const kind of BUSINESS_IMAGE_KINDS) {
+    const change = values.images[kind]
     if (change.kind !== 'replace') continue
     const problem = validateImageDataUrl(change.dataUrl)
     if (problem) {
       return {
         ok: false,
         error: 'Check the highlighted fields.',
-        fieldErrors: { [kind]: problem },
+        imageErrors: { [kind]: problem },
       }
     }
   }
@@ -126,8 +138,10 @@ export async function saveBusinessSettings(
       sendingEmail: values.sendingEmail,
       bookingUrl: values.bookingUrl,
       timeZone: values.timeZone,
-      ...imageColumn('logoDataUrl', values.logo),
-      ...imageColumn('iconDataUrl', values.icon),
+      ...imageColumn('logoDataUrl', values.images.logo),
+      ...imageColumn('logoDarkDataUrl', values.images['logo-dark']),
+      ...imageColumn('iconDataUrl', values.images.icon),
+      ...imageColumn('iconDarkDataUrl', values.images['icon-dark']),
       confirmedAt: sql`coalesce(${businessSettings.confirmedAt}, now())`,
       updatedBy: user.id,
       updatedAt: sql`now()`,
@@ -142,8 +156,11 @@ export async function saveBusinessSettings(
   const changedFields = (Object.keys(BUSINESS_FIELD_LABELS) as TextField[])
     .filter(key => (before.values[key] ?? null) !== textValues[key])
     .map(key => BUSINESS_FIELD_LABELS[key])
-  if (values.logo.kind !== 'keep') changedFields.push('logo')
-  if (values.icon.kind !== 'keep') changedFields.push('icon')
+  for (const kind of BUSINESS_IMAGE_KINDS) {
+    if (values.images[kind].kind !== 'keep') {
+      changedFields.push(BUSINESS_IMAGE_LABELS[kind])
+    }
+  }
 
   const event = businessSettingsUpdatedEvent({
     changedFields,
@@ -169,7 +186,7 @@ export async function saveBusinessSettings(
 }
 
 function imageColumn(
-  column: 'logoDataUrl' | 'iconDataUrl',
+  column: 'logoDataUrl' | 'logoDarkDataUrl' | 'iconDataUrl' | 'iconDarkDataUrl',
   change: BusinessImageChange
 ) {
   if (change.kind === 'keep') return {}
