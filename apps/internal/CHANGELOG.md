@@ -14,6 +14,7 @@ here, unless its description says `Changelog: none`.
 ## Week of November 30, 2026
 
 - **Sign in:** two-factor sign-in. Staff set up an authenticator app at their next sign in and enter its code each time after. Manage your apps under Account, then Security; an admin can reset a person's apps from their sheet if they lose their phone. Client portal users can turn it on from Security in their menu.
+- **Send feedback:** the thanks after sending now shows in the feedback panel itself, with a Close button, instead of a note in the corner that closed on its own.
 - **Send feedback:** the thank-you after sending is just the thanks; the "Open in Feedback" link is gone.
 - **Companies:** the Origination and Closer photos sit in the middle of the row, level with the other columns, instead of a little high.
 - **Toasts:** the Undo button lines up with the toast's title, and archiving a feedback report names the report in the toast instead of a bare "Open feedback".
