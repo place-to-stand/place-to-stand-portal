@@ -112,7 +112,7 @@
 
 - **Living Docs:** Update `docs/prds` and API references when behavior changes. Include diagrams for complex flows.
 - **Developer Notes:** Add inline comments sparingly to explain non-obvious logic, especially around performance or security decisions.
-- **Changelogs:** What's new (`apps/internal/CHANGELOG.md`) is for the people who use the portal: add a line only when a change alters how they use it. Looks, layout, wording, bug fixes, speed, migrations and dependency bumps get `Changelog: none` in the PR description instead (see the file's own note).
+- **Changelogs:** What's new (`apps/internal/CHANGELOG.md`) is for the people who use the portal: add a line only when a change alters how they use it. Looks, layout, wording, bug fixes, speed, dependencies, migrations, tests and lint get `Changelog: none` in the PR description instead (see the file's own note).
 
 <!-- BEGIN:turborepo-agent-rules -->
 

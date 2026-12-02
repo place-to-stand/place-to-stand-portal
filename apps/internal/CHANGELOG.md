@@ -5,18 +5,20 @@ What's new in the user menu and Ctrl K, so write for the people who use it, not
 for developers.
 
 Add a line only when a change alters how people use the portal: something new
-they can do, a step that is gone or works differently, or something that moved.
-Leave out anything that doesn't change what they do: looks and layout
-(alignment, spacing, sizes, colors, wording), bug fixes that make a thing work
-the way it already should, speed, and anything nobody can see (dependencies,
-lint, tests). Those pull requests say `Changelog: none`. One change, one short
-line: what people can now do, not how it looks.
+they can do, a step that is gone or works differently, or something they now
+find in a different place. Leave out anything that doesn't change what they do:
+looks and layout (alignment, spacing, sizes, colors, wording), bug fixes that
+make a thing work the way it already should, speed, and anything nobody can see
+(dependencies, migrations, lint, tests). Those pull requests say
+`Changelog: none`. One change, one short line: what people can now do, not how
+it looks.
 
 Format: a `## Week of <Month> <day>, <year>` heading (the Monday), then one
 `- **Area:** change` line per change, each on a single line of at most 200
 characters, with no other Markdown (the dialog shows it as plain text). The
 tests check this, and the Changelog check fails a pull request that changes the
-apps without a new line here, unless its description says `Changelog: none`.
+apps or the shared UI packages without a new line here, unless its description
+says `Changelog: none`.
 
 ## Week of November 30, 2026
 
@@ -34,7 +36,7 @@ apps without a new line here, unless its description says `Changelog: none`.
 
 ## Week of November 23, 2026
 
-- **Submissions:** messages that look like spam get a Spam badge and send no emails. Not spam or Mark as spam corrects it, and the Spam filter finds them.
+- **Submissions:** contact form messages that look like spam get a Spam badge and send no emails. Not spam sends the emails they missed; Mark as spam and a Spam filter are there too.
 
 ## Week of November 16, 2026
 
