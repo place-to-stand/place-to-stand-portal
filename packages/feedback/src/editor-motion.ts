@@ -6,7 +6,7 @@
 
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)'
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   typeof matchMedia === 'function' &&
   matchMedia('(prefers-reduced-motion: reduce)').matches
 

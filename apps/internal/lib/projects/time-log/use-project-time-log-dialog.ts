@@ -37,8 +37,7 @@ type UseProjectTimeLogDialogOptions = ProjectTimeLogDialogParams & {
    * Create-mode pre-link (task sheet): seeds the selection AND the dirty
    * baseline via a dedicated effect — Radix never fires `onOpenChange` for a
    * programmatic open, and seeding only the selection would make an untouched
-   * dialog instantly dirty. Pre-linked ids also bypass the eligibility filter
-   * (accepted tasks stay linkable from their own sheet).
+   * dialog instantly dirty. Pre-linked ids also bypass the eligibility filter.
    */
   initialLinkedTaskIds?: string[]
   /** Extra invalidation hook fired after any save or delete. */

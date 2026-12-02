@@ -49,7 +49,7 @@ type FetchProjectsWithRelationsOptions = {
   search?: string
   /**
    * Hydrate archived tasks (unbounded, monotonically growing set). Only the
-   * review tab and the task sheet need them; default false skips the query.
+   * Archive tab and the task sheet need them; default false skips the query.
    */
   includeArchivedTasks?: boolean
 }

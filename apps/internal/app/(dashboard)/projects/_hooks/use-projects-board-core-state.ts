@@ -8,7 +8,7 @@ import { useProjectsBoardDerivedState } from '@/lib/projects/board/state/use-pro
 import { createRenderAssignees } from '@/lib/projects/board/board-selectors'
 import { useToast } from '@/components/ui/use-toast'
 
-import { useProjectsBoardReviewActions } from '../_hooks/use-projects-board-review-actions'
+import { useProjectsBoardArchiveActions } from '../_hooks/use-projects-board-archive-actions'
 
 export type UseProjectsBoardCoreStateArgs = Parameters<
   typeof useProjectsBoardState
@@ -30,15 +30,10 @@ export function useProjectsBoardCoreState({
   const derivedState = useProjectsBoardDerivedState({
     activeProjectTasks: boardState.activeProjectTasks,
     activeProjectArchivedTasks: boardState.activeProjectArchivedTasks,
-    activeProjectAcceptedTasks: boardState.activeProjectAcceptedTasks,
     tasksByColumn: boardState.tasksByColumn,
-    allDoneTasks: boardState.allDoneTasks,
   })
 
-  const reviewActions = useProjectsBoardReviewActions({
-    activeProjectId,
-    toast,
-  })
+  const archiveActions = useProjectsBoardArchiveActions({ toast })
 
   const renderAssignees = useMemo(
     () => createRenderAssignees(boardState.memberDirectory),
@@ -48,7 +43,7 @@ export function useProjectsBoardCoreState({
   return {
     boardState,
     derivedState,
-    reviewActions,
+    archiveActions,
     renderAssignees,
     boardViewportRef,
     handleBoardScroll,

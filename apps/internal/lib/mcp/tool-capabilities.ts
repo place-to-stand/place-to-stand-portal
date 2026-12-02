@@ -45,7 +45,7 @@ export const MCP_TOOL_CAPABILITIES = {
   archive_lead: 'leads.manage',
   restore_lead: 'leads.manage',
   archive_task: 'projects.view_member',
-  // Admin-only inside the tool (the board's Review tab is admin-only).
+  // Admin-only inside the tool (the project's Archive tab is admin-only).
   restore_task: 'projects.view_member',
   archive_company: 'companies.manage',
   restore_company: 'companies.manage',

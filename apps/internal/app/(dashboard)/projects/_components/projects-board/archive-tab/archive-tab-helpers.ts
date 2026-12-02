@@ -1,4 +1,4 @@
-import { formatCalendarDate, formatRelativeTime } from '@placetostand/ui/dates'
+import { formatCalendarDate } from '@placetostand/ui/dates'
 
 import type { TaskWithRelations } from '@/lib/types'
 import type { RenderAssigneeFn } from '../../../../../../lib/projects/board/board-selectors'
@@ -13,21 +13,13 @@ export const formatDueDate = (value: string | null | undefined) => {
   return formatCalendarDate(value) ?? value
 }
 
-export const formatUpdatedAt = (value: string | null | undefined) => {
-  if (!value) {
-    return FALLBACK_DASH
-  }
-
-  return formatRelativeTime(value) ?? value
-}
-
 export const summarizeAssignees = (
   task: TaskWithRelations,
   renderAssignees: RenderAssigneeFn
 ) => {
   const assignees = renderAssignees(task)
   if (!assignees.length) {
-    return 'Unassigned'
+    return null
   }
 
   return assignees.map(person => person.name).join(', ')

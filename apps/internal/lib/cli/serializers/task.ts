@@ -18,7 +18,6 @@ export type CliTask = {
   createdAt: string
   updatedAt: string
   completedAt: string | null
-  acceptedAt: string | null
   githubIssueUrl: string | null
   workerStatus: SelectTask['workerStatus']
   /**
@@ -47,7 +46,6 @@ export function serializeTask(
     createdAt: isoTimestamp(task.createdAt),
     updatedAt: isoTimestamp(task.updatedAt),
     completedAt: isoTimestamp(task.completedAt),
-    acceptedAt: isoTimestamp(task.acceptedAt),
     githubIssueUrl: task.githubIssueUrl,
     workerStatus: task.workerStatus,
     path: location

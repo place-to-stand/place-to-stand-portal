@@ -14,9 +14,9 @@ test('an archived task still shows its logged time', async ({ page }) => {
   await expect(sheet.getByText('Time logs could not be loaded.')).toHaveCount(0)
 })
 
-// A link to it on its own project, Review or board, opens the task, not a
+// A link to it on its own project, Archive or board, opens the task, not a
 // blank "Create task" sheet.
-for (const tab of ['review', 'tasks']) {
+for (const tab of ['archive', 'tasks']) {
   test(`a link to an archived task opens it on the project ${tab} tab`, async ({
     page,
   }) => {

@@ -1,6 +1,5 @@
 import { leadSourceType, leadStatus } from '@/lib/db/schema'
 import { BADGE_TINTS, type BadgeTint } from '@placetostand/ui/badge-tints'
-import { TASK_STATUS_HUES } from '@pts/portal-ui/status-tints'
 
 export const LEAD_STATUS_VALUES = leadStatus.enumValues
 
@@ -24,7 +23,7 @@ const LEAD_STATUS_HUES: Record<LeadStatusValue, BadgeTint> = {
   ON_ICE: 'neutral',
   CLOSED_WON: 'emerald',
   CLOSED_LOST: 'rose',
-  UNQUALIFIED: TASK_STATUS_HUES.ACCEPTED,
+  UNQUALIFIED: 'neutral',
 }
 
 export const LEAD_BOARD_COLUMNS = [

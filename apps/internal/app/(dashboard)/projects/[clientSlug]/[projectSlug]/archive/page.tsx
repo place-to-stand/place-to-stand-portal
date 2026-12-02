@@ -8,9 +8,9 @@ import {
 
 export const metadata: Metadata = projectTabMetadata
 
-export default function ProjectReviewRoute({
+export default function ProjectArchiveRoute({
   params,
   searchParams,
-}: PageProps<'/projects/[clientSlug]/[projectSlug]/review'>) {
-  return renderProjectTabRoute({ tab: 'review', params, searchParams })
+}: PageProps<'/projects/[clientSlug]/[projectSlug]/archive'>) {
+  return renderProjectTabRoute({ tab: 'archive', params, searchParams })
 }

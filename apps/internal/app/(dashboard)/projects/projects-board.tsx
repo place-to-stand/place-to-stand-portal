@@ -38,7 +38,7 @@ export function ProjectsBoard(props: ProjectsBoardComponentProps) {
   const viewModel = useProjectsBoardViewModel(props)
   const router = useRouter()
   // Project members (non-admins) get the task board only: no hours, time
-  // logs, review, project editing or the other tabs.
+  // logs, archive, project editing or the other tabs.
   const { isAdmin } = useViewerAccess()
   const { toast } = useToast()
 
@@ -158,7 +158,7 @@ export function ProjectsBoard(props: ProjectsBoardComponentProps) {
     <PageShell
       breadcrumbs={boardBreadcrumbs}
       // Only the kanban board pins to the viewport (columns scroll
-      // internally). Document-flow tabs (review, …) need
+      // internally). Document-flow tabs (archive, …) need
       // min-h-fit to defeat the shell wrapper's min-h-0 clamp so the box
       // grows with content and main's bottom padding is honored.
       contentClassName={

@@ -24,7 +24,6 @@ export type TaskRow = {
   description: string | null
   status: SelectTask['status']
   rank: string
-  acceptedAt: string | null
   completedAt: string | null
   dueOn: string | null
   createdBy: string | null
@@ -79,7 +78,6 @@ export async function loadTaskRows(
     description: tasksTable.description,
     status: tasksTable.status,
     rank: tasksTable.rank,
-    acceptedAt: tasksTable.acceptedAt,
     completedAt: tasksTable.completedAt,
     dueOn: tasksTable.dueOn,
     createdBy: tasksTable.createdBy,
@@ -239,7 +237,6 @@ export function mapTaskRowsToRaw(
       description: row.description,
       status: (row.status ?? 'ON_DECK') as RawTaskWithRelations['status'],
       rank: row.rank,
-      accepted_at: row.acceptedAt,
       completed_at: row.completedAt,
       due_on: row.dueOn,
       created_by: row.createdBy ?? null,

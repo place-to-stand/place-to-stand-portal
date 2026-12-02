@@ -37,7 +37,7 @@ type ProjectRelationsFetchArgs = {
   companyIds: string[]
   ownerIds: string[]
   /**
-   * Archived tasks grow without bound and only the project review tab and
+   * Archived tasks grow without bound and only the project Archive tab and
    * the task sheet need them; every other surface skips the query.
    */
   includeArchivedTasks?: boolean

@@ -5,8 +5,8 @@ import {
   TASK_STATUS_TINTS as TASK_STATUS_TOKENS,
 } from '@pts/portal-ui/status-tints'
 
-// Display vocabulary, not the DB enum: ACCEPTED (accepted_at set) and
-// ARCHIVED (deleted_at set) are derived states with no task_status value.
+// Display vocabulary, not the DB enum: ARCHIVED (deleted_at set) is a
+// derived state with no task_status value.
 type TaskStatusValue = keyof typeof TASK_STATUS_TOKENS
 
 export function getTaskStatusToken(value: string): string {
