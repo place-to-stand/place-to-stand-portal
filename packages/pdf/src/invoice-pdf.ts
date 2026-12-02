@@ -47,6 +47,19 @@ export type InvoiceIssuer = {
   /** Printed lines of the postal address; empty for none. */
   addressLines: readonly string[]
   phone: string | null
+  /**
+   * The uploaded logo (Settings → Business, light-mode version first: the
+   * page is white), in place of mark and name. PNG or JPEG only.
+   */
+  logo?: InvoiceLogo | null
+}
+
+export type InvoiceLogo = {
+  dataUrl: string
+  format: 'PNG' | 'JPEG'
+  /** Pixel size, for the aspect ratio. */
+  width: number
+  height: number
 }
 
 export const DEFAULT_INVOICE_ISSUER: InvoiceIssuer = {
@@ -55,6 +68,7 @@ export const DEFAULT_INVOICE_ISSUER: InvoiceIssuer = {
   websiteLabel: null,
   addressLines: [],
   phone: null,
+  logo: null,
 }
 
 /** The invoice issuer for a business (Settings → Business). */
@@ -64,6 +78,7 @@ export function invoiceIssuerFor(business: {
   websiteLabel: string | null
   addressLines?: readonly string[]
   phone?: string | null
+  logo?: InvoiceLogo | null
 }): InvoiceIssuer {
   return {
     name: business.name,
@@ -71,6 +86,7 @@ export function invoiceIssuerFor(business: {
     websiteLabel: business.websiteLabel,
     addressLines: business.addressLines ?? [],
     phone: business.phone ?? null,
+    logo: business.logo ?? null,
   }
 }
 
@@ -118,11 +134,12 @@ export async function generateInvoicePdf(
 
   // Header: logo, then the invoice number with any status stamp beside it
 
-  drawLogo(doc, MARGIN_X, y, {
+  const logoHeight = drawLogo(doc, MARGIN_X, y, {
     name: issuer.name,
     showMark: issuer.name === DEFAULT_INVOICE_ISSUER.name,
+    logo: issuer.logo ?? null,
   })
-  y += (24 + 56) * PX
+  y += logoHeight + 56 * PX
 
   setType(doc, FONTS.label, 11, COLORS.accentInk)
   drawSectionLabel(doc, 'Invoice', MARGIN_X, y + capHeight(doc))

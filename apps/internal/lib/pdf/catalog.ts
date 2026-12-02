@@ -4,7 +4,10 @@ import { generateInvoicePdf } from '@pts/pdf'
 
 import { buildSampleInvoice } from '@/lib/pdf/sample-invoice'
 import type { TemplateAudience } from '@/lib/templates/audience'
-import { getBusinessIdentity, invoiceIssuerFor } from '@/lib/business/identity'
+import {
+  getBusinessIdentity,
+  invoiceIssuerForBusiness,
+} from '@/lib/business/identity'
 
 type PdfTemplateVariant = {
   /** Stable key used in the preview URL. */
@@ -110,6 +113,6 @@ export async function renderSamplePdf(
 
   return generateInvoicePdf(
     invoice,
-    invoiceIssuerFor(await getBusinessIdentity())
+    await invoiceIssuerForBusiness(await getBusinessIdentity())
   )
 }

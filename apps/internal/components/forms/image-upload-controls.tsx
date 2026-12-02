@@ -38,6 +38,12 @@ type ImageUploadControlsProps = {
   isUploading?: boolean
   /** Id for the hidden file input, so a label can point at it. */
   inputId?: string
+  /**
+   * For an image made for one background: the tile shows that background
+   * (white, or the brand's near-black) instead of the muted frame, so a
+   * light-mode logo and a dark-mode logo each preview as they will look.
+   */
+  ground?: 'light' | 'dark'
 }
 
 /** Every tile is 64px tall, so a photo, an icon and a logo read as one family. */
@@ -56,6 +62,12 @@ const FRAME_CLASSES: Record<ImageUploadShape, string> = {
   wide: 'bg-muted/40 p-2',
   circle: '',
 }
+
+/** The frame fill for an image made for one background. */
+const GROUND_CLASSES = {
+  light: 'bg-white',
+  dark: 'bg-brand-bg',
+} as const
 
 /** True while the drag carries files (not text or a link). */
 function draggingFiles(event: DragEvent) {
@@ -82,6 +94,7 @@ export function ImageUploadControls({
   disabled = false,
   isUploading = false,
   inputId,
+  ground,
 }: ImageUploadControlsProps) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const hintId = useId()
@@ -140,6 +153,7 @@ export function ImageUploadControls({
               disabled && !isUploading ? 'disabled:opacity-50' : null,
               SHAPE_CLASSES[shape],
               FRAME_CLASSES[shape],
+              ground && shape !== 'circle' ? GROUND_CLASSES[ground] : null,
               hasImage
                 ? 'hover:border-foreground/30'
                 : 'border-muted-foreground/40 text-muted-foreground hover:border-foreground/30 hover:text-foreground border-dashed',

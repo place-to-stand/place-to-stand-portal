@@ -23,7 +23,12 @@ import {
 } from '@/components/ui/form'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
 import { useToast } from '@/components/ui/use-toast'
-import type { BusinessImageChange } from '@/lib/business/settings-form'
+import type { BusinessImageKind } from '@pts/db/business'
+
+import type {
+  BusinessImageChange,
+  BusinessImageChanges,
+} from '@/lib/business/settings-form'
 import type { BusinessSettingsFormData } from '@/lib/business/settings-query'
 
 import { saveBusinessSettings } from '../actions'
@@ -37,6 +42,55 @@ import { BusinessImageField } from './business-image-field'
 import { timeZoneOptions } from './time-zone-options'
 
 const KEEP: BusinessImageChange = { kind: 'keep' }
+const KEEP_ALL: BusinessImageChanges = {
+  logo: KEEP,
+  'logo-dark': KEEP,
+  icon: KEEP,
+  'icon-dark': KEEP,
+}
+
+/**
+ * The four upload slots, two per row: light then dark. Light versions sit on
+ * light grounds (the app in light mode, invoice PDFs); dark versions on dark
+ * ones (dark mode, sign-in, the email header). In the app an empty slot uses
+ * the other version; sign-in, emails and PDFs show the name instead.
+ */
+const IMAGE_SLOTS: {
+  kind: BusinessImageKind
+  label: string
+  shape: 'wide' | 'square'
+  ground: 'light' | 'dark'
+  hint: string
+}[] = [
+  {
+    kind: 'logo',
+    label: 'Logo, light mode',
+    shape: 'wide',
+    ground: 'light',
+    hint: 'SVG preferred.',
+  },
+  {
+    kind: 'logo-dark',
+    label: 'Logo, dark mode',
+    shape: 'wide',
+    ground: 'dark',
+    hint: 'SVG preferred.',
+  },
+  {
+    kind: 'icon',
+    label: 'Icon, light mode',
+    shape: 'square',
+    ground: 'light',
+    hint: 'SVG preferred.',
+  },
+  {
+    kind: 'icon-dark',
+    label: 'Icon, dark mode',
+    shape: 'square',
+    ground: 'dark',
+    hint: 'SVG preferred.',
+  },
+]
 
 function textDefaults(initial: BusinessSettingsFormData): TextInput {
   return {
@@ -64,12 +118,13 @@ export function BusinessSettingsForm({
 }) {
   const router = useRouter()
   const { toast } = useToast()
-  const [logo, setLogo] = useState<BusinessImageChange>(KEEP)
-  const [icon, setIcon] = useState<BusinessImageChange>(KEEP)
-  const [imageErrors, setImageErrors] = useState<{
-    logo?: string
-    icon?: string
-  }>({})
+  const [images, setImages] = useState<BusinessImageChanges>(KEEP_ALL)
+  const [imageErrors, setImageErrors] = useState<
+    Partial<Record<BusinessImageKind, string>>
+  >({})
+  const imagesDirty = Object.values(images).some(
+    change => change.kind !== 'keep'
+  )
 
   const form = useForm<TextInput, unknown, TextOutput>({
     resolver: zodResolver(textSchema),
@@ -84,17 +139,18 @@ export function BusinessSettingsForm({
   const isPending = form.formState.isSubmitting
 
   const onSave = async (values: TextOutput) => {
-    const result = await saveBusinessSettings({ ...values, logo, icon })
+    let result: Awaited<ReturnType<typeof saveBusinessSettings>>
+    try {
+      result = await saveBusinessSettings({ ...values, images })
+    } catch {
+      // The request itself failed (offline, or refused before the action ran).
+      result = { ok: false, error: 'The save did not go through. Try again.' }
+    }
     if (!result.ok) {
-      const {
-        logo: logoError,
-        icon: iconError,
-        ...rest
-      } = result.fieldErrors ?? {}
-      for (const [name, message] of Object.entries(rest)) {
+      for (const [name, message] of Object.entries(result.fieldErrors ?? {})) {
         form.setError(name as keyof TextInput, { message })
       }
-      setImageErrors({ logo: logoError, icon: iconError })
+      setImageErrors(result.imageErrors ?? {})
       toast({
         variant: 'destructive',
         title: 'Unable to save business settings',
@@ -103,8 +159,7 @@ export function BusinessSettingsForm({
       return false
     }
     setImageErrors({})
-    setLogo(KEEP)
-    setIcon(KEEP)
+    setImages(KEEP_ALL)
     form.reset(form.getValues())
     router.refresh()
     return true
@@ -115,19 +170,11 @@ export function BusinessSettingsForm({
       form={form}
       onSave={onSave}
       historyKey='business-settings'
-      externalDirty={logo.kind !== 'keep' || icon.kind !== 'keep'}
-      getExternalState={() => ({ logo, icon })}
-      applyExternalState={state => {
-        const images = state as {
-          logo: BusinessImageChange
-          icon: BusinessImageChange
-        }
-        setLogo(images.logo)
-        setIcon(images.icon)
-      }}
+      externalDirty={imagesDirty}
+      getExternalState={() => images}
+      applyExternalState={state => setImages(state as BusinessImageChanges)}
       onDiscard={() => {
-        setLogo(KEEP)
-        setIcon(KEEP)
+        setImages(KEEP_ALL)
         setImageErrors({})
       }}
     >
@@ -160,30 +207,27 @@ export function BusinessSettingsForm({
                 )}
               />
             ))}
-            {index === 0 ? (
-              <>
-                <BusinessImageField
-                  label='Logo'
-                  shape='wide'
-                  hint='Wide image up to 256 KB. PNG, JPEG, WEBP or SVG.'
-                  currentSrc={initial.logoSrc}
-                  change={logo}
-                  onChange={setLogo}
-                  error={imageErrors.logo}
-                  disabled={isPending}
-                />
-                <BusinessImageField
-                  label='Icon'
-                  shape='square'
-                  hint='Square image up to 256 KB. PNG, JPEG, WEBP or SVG.'
-                  currentSrc={initial.iconSrc}
-                  change={icon}
-                  onChange={setIcon}
-                  error={imageErrors.icon}
-                  disabled={isPending}
-                />
-              </>
-            ) : null}
+            {index === 0
+              ? IMAGE_SLOTS.map(slot => (
+                  <BusinessImageField
+                    key={slot.kind}
+                    label={slot.label}
+                    shape={slot.shape}
+                    ground={slot.ground}
+                    hint={slot.hint}
+                    currentSrc={initial.imageSrcs[slot.kind]}
+                    change={images[slot.kind]}
+                    onChange={change =>
+                      setImages(current => ({
+                        ...current,
+                        [slot.kind]: change,
+                      }))
+                    }
+                    error={imageErrors[slot.kind]}
+                    disabled={isPending}
+                  />
+                ))
+              : null}
           </FormSection>
         ))}
         <FormSection title='Dates'>
