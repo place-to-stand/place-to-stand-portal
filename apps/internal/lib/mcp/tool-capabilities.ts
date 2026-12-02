@@ -51,6 +51,12 @@ export const MCP_TOOL_CAPABILITIES = {
   restore_company: 'companies.manage',
   archive_person: 'contacts.manage',
   restore_person: 'contacts.manage',
+  list_managed_contracts: 'managed_services.manage',
+  get_managed_contract: 'managed_services.manage',
+  list_managed_runs: 'managed_services.manage',
+  get_managed_run: 'managed_services.manage',
+  list_managed_findings: 'managed_services.manage',
+  get_managed_finding: 'managed_services.manage',
 } as const satisfies Record<string, McpCapability>
 
 export type McpToolName = keyof typeof MCP_TOOL_CAPABILITIES

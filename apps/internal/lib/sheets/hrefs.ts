@@ -121,3 +121,14 @@ export const projectTaskHref = (
   const board = projectTasksHref(project)
   return board ? `${board}?task=${taskId}` : null
 }
+
+/** A managed-services contract's reports. */
+export const managedContractHref = (slug: string) => `/managed-services/${slug}`
+
+/** A managed-services run's sheet, over its contract's Runs tab. */
+export const managedRunHref = (slug: string, id: string) =>
+  `${managedContractHref(slug)}/runs?run=${id}`
+
+/** A managed-services finding's sheet, over its contract's Findings tab. */
+export const managedFindingHref = (slug: string, id: string) =>
+  `${managedContractHref(slug)}/findings?finding=${id}`
