@@ -7,7 +7,7 @@ import { formatCalendarDate, formatRelativeTime } from '@placetostand/ui/dates'
 import { CompanyIcon } from '@/components/companies/company-icon'
 import { MsRatingBadge } from '@/components/managed-services/ms-badges'
 import { MS_AREA_ICONS } from '@/components/managed-services/ms-parts'
-import { ENTITY_ACCENTS } from '@/lib/entity-accents'
+import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
 import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
 import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
 import type { MsClientRow } from '@/lib/managed-services/types'
@@ -16,10 +16,12 @@ import { cn } from '@/lib/utils'
 const CARD_CLASS =
   'bg-card flex flex-col gap-3 rounded-lg border p-4 text-left shadow-sm transition-[color,background-color,border-color,box-shadow] focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none'
 
+const ProjectIcon = ENTITY_ICONS.project
+
 /**
- * One monitored client, at a glance: its latest report as one tile per area
+ * One contract (a client's, or one for our internal projects), at a glance: its latest report as one tile per area
  * (no overall rating: it's only the worst of the three), its open findings,
- * and when it last ran and runs next. The card opens the client's reports.
+ * and when it last ran and runs next. The card opens its reports.
  */
 export function ManagedClientCard({ client }: { client: MsClientRow }) {
   const report = client.latestReport
@@ -28,11 +30,21 @@ export function ManagedClientCard({ client }: { client: MsClientRow }) {
   return (
     <Link
       href={`/managed-services/${client.slug}${client.activatedAt ? '' : '/setup'}`}
-      className={cn(CARD_CLASS, ENTITY_ACCENTS.company.card)}
+      className={cn(
+        CARD_CLASS,
+        ENTITY_ACCENTS[client.internal ? 'project' : 'company'].card
+      )}
     >
       <div className='flex items-start justify-between gap-3'>
         <div className='flex min-w-0 items-start gap-2'>
-          <CompanyIcon isClient={client.isClient} className='mt-0.5 size-4' />
+          {client.internal ? (
+            <ProjectIcon
+              className={cn('mt-0.5 size-4', ENTITY_ACCENTS.project.icon)}
+              aria-label='Internal'
+            />
+          ) : (
+            <CompanyIcon isClient={client.isClient} className='mt-0.5 size-4' />
+          )}
           <div className='min-w-0'>
             <h3 className='truncate text-sm font-semibold'>{client.name}</h3>
             <p className='text-muted-foreground truncate text-xs'>

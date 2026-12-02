@@ -70,7 +70,7 @@ function itemsOf(kind: string, r: RunnerRun): Item[] {
  */
 export async function ingestRunnerRun(
   tx: DbTx,
-  run: { id: string; companyId: string; kind: string },
+  run: { id: string; contractId: string; kind: string },
   r: RunnerRun
 ) {
   const now = new Date().toISOString()
@@ -145,7 +145,7 @@ export async function ingestRunnerRun(
       .from(managedServiceFindings)
       .where(
         and(
-          eq(managedServiceFindings.companyId, run.companyId),
+          eq(managedServiceFindings.configId, run.contractId),
           eq(managedServiceFindings.key, f.key)
         )
       )
@@ -156,7 +156,7 @@ export async function ingestRunnerRun(
       ;[{ id: findingId }] = await tx
         .insert(managedServiceFindings)
         .values({
-          companyId: run.companyId,
+          configId: run.contractId,
           key: f.key,
           job: f.job,
           area: isMsArea(f.area) ? f.area : null,
@@ -207,7 +207,7 @@ export async function ingestRunnerRun(
     .set({ missedRuns: sql`${managedServiceFindings.missedRuns} + 1` })
     .where(
       and(
-        eq(managedServiceFindings.companyId, run.companyId),
+        eq(managedServiceFindings.configId, run.contractId),
         inArray(managedServiceFindings.job, covered),
         eq(managedServiceFindings.status, 'OPEN'),
         seen.size

@@ -26,24 +26,24 @@ export function useMemorySheet({
   onOpenChange,
   onComplete,
   memory,
-  initialCompanyId,
+  initialContractId,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onComplete: () => void
   memory: MsMemoryDetail | null
-  initialCompanyId?: string
+  initialContractId?: string
 }) {
   const { toast } = useToast()
   const form = useForm<MemoryFormValues>({
     resolver: zodResolver(memoryFormSchema) as Resolver<MemoryFormValues>,
-    defaultValues: buildMemoryFormDefaults(initialCompanyId),
+    defaultValues: buildMemoryFormDefaults(initialContractId),
   })
 
   const resetFormState = useCallback(() => {
-    form.reset(buildMemoryFormDefaults(initialCompanyId))
+    form.reset(buildMemoryFormDefaults(initialContractId))
     form.clearErrors()
-  }, [form, initialCompanyId])
+  }, [form, initialContractId])
 
   const { isSaving, startSave, handleSheetOpenChange, unsavedChangesDialog } =
     useSheetLifecycle({

@@ -4,7 +4,6 @@ import { and, desc, eq, isNull, lte, notInArray } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
-  companies,
   managedServiceApps,
   managedServiceConfigs,
   managedServiceRuns,
@@ -17,19 +16,12 @@ import {
   type MsReviewPolicy,
 } from '@/lib/managed-services/setup'
 
-import { listAppsForCompanies } from './clients'
+import { listAppsForContracts } from './clients'
 import { listConnections } from './connections'
 
-/** Models a new contract starts with (AI Gateway ids), as PTS's own runs. */
-const DEFAULT_MODELS = {
-  worker: 'zai/glm-5.3-flash',
-  verify: 'google/gemini-3.8-flash',
-  coordinator: 'google/gemini-3.8-flash',
-}
-
-const liveConfig = (companyId: string) =>
+const liveConfig = (contractId: string) =>
   and(
-    eq(managedServiceConfigs.companyId, companyId),
+    eq(managedServiceConfigs.id, contractId),
     isNull(managedServiceConfigs.deletedAt)
   )
 
@@ -38,52 +30,20 @@ export const reviewPolicyOf = (raw: unknown): MsReviewPolicy =>
     ? 'not_required'
     : 'required'
 
-/** Starts a contract (Setting up) with the projects to monitor; its slug. */
-export async function createContract(input: {
-  companyId: string
-  projectIds: string[]
-}) {
-  const [company] = await db
-    .select({ slug: companies.slug })
-    .from(companies)
-    .where(and(eq(companies.id, input.companyId), isNull(companies.deletedAt)))
-  if (!company?.slug) return null
-  return db.transaction(async tx => {
-    const [config] = await tx
-      .insert(managedServiceConfigs)
-      .values({
-        companyId: input.companyId,
-        // The runner's name for the client: in its finding keys and costs.
-        runnerKey: company.slug,
-        models: DEFAULT_MODELS,
-        reviewPolicy: { reviewPolicy: 'required' },
-      })
-      .onConflictDoNothing()
-      .returning({ id: managedServiceConfigs.id })
-    if (!config) return null
-    await tx
-      .insert(managedServiceApps)
-      .values(
-        input.projectIds.map(projectId => ({ configId: config.id, projectId }))
-      )
-    return company.slug
-  })
-}
-
-async function configId(companyId: string) {
+async function configId(contractId: string) {
   const [row] = await db
     .select({ id: managedServiceConfigs.id })
     .from(managedServiceConfigs)
-    .where(liveConfig(companyId))
+    .where(liveConfig(contractId))
   return row?.id ?? null
 }
 
 /** Which of the company's projects the contract monitors. */
 export async function setContractProjects(
-  companyId: string,
+  contractId: string,
   projectIds: string[]
 ) {
-  const id = await configId(companyId)
+  const id = await configId(contractId)
   if (!id) return false
   const now = new Date().toISOString()
   await db.transaction(async tx => {
@@ -111,11 +71,11 @@ export async function setContractProjects(
 
 /** A monitored project's PostHog projects (PostHog has no project link). */
 export async function setPosthogProjects(
-  companyId: string,
+  contractId: string,
   projectId: string,
   posthog: { id: string; name: string }[]
 ) {
-  const id = await configId(companyId)
+  const id = await configId(contractId)
   if (!id) return false
   const [row] = await db
     .update(managedServiceApps)
@@ -132,7 +92,7 @@ export async function setPosthogProjects(
 }
 
 export async function setReviewPolicy(
-  companyId: string,
+  contractId: string,
   policy: MsReviewPolicy
 ) {
   await db
@@ -141,12 +101,12 @@ export async function setReviewPolicy(
       reviewPolicy: { reviewPolicy: policy },
       updatedAt: new Date().toISOString(),
     })
-    .where(liveConfig(companyId))
+    .where(liveConfig(contractId))
 }
 
 /** Everything the Setup tab shows, and activation checks. */
 export async function getContractSetup(
-  companyId: string
+  contractId: string
 ): Promise<MsContractSetup | null> {
   const [config] = await db
     .select({
@@ -155,17 +115,17 @@ export async function getContractSetup(
       reviewPolicy: managedServiceConfigs.reviewPolicy,
     })
     .from(managedServiceConfigs)
-    .where(liveConfig(companyId))
+    .where(liveConfig(contractId))
   if (!config) return null
   const [apps, connections, schedules, [latestReport]] = await Promise.all([
-    listAppsForCompanies([companyId]),
-    listConnections(companyId),
+    listAppsForContracts([contractId]),
+    listConnections(contractId),
     db
       .select({ id: managedServiceSchedules.id })
       .from(managedServiceSchedules)
       .where(
         and(
-          eq(managedServiceSchedules.companyId, companyId),
+          eq(managedServiceSchedules.configId, contractId),
           isNull(managedServiceSchedules.deletedAt)
         )
       ),
@@ -178,7 +138,7 @@ export async function getContractSetup(
       .from(managedServiceRuns)
       .where(
         and(
-          eq(managedServiceRuns.companyId, companyId),
+          eq(managedServiceRuns.configId, contractId),
           eq(managedServiceRuns.kind, 'full_report')
         )
       )
@@ -186,7 +146,7 @@ export async function getContractSetup(
       .limit(1),
   ])
   return {
-    companyId,
+    contractId,
     activatedAt: config.activatedAt,
     baselineRunId: config.baselineRunId,
     reviewPolicy: reviewPolicyOf(config.reviewPolicy),
@@ -198,14 +158,14 @@ export async function getContractSetup(
 }
 
 /** Marks a completed full report as the reviewed baseline. */
-export async function markBaseline(companyId: string, runId: string) {
+export async function markBaseline(contractId: string, runId: string) {
   const [run] = await db
     .select({ id: managedServiceRuns.id })
     .from(managedServiceRuns)
     .where(
       and(
         eq(managedServiceRuns.id, runId),
-        eq(managedServiceRuns.companyId, companyId),
+        eq(managedServiceRuns.configId, contractId),
         eq(managedServiceRuns.kind, 'full_report'),
         eq(managedServiceRuns.status, 'COMPLETED')
       )
@@ -214,13 +174,13 @@ export async function markBaseline(companyId: string, runId: string) {
   await db
     .update(managedServiceConfigs)
     .set({ baselineRunId: run.id, updatedAt: new Date().toISOString() })
-    .where(liveConfig(companyId))
+    .where(liveConfig(contractId))
   return true
 }
 
 /** Activates a contract whose setup is complete: its schedules start. */
-export async function activateContract(companyId: string, userId: string) {
-  const setup = await getContractSetup(companyId)
+export async function activateContract(contractId: string, userId: string) {
+  const setup = await getContractSetup(contractId)
   if (!setup || !msCanActivate(setup)) return false
   const now = new Date()
   const at = now.toISOString()
@@ -229,7 +189,7 @@ export async function activateContract(companyId: string, userId: string) {
       .update(managedServiceConfigs)
       .set({ activatedAt: at, activatedBy: userId, updatedAt: at })
       .where(
-        and(liveConfig(companyId), isNull(managedServiceConfigs.activatedAt))
+        and(liveConfig(contractId), isNull(managedServiceConfigs.activatedAt))
       )
     // Slots that passed during setup didn't run: start from the next one.
     const stale = await tx
@@ -241,7 +201,7 @@ export async function activateContract(companyId: string, userId: string) {
       .from(managedServiceSchedules)
       .where(
         and(
-          eq(managedServiceSchedules.companyId, companyId),
+          eq(managedServiceSchedules.configId, contractId),
           isNull(managedServiceSchedules.deletedAt),
           lte(managedServiceSchedules.nextRunAt, at)
         )

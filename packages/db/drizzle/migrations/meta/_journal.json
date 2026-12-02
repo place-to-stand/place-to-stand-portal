@@ -1002,6 +1002,13 @@
       "when": 1796224865994,
       "tag": "0143_managed_services",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1796231139373,
+      "tag": "0144_managed_service_contracts",
+      "breakpoints": true
     }
   ]
 }

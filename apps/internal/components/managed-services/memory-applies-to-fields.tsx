@@ -53,7 +53,7 @@ export function MemoryAppliesToFields({
                   placeholder='Any repo'
                   items={repoItems}
                   searchPlaceholder='Search repos…'
-                  emptyMessage='This client has no repos.'
+                  emptyMessage='This contract has no repos.'
                   disabled={disabled || !client}
                 />
               </FormControl>

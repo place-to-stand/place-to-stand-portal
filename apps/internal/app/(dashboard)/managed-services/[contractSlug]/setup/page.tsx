@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { PagePanel } from '@/components/layout/page-panel'
 import { PageShell } from '@/components/layout/page-shell'
 import {
-  fetchCompanyProjects,
+  fetchContractProjectOptions,
   fetchContractSetup,
 } from '@/lib/data/managed-services'
 
@@ -23,13 +23,13 @@ export const metadata: Metadata = { title: 'Setup | Managed services' }
  */
 export default async function ManagedClientSetupPage({
   params,
-}: PageProps<'/managed-services/[companySlug]/setup'>) {
-  const { companySlug } = await params
+}: PageProps<'/managed-services/[contractSlug]/setup'>) {
+  const { contractSlug } = await params
   const { user, client, tabs, breadcrumbs, basePath } =
-    await loadClientPage(companySlug)
-  const [setup, companyProjects] = await Promise.all([
-    fetchContractSetup(user, client.companyId),
-    fetchCompanyProjects(user, client.companyId),
+    await loadClientPage(contractSlug)
+  const [setup, projectOptions] = await Promise.all([
+    fetchContractSetup(user, client.contractId),
+    fetchContractProjectOptions(user, client.contractId),
   ])
   if (!setup) notFound()
 
@@ -41,19 +41,19 @@ export default async function ManagedClientSetupPage({
       primaryAction={
         <div className='flex items-center gap-2'>
           <NewScheduleButton
-            companyId={client.companyId}
+            contractId={client.contractId}
             schedules={client.schedules}
           />
-          <RunReportDialog companyId={client.companyId} apps={client.apps} />
+          <RunReportDialog contractId={client.contractId} apps={client.apps} />
         </div>
       }
     >
       <PagePanel className='space-y-6'>
         <SetupChecklist setup={setup} basePath={basePath} />
         <SetupProjects
-          companyId={client.companyId}
+          contractId={client.contractId}
           apps={setup.apps}
-          companyProjects={companyProjects}
+          projectOptions={projectOptions}
         />
         <SetupServices setup={setup} />
       </PagePanel>

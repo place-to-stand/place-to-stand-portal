@@ -24,10 +24,10 @@ import { RunKindSelect } from './run-kind-select'
 
 /** Starts a one-off run now: a full report unless another job is picked. */
 export function RunReportDialog({
-  companyId,
+  contractId,
   apps,
 }: {
-  companyId: string
+  contractId: string
   apps: MsApp[]
 }) {
   const { toast } = useToast()
@@ -38,7 +38,7 @@ export function RunReportDialog({
 
   const submit = () =>
     startTransition(async () => {
-      const result = await startManagedRun({ companyId, kind })
+      const result = await startManagedRun({ contractId, kind })
       if (result.error || !result.runId) {
         toast({
           title: 'Unable to start run',

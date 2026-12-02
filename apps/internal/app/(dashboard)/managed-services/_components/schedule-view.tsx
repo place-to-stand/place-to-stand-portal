@@ -65,12 +65,12 @@ function RunStateBadge({ run }: { run: MsPlannedRun }) {
  * although its overlap rule skips it.
  */
 export function ScheduleView({
-  companyId,
+  contractId,
   schedules,
   undecided,
   upcoming,
 }: {
-  companyId: string
+  contractId: string
   schedules: MsSchedule[]
   undecided: string[]
   upcoming: MsPlannedRun[]
@@ -209,7 +209,7 @@ export function ScheduleView({
       ) : null}
 
       <ScheduledRunDialog
-        companyId={companyId}
+        contractId={contractId}
         run={open}
         schedules={schedules}
         onClose={() => setOpen(null)}
@@ -217,7 +217,7 @@ export function ScheduleView({
       />
 
       <ScheduleDialog
-        companyId={companyId}
+        contractId={contractId}
         schedules={schedules}
         editing={editing}
         open={editOpen}

@@ -2701,12 +2701,19 @@ export const managedServiceMemoryKind = pgEnum('managed_service_memory_kind', [
   'ANSWER',
 ])
 
-/** One per client company: whether it is monitored and how. */
+/**
+ * A managed-services contract: what is monitored and how. It belongs to a
+ * client company (at most one each) or to none, for our internal projects.
+ */
 export const managedServiceConfigs = pgTable(
   'managed_service_configs',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    // Shown in the portal and used in its URL (/managed-services/<slug>).
+    name: text().notNull(),
+    slug: text().notNull(),
+    // The client company, or none for our own (internal) projects.
+    companyId: uuid('company_id'),
     enabled: boolean().default(true).notNull(),
     // The client's key in the runner (its env var prefix, e.g. "pts"), until
     // the runner reads client config from the portal.
@@ -2735,6 +2742,9 @@ export const managedServiceConfigs = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
   },
   table => [
+    uniqueIndex('managed_service_configs_slug_key')
+      .using('btree', table.slug.asc().nullsLast().op('text_ops'))
+      .where(sql`(deleted_at IS NULL)`),
     uniqueIndex('managed_service_configs_company_key')
       .using('btree', table.companyId.asc().nullsLast().op('uuid_ops'))
       .where(sql`(deleted_at IS NULL)`),
@@ -2850,7 +2860,7 @@ export const managedServiceSchedules = pgTable(
   'managed_service_schedules',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    configId: uuid('config_id').notNull(),
     // full_report, or any combination of the single jobs.
     kinds: text().array().notNull(),
     cadence: managedServiceCadence().notNull(),
@@ -2884,14 +2894,14 @@ export const managedServiceSchedules = pgTable(
     index('idx_managed_service_schedules_due')
       .using('btree', table.nextRunAt.asc().nullsLast())
       .where(sql`(deleted_at IS NULL)`),
-    index('idx_managed_service_schedules_company').using(
+    index('idx_managed_service_schedules_config').using(
       'btree',
-      table.companyId.asc().nullsLast().op('uuid_ops')
+      table.configId.asc().nullsLast().op('uuid_ops')
     ),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_schedules_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_schedules_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.createdBy],
@@ -2906,7 +2916,7 @@ export const managedServiceRuns = pgTable(
   'managed_service_runs',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    configId: uuid('config_id').notNull(),
     // full_report | status | log_trace | security_scan
     kind: text().notNull(),
     // Null until the runner accepts the run.
@@ -2960,7 +2970,7 @@ export const managedServiceRuns = pgTable(
     uniqueIndex('managed_service_runs_schedule_slot_key')
       .using(
         'btree',
-        table.companyId.asc().nullsLast().op('uuid_ops'),
+        table.configId.asc().nullsLast().op('uuid_ops'),
         table.kind.asc().nullsLast().op('text_ops'),
         table.scheduledFor.asc().nullsLast().op('timestamptz_ops')
       )
@@ -2969,19 +2979,19 @@ export const managedServiceRuns = pgTable(
     uniqueIndex('managed_service_runs_one_running_key')
       .using(
         'btree',
-        table.companyId.asc().nullsLast().op('uuid_ops'),
+        table.configId.asc().nullsLast().op('uuid_ops'),
         table.kind.asc().nullsLast().op('text_ops')
       )
       .where(sql`(status = 'RUNNING'::managed_service_run_status)`),
-    index('idx_managed_service_runs_company_started').using(
+    index('idx_managed_service_runs_config_started').using(
       'btree',
-      table.companyId.asc().nullsLast().op('uuid_ops'),
+      table.configId.asc().nullsLast().op('uuid_ops'),
       table.startedAt.desc().nullsFirst()
     ),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_runs_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_runs_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.taskId],
@@ -3001,7 +3011,7 @@ export const managedServiceFindings = pgTable(
   'managed_service_findings',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    configId: uuid('config_id').notNull(),
     // e.g. scan:owner/repo:rls-disabled, vercel:portal:production-build-failed
     key: text().notNull(),
     job: text().notNull(),
@@ -3033,19 +3043,19 @@ export const managedServiceFindings = pgTable(
       .notNull(),
   },
   table => [
-    unique('managed_service_findings_company_key_key').on(
-      table.companyId,
+    unique('managed_service_findings_config_key_key').on(
+      table.configId,
       table.key
     ),
-    index('idx_managed_service_findings_company_status').using(
+    index('idx_managed_service_findings_config_status').using(
       'btree',
-      table.companyId.asc().nullsLast().op('uuid_ops'),
+      table.configId.asc().nullsLast().op('uuid_ops'),
       table.status.asc().nullsLast()
     ),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_findings_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_findings_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.firstSeenRunId],
@@ -3115,7 +3125,7 @@ export const managedServiceMemories = pgTable(
   'managed_service_memories',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    configId: uuid('config_id').notNull(),
     kind: managedServiceMemoryKind().notNull(),
     // A short name to scan the list by.
     title: text().notNull(),
@@ -3135,13 +3145,13 @@ export const managedServiceMemories = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
   },
   table => [
-    index('idx_managed_service_memories_company')
-      .using('btree', table.companyId.asc().nullsLast().op('uuid_ops'))
+    index('idx_managed_service_memories_config')
+      .using('btree', table.configId.asc().nullsLast().op('uuid_ops'))
       .where(sql`(deleted_at IS NULL)`),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_memories_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_memories_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.findingId],

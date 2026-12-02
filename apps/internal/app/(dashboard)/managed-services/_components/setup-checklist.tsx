@@ -102,7 +102,7 @@ export function SetupChecklist({
                       act(
                         () =>
                           markContractBaseline({
-                            companyId: setup.companyId,
+                            contractId: setup.contractId,
                             runId: report.id,
                           }),
                         'Baseline marked reviewed'
@@ -126,7 +126,7 @@ export function SetupChecklist({
         disabled={pending || !msCanActivate(setup)}
         onClick={() =>
           act(
-            () => activateManagedContract({ companyId: setup.companyId }),
+            () => activateManagedContract({ contractId: setup.contractId }),
             'Contract activated'
           )
         }

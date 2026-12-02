@@ -4,7 +4,7 @@ import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
-  companies,
+  managedServiceConfigs,
   managedServiceFindings,
   managedServiceRunFindings,
   managedServiceRuns,
@@ -28,7 +28,7 @@ const ESTIMATE_SAMPLE = 5
  * How long a client's runs of each kind usually take: the median of its
  * last few that completed. A kind it never completed has no estimate.
  */
-async function expectedDurations(companyId: string) {
+async function expectedDurations(contractId: string) {
   const rows = await db
     .select({
       kind: managedServiceRuns.kind,
@@ -37,7 +37,7 @@ async function expectedDurations(companyId: string) {
     .from(managedServiceRuns)
     .where(
       and(
-        eq(managedServiceRuns.companyId, companyId),
+        eq(managedServiceRuns.configId, contractId),
         eq(managedServiceRuns.status, 'COMPLETED'),
         isNotNull(managedServiceRuns.completedAt)
       )
@@ -57,7 +57,7 @@ async function expectedDurations(companyId: string) {
   return new Map([...byKind].map(([kind, xs]) => [kind, median(xs)]))
 }
 
-export async function listRuns(companyId: string): Promise<MsRunRow[]> {
+export async function listRuns(contractId: string): Promise<MsRunRow[]> {
   const rows = await db
     .select({
       id: managedServiceRuns.id,
@@ -75,12 +75,12 @@ export async function listRuns(companyId: string): Promise<MsRunRow[]> {
       newItems: sql<number>`(select count(*)::int from ${managedServiceFindings} f where f.first_seen_run_id = managed_service_runs.id)`,
     })
     .from(managedServiceRuns)
-    .where(eq(managedServiceRuns.companyId, companyId))
+    .where(eq(managedServiceRuns.configId, contractId))
     .orderBy(desc(managedServiceRuns.startedAt))
   const [areaItems, expected] = await Promise.all([
     listAreaItems(rows.filter(r => r.kind === 'full_report').map(r => r.id)),
     rows.some(r => r.status === 'RUNNING')
-      ? expectedDurations(companyId)
+      ? expectedDurations(contractId)
       : new Map<string, number>(),
   ])
   return rows.map(r => ({
@@ -102,11 +102,14 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
   const [found] = await db
     .select({
       run: managedServiceRuns,
-      companyName: companies.name,
-      companySlug: companies.slug,
+      contractName: managedServiceConfigs.name,
+      contractSlug: managedServiceConfigs.slug,
     })
     .from(managedServiceRuns)
-    .innerJoin(companies, eq(companies.id, managedServiceRuns.companyId))
+    .innerJoin(
+      managedServiceConfigs,
+      eq(managedServiceConfigs.id, managedServiceRuns.configId)
+    )
     .where(eq(managedServiceRuns.id, id))
   if (!found) return null
 
@@ -130,12 +133,12 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
 
   const r = found.run
   const expected =
-    r.status === 'RUNNING' ? await expectedDurations(r.companyId) : null
+    r.status === 'RUNNING' ? await expectedDurations(r.configId) : null
   return {
     id: r.id,
-    companyId: r.companyId,
-    companyName: found.companyName,
-    companySlug: found.companySlug ?? '',
+    contractId: r.configId,
+    contractName: found.contractName,
+    contractSlug: found.contractSlug,
     kind: r.kind as MsRunKind,
     workflowRunId: r.workflowRunId,
     status: r.status,

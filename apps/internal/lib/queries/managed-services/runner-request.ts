@@ -3,12 +3,12 @@ import 'server-only'
 import { and, eq, isNull } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
-import { companies, managedServiceConfigs } from '@/lib/db/schema'
+import { managedServiceConfigs } from '@/lib/db/schema'
 import { sealTokens } from '@/lib/managed-services/seal'
 import type { RunnerClient } from '@/lib/managed-services/runner'
 import type { MsApp } from '@/lib/managed-services/types'
 
-import { listAppsForCompanies } from './clients'
+import { listAppsForContracts } from './clients'
 import { readContractTokens } from './connections'
 import { reviewPolicyOf } from './contracts'
 
@@ -74,28 +74,27 @@ function profileOf(
  * (set up before connections) runs from the runner's own client list.
  */
 export async function runnerClientOf(
-  companyId: string
+  contractId: string
 ): Promise<RunnerClient | null> {
   const [config] = await db
     .select({
       runnerKey: managedServiceConfigs.runnerKey,
-      name: companies.name,
+      name: managedServiceConfigs.name,
       models: managedServiceConfigs.models,
       reviewPolicy: managedServiceConfigs.reviewPolicy,
       knownNoise: managedServiceConfigs.knownNoise,
     })
     .from(managedServiceConfigs)
-    .innerJoin(companies, eq(companies.id, managedServiceConfigs.companyId))
     .where(
       and(
-        eq(managedServiceConfigs.companyId, companyId),
+        eq(managedServiceConfigs.id, contractId),
         isNull(managedServiceConfigs.deletedAt)
       )
     )
   if (!config?.runnerKey) return null
-  const tokens = await readContractTokens(companyId)
+  const tokens = await readContractTokens(contractId)
   if (!Object.keys(tokens).length) return { client: config.runnerKey }
-  const apps = (await listAppsForCompanies([companyId])).map(a => a.app)
+  const apps = (await listAppsForContracts([contractId])).map(a => a.app)
   return {
     client: config.runnerKey,
     profile: profileOf(config.name, apps, config),
