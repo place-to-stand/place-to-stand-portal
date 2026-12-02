@@ -11,8 +11,8 @@ import { decodeImageDataUrl } from '@/lib/business/images'
  * The business's uploaded logo or icon, light or dark version (Settings →
  * Business): `logo`, `logo-dark`, `icon`, `icon-dark`. Public, because
  * share pages and sign-in screens show it before anyone signs in; it is the
- * same image the business prints on its invoices. Links carry `?v=` with the
- * last save time, so a long cache is safe.
+ * same image the business prints on its invoices. The app's links carry `?v=`
+ * with the last save time, so those cache for good; a bare link for minutes.
  */
 export async function GET(
   request: Request,
@@ -31,10 +31,11 @@ export async function GET(
   return new NextResponse(new Uint8Array(decoded.bytes), {
     headers: {
       'Content-Type': decoded.contentType,
-      // Only a versioned link is safe to cache for good: a bare one must
-      // show a new upload or a removal within minutes.
+      // Only a versioned link is safe to cache for good (Vercel's CDN too,
+      // s-maxage): a bare one must show a new upload or a removal within
+      // minutes.
       'Cache-Control': new URL(request.url).searchParams.has('v')
-        ? 'public, max-age=31536000, immutable'
+        ? 'public, max-age=31536000, s-maxage=31536000, immutable'
         : 'public, max-age=300',
       // An uploaded SVG could carry script; never let it run as a page.
       'Content-Security-Policy':
