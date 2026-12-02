@@ -83,7 +83,7 @@ export function ComponentsAvatars() {
             />
           ))}
         </Example>
-        <Example caption='PersonAvatar: a stack in a table cell (hover)'>
+        <Example caption='PersonAvatarStack: several people in a table cell (hover)'>
           <PersonAvatarStack>
             {['Ada Lovelace', 'Grace Hopper', 'Alan Turing'].map(name => (
               <PersonAvatar key={name} name={name} hasPhoto={false} />
