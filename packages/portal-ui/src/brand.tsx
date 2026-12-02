@@ -283,7 +283,7 @@ export function BrandLogo({
 
   if (logo) {
     return (
-      <span className={cn('inline-flex items-center', className)}>
+      <span className={cn('inline-flex items-center', text, className)}>
         <ThemedImg
           image={logo}
           tone={tone}
@@ -291,6 +291,11 @@ export function BrandLogo({
           imgClassName='w-auto max-w-[200px] object-contain'
           style={{ height: mark }}
         />
+        {/* A zero-width strut with the wordmark's line height, so the box is
+            as tall as the built-in lockup and nothing below it moves. */}
+        <span aria-hidden className='w-0 overflow-hidden'>
+          {'\u200b'}
+        </span>
       </span>
     )
   }
