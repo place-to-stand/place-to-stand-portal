@@ -8,6 +8,9 @@ import { compose, type Shot } from './compose'
  * until the new one is ready, so the thumbnail never blinks; a copy of an
  * earlier screenshot is never shown.
  */
+/** The panel's width at up to 2x, the most it is ever drawn at. */
+const PREVIEW_WIDTH = Math.round(480 * 2)
+
 export function usePreviewUrl(
   ready: Shot | null,
   marks: Mark[],
@@ -22,7 +25,8 @@ export function usePreviewUrl(
     if (!ready) return
     let cancelled = false
     try {
-      compose(ready, marks, pen, 320).toBlob(
+      // Drawn at the size the panel shows it, so its words stay readable.
+      compose(ready, marks, pen, PREVIEW_WIDTH).toBlob(
         blob => {
           if (cancelled || !blob) return
           const url = URL.createObjectURL(blob)

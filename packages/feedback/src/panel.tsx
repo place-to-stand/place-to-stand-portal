@@ -24,6 +24,28 @@ const PLACEHOLDERS: Record<FeedbackType, string> = {
   question: 'What would you like to know?',
 }
 
+/**
+ * The screenshot's own shape, at least 4:3: a wide page shows whole at the
+ * panel's width (as the editor's zoom expects), a phone's tall one its top.
+ */
+const previewAspect = (width: number, height: number) =>
+  Math.max(4 / 3, width / Math.max(1, height))
+
+const PREVIEW_BOX =
+  'relative max-h-[28dvh] w-full overflow-hidden rounded-md border [@media(max-height:720px)]:max-h-[22dvh]'
+
+/** Where the screenshot will be, the same size, while it is being made. */
+function PreviewPlaceholder({ aspect }: { aspect: number }) {
+  return (
+    <div
+      className={`${PREVIEW_BOX} bg-muted flex animate-pulse items-center justify-center`}
+      style={{ aspectRatio: aspect }}
+    >
+      <LoaderCircle className='text-muted-foreground size-5 animate-spin' />
+    </div>
+  )
+}
+
 /** A quiet row for an attachment: what it is, a line under it, its controls. */
 function AttachmentRow({
   media,
@@ -31,7 +53,7 @@ function AttachmentRow({
   caption,
   children,
 }: {
-  media: React.ReactNode
+  media?: React.ReactNode
   title: React.ReactNode
   caption: React.ReactNode
   children?: React.ReactNode
@@ -135,9 +157,9 @@ export function Panel({
         // oxlint-disable-next-line jsx-a11y-js/no-autofocus -- the panel opened on request; typing starts here
         autoFocus
         data-autofocus
-        rows={3}
+        rows={6}
         maxLength={5000}
-        className='max-h-48 min-h-20 resize-none'
+        className='max-h-80 min-h-[min(9rem,18dvh)] resize-none'
         placeholder={PLACEHOLDERS[state.type]}
         value={state.message}
         disabled={locked}
@@ -151,49 +173,63 @@ export function Panel({
       />
 
       <div className='flex flex-col gap-3'>
-        {shot.status === 'capturing' ? (
-          <AttachmentRow
-            media={
-              <div className='bg-muted flex h-10 w-16 shrink-0 animate-pulse items-center justify-center rounded-md'>
-                <LoaderCircle className='text-muted-foreground size-4 animate-spin' />
-              </div>
-            }
-            title='Screenshot'
-            caption='Taking it now…'
-          />
+        {shot.status === 'capturing' ||
+        (shot.status === 'ready' && !previewUrl) ? (
+          <div className='flex flex-col gap-2'>
+            <PreviewPlaceholder
+              aspect={
+                shot.status === 'ready'
+                  ? previewAspect(
+                      shot.shot.canvas.width,
+                      shot.shot.canvas.height
+                    )
+                  : previewAspect(window.innerWidth, window.innerHeight)
+              }
+            />
+            <AttachmentRow title='Screenshot' caption='Taking it now…' />
+          </div>
         ) : shot.status === 'ready' && previewUrl ? (
-          <AttachmentRow
-            media={
-              <button
-                ref={thumbRef}
-                type='button'
-                className='focus-visible:border-ring focus-visible:ring-ring/50 relative h-10 w-16 shrink-0 cursor-pointer overflow-hidden rounded-md border outline-none focus-visible:ring-[3px] data-[off]:opacity-40'
-                data-off={state.includeShot ? undefined : ''}
-                aria-label='Mark up the screenshot'
-                onClick={() => dispatch({ kind: 'markup' })}
-              >
-                <img
-                  src={previewUrl}
-                  alt=''
-                  className='size-full object-cover object-top'
-                />
-              </button>
-            }
-            title={state.marks.length ? 'Screenshot, marked up' : 'Screenshot'}
-            caption='Sent only with your report.'
-          >
-            <RowActionButton
+          <div className='flex flex-col gap-2'>
+            {/* Big enough to read without opening it; the editor grows out of it. */}
+            <button
+              ref={thumbRef}
               type='button'
-              label='Mark up'
-              icon={<Pencil />}
+              className={`${PREVIEW_BOX} focus-visible:border-ring focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-[3px] data-[off]:opacity-40`}
+              style={{
+                aspectRatio: previewAspect(
+                  shot.shot.canvas.width,
+                  shot.shot.canvas.height
+                ),
+              }}
+              data-off={state.includeShot ? undefined : ''}
+              aria-label='Mark up the screenshot'
               onClick={() => dispatch({ kind: 'markup' })}
-            />
-            <Switch
-              aria-label='Include the screenshot'
-              checked={state.includeShot}
-              onCheckedChange={includeShot => set({ includeShot })}
-            />
-          </AttachmentRow>
+            >
+              <img
+                src={previewUrl}
+                alt=''
+                className='size-full object-cover object-top'
+              />
+            </button>
+            <AttachmentRow
+              title={
+                state.marks.length ? 'Screenshot, marked up' : 'Screenshot'
+              }
+              caption='Sent only with your report.'
+            >
+              <RowActionButton
+                type='button'
+                label='Mark up'
+                icon={<Pencil />}
+                onClick={() => dispatch({ kind: 'markup' })}
+              />
+              <Switch
+                aria-label='Include the screenshot'
+                checked={state.includeShot}
+                onCheckedChange={includeShot => set({ includeShot })}
+              />
+            </AttachmentRow>
+          </div>
         ) : (
           <AttachmentRow
             media={
