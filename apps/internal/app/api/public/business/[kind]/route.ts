@@ -15,7 +15,7 @@ import { decodeImageDataUrl } from '@/lib/business/images'
  * last save time, so a long cache is safe.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: RouteContext<'/api/public/business/[kind]'>
 ) {
   const { kind } = await params
@@ -31,7 +31,11 @@ export async function GET(
   return new NextResponse(new Uint8Array(decoded.bytes), {
     headers: {
       'Content-Type': decoded.contentType,
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      // Only a versioned link is safe to cache for good: a bare one must
+      // show a new upload or a removal within minutes.
+      'Cache-Control': new URL(request.url).searchParams.has('v')
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=300',
       // An uploaded SVG could carry script; never let it run as a page.
       'Content-Security-Policy':
         "default-src 'none'; style-src 'unsafe-inline'",
