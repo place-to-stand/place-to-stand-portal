@@ -78,6 +78,27 @@ const WRAPPERS: Record<SheetEntityKey, ComponentType<SheetWrapperProps>> = {
       ),
     { ssr: false }
   ),
+  finding: dynamic(
+    () =>
+      import('./wrappers/finding-sheet-wrapper').then(
+        module => module.FindingSheetWrapper
+      ),
+    { ssr: false }
+  ),
+  run: dynamic(
+    () =>
+      import('./wrappers/run-sheet-wrapper').then(
+        module => module.RunSheetWrapper
+      ),
+    { ssr: false }
+  ),
+  memory: dynamic(
+    () =>
+      import('./wrappers/memory-sheet-wrapper').then(
+        module => module.MemorySheetWrapper
+      ),
+    { ssr: false }
+  ),
 }
 
 export const getSheetWrapper = (

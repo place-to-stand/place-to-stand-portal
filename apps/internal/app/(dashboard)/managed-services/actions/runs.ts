@@ -1,0 +1,189 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+
+import { assertCan } from '@/lib/auth/permissions'
+import { requireUser } from '@/lib/auth/session'
+import {
+  runRequestSchema,
+  scheduleFormSchema,
+  scheduleRefSchema,
+  scheduleSlotSchema,
+  type ScheduleFormValues,
+} from '@/lib/managed-services/schedule-form'
+import { msScheduleOverlaps } from '@/lib/managed-services/schedule-plan'
+import type { MsRunKind } from '@/lib/managed-services/types'
+import {
+  deleteSchedule,
+  listSchedules,
+  markScheduledSlot,
+  saveSchedule,
+  startRun,
+  syncRunningRuns,
+} from '@/lib/queries/managed-services'
+
+/** Starts a one-off run of a client now. */
+export async function startManagedRun(input: {
+  companyId: string
+  kind: MsRunKind
+}): Promise<{ runId?: string; error?: string }> {
+  const user = await requireUser()
+  assertCan(user, 'managed_services.manage')
+  const parsed = runRequestSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Pick a client and a report.' }
+
+  const result = await startRun({
+    ...parsed.data,
+    trigger: 'MANUAL',
+    requestedBy: user.id,
+  })
+  revalidatePath('/managed-services', 'layout')
+  return result.ok ? { runId: result.runId } : { error: result.error }
+}
+
+/** Adds a schedule to a client, or changes one. */
+export async function saveManagedSchedule(
+  input: ScheduleFormValues
+): Promise<{ error?: string; fieldErrors?: Record<string, string[]> }> {
+  const user = await requireUser()
+  assertCan(user, 'managed_services.manage')
+  const parsed = scheduleFormSchema.safeParse(input)
+  if (!parsed.success) {
+    const { fieldErrors } = z.flattenError(parsed.error)
+    return { error: 'Please correct the highlighted fields.', fieldErrors }
+  }
+  const { companyId, scheduleId, cadence, kinds, overlap } = parsed.data
+  const nextRunAt = new Date(parsed.data.nextRunAt).toISOString()
+
+  // Sharing a job with another schedule needs a decision on overlap days.
+  const others = (await listSchedules([companyId])).filter(
+    s => s.id !== scheduleId
+  )
+  const overlaps = msScheduleOverlaps({ kinds, cadence, nextRunAt }, others)
+  if (overlaps.length && !overlap) {
+    return {
+      error: 'Please correct the highlighted fields.',
+      fieldErrors: {
+        overlap: ['Choose what happens when it overlaps another schedule.'],
+      },
+    }
+  }
+  if (overlap === 'SKIP' && !overlaps.some(o => o.covers)) {
+    return {
+      error: 'Please correct the highlighted fields.',
+      fieldErrors: {
+        overlap: ['No other schedule runs everything this one does.'],
+      },
+    }
+  }
+  const covered = overlaps.filter(o => o.coveredByThis)
+  if (overlap === 'SKIP_OTHER' && !covered.length) {
+    return {
+      error: 'Please correct the highlighted fields.',
+      fieldErrors: {
+        overlap: ['This schedule doesn’t run everything the other does.'],
+      },
+    }
+  }
+
+  const saved = await saveSchedule(
+    companyId,
+    {
+      id: scheduleId,
+      cadence,
+      kinds,
+      nextRunAt,
+      // Skipping the other schedule's run: this one runs, they skip.
+      overlap: !overlaps.length
+        ? null
+        : overlap === 'SKIP_OTHER'
+          ? 'RUN_BOTH'
+          : overlap,
+    },
+    user.id,
+    // The schedules this one covers skip on shared days only when that was
+    // picked; otherwise one that skipped for it runs both again.
+    covered
+      .filter(o =>
+        overlap === 'SKIP_OTHER' ? true : o.schedule.overlap === 'SKIP'
+      )
+      .map(o => ({
+        id: o.schedule.id,
+        overlap:
+          overlap === 'SKIP_OTHER' ? ('SKIP' as const) : ('RUN_BOTH' as const),
+      }))
+  )
+  if (!saved) return { error: 'This schedule no longer exists.' }
+  revalidatePath('/managed-services', 'layout')
+  return {}
+}
+
+/** Deletes a schedule: none of its upcoming runs happen. */
+export async function deleteManagedSchedule(input: {
+  companyId: string
+  scheduleId: string
+}): Promise<{ error?: string }> {
+  const user = await requireUser()
+  assertCan(user, 'managed_services.manage')
+  const parsed = scheduleRefSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Pick a schedule.' }
+  const done = await deleteSchedule(
+    parsed.data.companyId,
+    parsed.data.scheduleId
+  )
+  if (!done) return { error: 'This schedule no longer exists.' }
+  revalidatePath('/managed-services', 'layout')
+  return {}
+}
+
+/**
+ * Changes one upcoming run of a schedule: cancel it or restore it, or run
+ * it although the overlap rule would skip it (or skip it again).
+ */
+export async function updateScheduledRun(input: {
+  companyId: string
+  scheduleId: string
+  slot: string
+  change: 'cancel' | 'restore' | 'runAnyway' | 'skipAgain'
+}): Promise<{ error?: string }> {
+  const user = await requireUser()
+  assertCan(user, 'managed_services.manage')
+  const parsed = scheduleSlotSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Pick a scheduled run.' }
+  const { companyId, scheduleId, slot } = parsed.data
+  if (new Date(slot).getTime() <= Date.now()) {
+    return { error: 'That run’s time has passed.' }
+  }
+  const [list, on] = (
+    {
+      cancel: ['skips', true],
+      restore: ['skips', false],
+      runAnyway: ['forced', true],
+      skipAgain: ['forced', false],
+    } as const
+  )[input.change]
+  const done = await markScheduledSlot(companyId, scheduleId, slot, list, on)
+  if (!done) return { error: 'That run has already changed.' }
+  revalidatePath('/managed-services', 'layout')
+  return {}
+}
+
+/**
+ * Checks this client's running runs: records their progress and imports
+ * those that finished. Returns how many finished and how many moved on.
+ */
+export async function syncManagedRuns(
+  companyId: string
+): Promise<{ finished: number; progressed: number }> {
+  const user = await requireUser()
+  assertCan(user, 'managed_services.manage')
+  if (!z.uuid().safeParse(companyId).success) {
+    return { finished: 0, progressed: 0 }
+  }
+  const result = await syncRunningRuns(companyId)
+  if (result.finished || result.progressed) {
+    revalidatePath('/managed-services', 'layout')
+  }
+  return result
+}

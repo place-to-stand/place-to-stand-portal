@@ -337,10 +337,14 @@ export function useSheetParamSelection(entity: SheetEntityKey) {
     [entity, open]
   )
 
-  const openCreate = useCallback(() => {
-    setSelectedValue(NEW_SHEET_VALUE)
-    openNew(entity)
-  }, [entity, openNew])
+  /** `aux` prefills the create sheet (`{ projectCompanyId }`). */
+  const openCreate = useCallback(
+    (aux?: Record<string, string>) => {
+      setSelectedValue(NEW_SHEET_VALUE)
+      openNew(entity, aux)
+    },
+    [entity, openNew]
+  )
 
   const clear = useCallback(() => {
     setSelectedValue(null)

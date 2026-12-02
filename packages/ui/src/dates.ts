@@ -241,3 +241,33 @@ export function companyMonthEndCutoff(
   utc = naive - zoneOffsetMs(utc, timeZone)
   return new Date(utc)
 }
+
+/**
+ * The instant a wall-clock time happens in the company time zone: `date` is
+ * `YYYY-MM-DD`, `time` is `HH:MM` (9:00 in Chicago is 14:00Z in winter).
+ * Two passes settle the offset across a DST change.
+ */
+export function companyWallTimeToDate(
+  date: string,
+  time: string,
+  timeZone: string = getCompanyTimeZone()
+): Date {
+  const [year, month, day] = date.split('-').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  const naive = Date.UTC(year, month - 1, day, hour, minute)
+  let utc = naive - zoneOffsetMs(naive, timeZone)
+  utc = naive - zoneOffsetMs(utc, timeZone)
+  return new Date(utc)
+}
+
+/** An instant as company-time-zone wall time: `YYYY-MM-DD` and `HH:MM`. */
+export function companyWallTime(
+  instant: Date,
+  timeZone: string = getCompanyTimeZone()
+): { date: string; time: string } {
+  const local = new Date(
+    instant.getTime() + zoneOffsetMs(instant.getTime(), timeZone)
+  )
+  const iso = local.toISOString()
+  return { date: iso.slice(0, 10), time: iso.slice(11, 16) }
+}

@@ -6,6 +6,7 @@ import {
   FileText,
   Home as HomeIcon,
   Settings as SettingsIcon,
+  ShieldCheck,
 } from 'lucide-react'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
 import {
@@ -20,6 +21,8 @@ type NavItem = {
   matchHrefs?: string[]
   /** Who sees the entry (`lib/auth/capabilities.ts`). */
   capability: Capability
+  /** Still in beta: the entry carries a flask. */
+  beta?: boolean
 }
 
 type NavGroup = {
@@ -102,6 +105,12 @@ export const NAV_GROUPS: NavGroup[] = [
         capability: 'projects.view_member',
         label: 'Projects',
         icon: ENTITY_ICONS.project,
+      },
+      {
+        href: '/managed-services',
+        capability: 'managed_services.manage',
+        label: 'Managed services',
+        icon: ShieldCheck,
       },
       {
         href: '/feedback',
