@@ -30,8 +30,7 @@ that removes it.
   `sessionReplay` to supply it another way.
 - **Who gets it:** `recipient` names them in the panel's title ("Send
   feedback to Acme"); without it the title is "Send feedback".
-- **After sending:** `onSent(id)`, and `sentLink(id)` to show a link on the
-  thank-you.
+- **After sending:** `onSent(id)` gets the report's id.
 - **Allowed websites:** the portal refuses reports from any website not listed
   in the project sheet's Feedback section (or its linked Vercel domains).
 

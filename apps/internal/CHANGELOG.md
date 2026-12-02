@@ -13,6 +13,7 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Send feedback:** the thank-you after sending is just the thanks; the "Open in Feedback" link is gone.
 - **Companies:** the Origination and Closer photos sit in the middle of the row, level with the other columns, instead of a little high.
 - **Toasts:** the Undo button lines up with the toast's title, and archiving a feedback report names the report in the toast instead of a bare "Open feedback".
 - **Submissions:** each submission is New until you turn it into a lead, close it or mark it as spam, and the list shows who did. Turn into lead makes a new lead from the name, email and message (using the person already on file for that email), then opens it, and the submission shows its lead as a card. Filter the list by state.

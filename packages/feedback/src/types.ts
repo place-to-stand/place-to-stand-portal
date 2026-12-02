@@ -64,8 +64,6 @@ export type FeedbackWidgetProps = {
   recipient?: string
   /** Called with the report's id once the portal has it. */
   onSent?: (id: string) => void
-  /** A link on the sent message, e.g. to the report in the portal. */
-  sentLink?: (id: string) => { label: string; href: string }
   /**
    * Keep the page's console errors, warnings and failed requests from load,
    * to send with bug reports (the visitor can switch it off per report).
