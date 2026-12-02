@@ -114,13 +114,13 @@ const STATE_LABELS: Record<MsJobProgress['state'], string> = {
  */
 export function RunProgressPanel({
   runId,
-  companyId,
+  contractId,
   startedAt,
   expectedMs,
   progress,
 }: {
   runId: string
-  companyId: string
+  contractId: string
   startedAt: string
   expectedMs: number | null
   progress: MsRunProgress | null
@@ -130,7 +130,7 @@ export function RunProgressPanel({
 
   useEffect(() => {
     const timer = setInterval(() => {
-      void syncManagedRuns(companyId)
+      void syncManagedRuns(contractId)
         .then(({ finished, progressed }) => {
           if (!finished && !progressed) return
           emitSheetRecordSaved('run', runId)
@@ -139,7 +139,7 @@ export function RunProgressPanel({
         .catch(() => {})
     }, POLL_MS)
     return () => clearInterval(timer)
-  }, [companyId, router, runId])
+  }, [contractId, router, runId])
 
   // Time is a guide only; it never reads as finished while running.
   const percent = expectedMs

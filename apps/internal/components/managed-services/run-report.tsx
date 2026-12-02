@@ -46,7 +46,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
       <SheetSection>
         <RunProgressPanel
           runId={run.id}
-          companyId={run.companyId}
+          contractId={run.contractId}
           startedAt={run.startedAt}
           expectedMs={run.expectedMs}
           progress={run.progress}

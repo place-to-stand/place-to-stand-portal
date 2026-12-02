@@ -18,11 +18,11 @@ export const metadata: Metadata = { title: 'Reports | Managed services' }
  */
 export default async function ManagedClientReportsPage({
   params,
-}: PageProps<'/managed-services/[companySlug]'>) {
-  const { companySlug } = await params
+}: PageProps<'/managed-services/[contractSlug]'>) {
+  const { contractSlug } = await params
   const { user, client, tabs, breadcrumbs, basePath } =
-    await loadClientPage(companySlug)
-  const runs = await fetchManagedRuns(user, client.companyId)
+    await loadClientPage(contractSlug)
+  const runs = await fetchManagedRuns(user, client.contractId)
   const reports = runs.filter(r => r.kind === 'full_report')
 
   return (
@@ -34,15 +34,15 @@ export default async function ManagedClientReportsPage({
       primaryAction={
         <div className='flex items-center gap-2'>
           <NewScheduleButton
-            companyId={client.companyId}
+            contractId={client.contractId}
             schedules={client.schedules}
           />
-          <RunReportDialog companyId={client.companyId} apps={client.apps} />
+          <RunReportDialog contractId={client.contractId} apps={client.apps} />
         </div>
       }
     >
       <RunSync
-        companyId={client.companyId}
+        contractId={client.contractId}
         running={runs.some(r => r.status === 'RUNNING')}
       />
       <PagePanel className='space-y-4'>

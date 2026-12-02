@@ -1,42 +1,68 @@
 import 'server-only'
 
-import { and, asc, eq, inArray, isNull, notInArray } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+} from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import { companies, managedServiceConfigs, projects } from '@/lib/db/schema'
 
-/** Picking a contract's company and projects. */
+/**
+ * Picking a contract's owner and projects. A contract belongs to a client
+ * company and monitors its projects, or to no company (`null`) and monitors
+ * our internal projects.
+ */
 
-/** Companies without a contract, with their projects, for New contract. */
+type ProjectOption = { id: string; name: string }
+
+/** Where a contract's projects come from: a company's, or internal ones. */
+const ownedBy = (companyId: string | null) =>
+  companyId ? eq(projects.companyId, companyId) : eq(projects.type, 'INTERNAL')
+
+/**
+ * For New contract: companies without a contract, with their projects, and
+ * the internal projects (any number of internal contracts can share them).
+ */
 export async function listContractCandidates() {
   const taken = db
     .select({ id: managedServiceConfigs.companyId })
     .from(managedServiceConfigs)
-    .where(isNull(managedServiceConfigs.deletedAt))
-  const rows = await db
-    .select({
-      companyId: companies.id,
-      companyName: companies.name,
-      projectId: projects.id,
-      projectName: projects.name,
-    })
-    .from(projects)
-    .innerJoin(companies, eq(companies.id, projects.companyId))
     .where(
       and(
-        isNull(projects.deletedAt),
-        isNull(companies.deletedAt),
-        notInArray(companies.id, taken)
+        isNull(managedServiceConfigs.deletedAt),
+        // An internal contract's null would make NOT IN match nothing.
+        isNotNull(managedServiceConfigs.companyId)
       )
     )
-    .orderBy(asc(companies.name), asc(projects.name))
+  const [rows, internalProjects] = await Promise.all([
+    db
+      .select({
+        companyId: companies.id,
+        companyName: companies.name,
+        projectId: projects.id,
+        projectName: projects.name,
+      })
+      .from(projects)
+      .innerJoin(companies, eq(companies.id, projects.companyId))
+      .where(
+        and(
+          isNull(projects.deletedAt),
+          isNull(companies.deletedAt),
+          notInArray(companies.id, taken)
+        )
+      )
+      .orderBy(asc(companies.name), asc(projects.name)),
+    listOwnerProjects(null),
+  ])
   const byCompany = new Map<
     string,
-    {
-      companyId: string
-      name: string
-      projects: { id: string; name: string }[]
-    }
+    { companyId: string; name: string; projects: ProjectOption[] }
   >()
   for (const r of rows) {
     const c = byCompany.get(r.companyId) ?? {
@@ -47,20 +73,43 @@ export async function listContractCandidates() {
     c.projects.push({ id: r.projectId, name: r.projectName })
     byCompany.set(r.companyId, c)
   }
-  return [...byCompany.values()]
+  return { companies: [...byCompany.values()], internalProjects }
 }
 
-/** The company's projects, for picking which to monitor. */
-export async function listCompanyProjects(companyId: string) {
+/** A company's projects, or the internal ones for `null`. */
+export async function listOwnerProjects(
+  companyId: string | null
+): Promise<ProjectOption[]> {
   return db
     .select({ id: projects.id, name: projects.name })
     .from(projects)
-    .where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt)))
+    .where(and(ownedBy(companyId), isNull(projects.deletedAt)))
     .orderBy(asc(projects.name))
 }
 
+/** The contract's company: `null` for an internal contract. */
+export async function contractOwner(contractId: string) {
+  const [row] = await db
+    .select({ companyId: managedServiceConfigs.companyId })
+    .from(managedServiceConfigs)
+    .where(
+      and(
+        eq(managedServiceConfigs.id, contractId),
+        isNull(managedServiceConfigs.deletedAt)
+      )
+    )
+  return row ?? null
+}
+
+/** The projects a contract can monitor, for its Setup tab. */
+export async function listContractProjectOptions(contractId: string) {
+  const owner = await contractOwner(contractId)
+  return owner ? listOwnerProjects(owner.companyId) : []
+}
+
+/** Whether every project is one the owner's contract may monitor. */
 export const projectsBelongTo = async (
-  companyId: string,
+  companyId: string | null,
   projectIds: string[]
 ) => {
   if (!projectIds.length) return true
@@ -70,7 +119,7 @@ export const projectsBelongTo = async (
     .where(
       and(
         inArray(projects.id, projectIds),
-        eq(projects.companyId, companyId),
+        ownedBy(companyId),
         isNull(projects.deletedAt)
       )
     )

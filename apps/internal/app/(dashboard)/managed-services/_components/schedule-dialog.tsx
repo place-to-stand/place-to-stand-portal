@@ -55,13 +55,13 @@ import { ScheduleOverlapField } from './schedule-overlap-field'
  * which, and asks what happens on days both run.
  */
 export function ScheduleDialog({
-  companyId,
+  contractId,
   schedules,
   editing,
   open,
   onOpenChange,
 }: {
-  companyId: string
+  contractId: string
   schedules: MsSchedule[]
   editing: MsSchedule | null
   open: boolean
@@ -122,7 +122,7 @@ export function ScheduleDialog({
     startTransition(async () => {
       if (!nextRunAt) return
       const result = await saveManagedSchedule({
-        companyId,
+        contractId,
         scheduleId: editing?.id,
         cadence: state.cadence,
         kinds: state.kinds,
@@ -147,7 +147,7 @@ export function ScheduleDialog({
     startTransition(async () => {
       if (!editing) return
       const result = await deleteManagedSchedule({
-        companyId,
+        contractId,
         scheduleId: editing.id,
       })
       setConfirmDelete(false)
@@ -174,7 +174,7 @@ export function ScheduleDialog({
             <DialogDescription>
               {editing
                 ? `Next run ${formatCalendarDate(editing.nextRunAt, MS_TIMESTAMP_STYLE)}. Saving restores any runs you cancelled.`
-                : 'Runs reports on their own. A client can have several schedules, each with its own reports and cadence.'}
+                : 'Runs reports on their own. A contract can have several schedules, each with its own reports and cadence.'}
             </DialogDescription>
           </DialogHeader>
           <DialogForm

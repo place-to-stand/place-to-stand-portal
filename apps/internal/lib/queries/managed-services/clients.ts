@@ -26,11 +26,11 @@ import { listAreaItems } from './area-items'
 import { findingLatestKind } from './finding-fields'
 import { listSchedules } from './schedule'
 
-export async function listAppsForCompanies(companyIds: string[]) {
-  if (!companyIds.length) return []
+export async function listAppsForContracts(contractIds: string[]) {
+  if (!contractIds.length) return []
   const appRows = await db
     .select({
-      companyId: managedServiceConfigs.companyId,
+      contractId: managedServiceConfigs.id,
       projectId: projects.id,
       name: projects.name,
       posthog: managedServiceApps.posthogProjects,
@@ -43,7 +43,7 @@ export async function listAppsForCompanies(companyIds: string[]) {
     .innerJoin(projects, eq(projects.id, managedServiceApps.projectId))
     .where(
       and(
-        inArray(managedServiceConfigs.companyId, companyIds),
+        inArray(managedServiceConfigs.id, contractIds),
         isNull(managedServiceApps.deletedAt)
       )
     )
@@ -83,7 +83,7 @@ export async function listAppsForCompanies(companyIds: string[]) {
   ])
 
   return appRows.map(a => ({
-    companyId: a.companyId,
+    contractId: a.contractId,
     app: {
       projectId: a.projectId,
       name: a.name,
@@ -108,28 +108,29 @@ export async function listAppsForCompanies(companyIds: string[]) {
 export async function listManagedClients(): Promise<MsClientRow[]> {
   const rows = await db
     .select({
-      companyId: companies.id,
-      name: companies.name,
-      slug: companies.slug,
+      contractId: managedServiceConfigs.id,
+      name: managedServiceConfigs.name,
+      slug: managedServiceConfigs.slug,
+      companyId: managedServiceConfigs.companyId,
       enabled: managedServiceConfigs.enabled,
       activatedAt: managedServiceConfigs.activatedAt,
       isClient: isClientCompany(),
       lastRunAt: sql<
         string | null
-      >`(select max(r.started_at) from ${managedServiceRuns} r where r.company_id = managed_service_configs.company_id)`,
+      >`(select max(r.started_at) from ${managedServiceRuns} r where r.config_id = managed_service_configs.id)`,
     })
     .from(managedServiceConfigs)
-    .innerJoin(companies, eq(companies.id, managedServiceConfigs.companyId))
+    .leftJoin(companies, eq(companies.id, managedServiceConfigs.companyId))
     .where(isNull(managedServiceConfigs.deletedAt))
-    .orderBy(asc(companies.name))
+    .orderBy(asc(managedServiceConfigs.name))
 
-  const ids = rows.map(r => r.companyId)
+  const ids = rows.map(r => r.contractId)
   if (!ids.length) return []
 
   const [latest, open, apps, schedules] = await Promise.all([
     db
-      .selectDistinctOn([managedServiceRuns.companyId], {
-        companyId: managedServiceRuns.companyId,
+      .selectDistinctOn([managedServiceRuns.configId], {
+        contractId: managedServiceRuns.configId,
         id: managedServiceRuns.id,
         rating: managedServiceRuns.overallRating,
         startedAt: managedServiceRuns.startedAt,
@@ -140,47 +141,45 @@ export async function listManagedClients(): Promise<MsClientRow[]> {
       .from(managedServiceRuns)
       .where(
         and(
-          inArray(managedServiceRuns.companyId, ids),
+          inArray(managedServiceRuns.configId, ids),
           eq(managedServiceRuns.kind, 'full_report')
         )
       )
-      .orderBy(
-        managedServiceRuns.companyId,
-        desc(managedServiceRuns.startedAt)
-      ),
+      .orderBy(managedServiceRuns.configId, desc(managedServiceRuns.startedAt)),
     db
       .select({
-        companyId: managedServiceFindings.companyId,
+        contractId: managedServiceFindings.configId,
         latestKind: findingLatestKind(),
       })
       .from(managedServiceFindings)
       .where(
         and(
-          inArray(managedServiceFindings.companyId, ids),
+          inArray(managedServiceFindings.configId, ids),
           eq(managedServiceFindings.status, 'OPEN')
         )
       ),
-    listAppsForCompanies(ids),
+    listAppsForContracts(ids),
     listSchedules(ids),
   ])
 
   const areaItems = await listAreaItems(latest.map(l => l.id))
 
   return rows.map(r => {
-    const report = latest.find(l => l.companyId === r.companyId)
-    const mine = open.filter(o => o.companyId === r.companyId)
+    const report = latest.find(l => l.contractId === r.contractId)
+    const mine = open.filter(o => o.contractId === r.contractId)
     return {
-      companyId: r.companyId,
+      contractId: r.contractId,
       name: r.name,
-      slug: r.slug ?? r.companyId,
+      slug: r.slug,
+      internal: !r.companyId,
       enabled: r.enabled,
       activatedAt: r.activatedAt,
       isClient: Boolean(r.isClient),
       lastRunAt: r.lastRunAt,
       nextRunAt: r.activatedAt
-        ? msNextRun(schedules.filter(s => s.companyId === r.companyId))
+        ? msNextRun(schedules.filter(s => s.contractId === r.contractId))
         : null,
-      apps: apps.filter(a => a.companyId === r.companyId).map(a => a.app),
+      apps: apps.filter(a => a.contractId === r.contractId).map(a => a.app),
       latestReport: report
         ? {
             id: report.id,
@@ -208,29 +207,33 @@ const UPCOMING_DAYS = 14
 export async function getManagedClientBySlug(slug: string) {
   const [row] = await db
     .select({
-      companyId: companies.id,
-      name: companies.name,
-      slug: companies.slug,
+      contractId: managedServiceConfigs.id,
+      name: managedServiceConfigs.name,
+      slug: managedServiceConfigs.slug,
+      companyId: managedServiceConfigs.companyId,
       enabled: managedServiceConfigs.enabled,
       activatedAt: managedServiceConfigs.activatedAt,
       runnerKey: managedServiceConfigs.runnerKey,
       models: managedServiceConfigs.models,
     })
     .from(managedServiceConfigs)
-    .innerJoin(companies, eq(companies.id, managedServiceConfigs.companyId))
     .where(
-      and(eq(companies.slug, slug), isNull(managedServiceConfigs.deletedAt))
+      and(
+        eq(managedServiceConfigs.slug, slug),
+        isNull(managedServiceConfigs.deletedAt)
+      )
     )
   if (!row) return null
   const [apps, schedules] = await Promise.all([
-    listAppsForCompanies([row.companyId]),
-    listSchedules([row.companyId]),
+    listAppsForContracts([row.contractId]),
+    listSchedules([row.contractId]),
   ])
   const until = new Date(Date.now() + UPCOMING_DAYS * 24 * 60 * 60 * 1000)
   return {
-    companyId: row.companyId,
+    contractId: row.contractId,
     name: row.name,
-    slug: row.slug ?? slug,
+    slug: row.slug,
+    companyId: row.companyId,
     enabled: row.enabled,
     activatedAt: row.activatedAt,
     runnerKey: row.runnerKey,

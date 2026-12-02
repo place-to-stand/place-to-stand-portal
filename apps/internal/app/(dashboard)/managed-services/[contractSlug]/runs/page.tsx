@@ -12,11 +12,11 @@ export const metadata: Metadata = { title: 'Runs | Managed services' }
 
 export default async function ManagedClientRunsPage({
   params,
-}: PageProps<'/managed-services/[companySlug]/runs'>) {
-  const { companySlug } = await params
+}: PageProps<'/managed-services/[contractSlug]/runs'>) {
+  const { contractSlug } = await params
   const { user, client, tabs, breadcrumbs, basePath } =
-    await loadClientPage(companySlug)
-  const runs = await fetchManagedRuns(user, client.companyId)
+    await loadClientPage(contractSlug)
+  const runs = await fetchManagedRuns(user, client.contractId)
 
   return (
     <PageShell
@@ -26,7 +26,7 @@ export default async function ManagedClientRunsPage({
       count={{ label: 'runs', total: runs.length }}
     >
       <RunSync
-        companyId={client.companyId}
+        contractId={client.contractId}
         running={runs.some(r => r.status === 'RUNNING')}
       />
       <PagePanel className='space-y-4'>

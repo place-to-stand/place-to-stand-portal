@@ -12,10 +12,10 @@ import { ScheduleDialog } from './schedule-dialog'
 
 /** The toolbar button that adds a schedule. */
 export function NewScheduleButton({
-  companyId,
+  contractId,
   schedules,
 }: {
-  companyId: string
+  contractId: string
   schedules: MsSchedule[]
 }) {
   const [open, setOpen] = useState(false)
@@ -33,7 +33,7 @@ export function NewScheduleButton({
         <ToolbarActionLabel label='Schedule' />
       </Button>
       <ScheduleDialog
-        companyId={companyId}
+        contractId={contractId}
         schedules={schedules}
         editing={null}
         open={open}

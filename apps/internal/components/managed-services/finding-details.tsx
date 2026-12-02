@@ -28,7 +28,7 @@ export function FindingSummary({ finding }: { finding: MsFindingDetail }) {
   return (
     <SheetSection>
       <dl className={MS_KV_GRID}>
-        <MsKv label='Client' value={finding.companyName} />
+        <MsKv label='Contract' value={finding.contractName} />
         <MsKv label='Job' value={MS_RUN_KIND_LABELS[finding.job]} />
         <MsKv
           label='Severity'

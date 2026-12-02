@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@placetostand/ui/dialog'
+import { Input } from '@placetostand/ui/input'
 
 import { ToolbarActionLabel } from '@/components/layout/toolbar-action'
 import { DialogForm } from '@/components/ui/dialog-form'
@@ -22,38 +23,69 @@ import { useToast } from '@/components/ui/use-toast'
 import { createManagedContract } from '../actions/contracts'
 import { ProjectChecklist } from './project-checklist'
 
-type Candidate = {
-  companyId: string
-  name: string
-  projects: { id: string; name: string }[]
+type ProjectOption = { id: string; name: string }
+
+export type ContractCandidates = {
+  companies: { companyId: string; name: string; projects: ProjectOption[] }[]
+  internalProjects: ProjectOption[]
 }
 
+/** The owner picker's value for our own (internal) projects. */
+const INTERNAL = 'internal'
+
+const projectCount = (n: number, kind = '') =>
+  `${n} ${kind}${n === 1 ? 'project' : 'projects'}`
+
 /**
- * Starts a contract: pick the company and the projects to monitor. It's
- * saved as Setting up and opens on its Setup tab.
+ * Starts a contract: pick its owner (a client company, or Place To Stand for
+ * our internal projects), its name and the projects to monitor. It's saved
+ * as Setting up and opens on its Setup tab.
  */
-export function NewContractDialog({ candidates }: { candidates: Candidate[] }) {
+export function NewContractDialog({
+  candidates,
+}: {
+  candidates: ContractCandidates
+}) {
   const { toast } = useToast()
   const router = useRouter()
   const id = useId()
   const [open, setOpen] = useState(false)
-  const [companyId, setCompanyId] = useState<string | null>(null)
+  const [owner, setOwner] = useState<string | null>(null)
+  const [name, setName] = useState('')
   const [projectIds, setProjectIds] = useState<string[]>([])
   const [pending, startTransition] = useTransition()
-  const company = candidates.find(c => c.companyId === companyId)
+  const internal = owner === INTERNAL
+  const company = candidates.companies.find(c => c.companyId === owner)
+  const projects = internal
+    ? candidates.internalProjects
+    : (company?.projects ?? [])
 
   const reset = (next: boolean) => {
     setOpen(next)
     if (next) {
-      setCompanyId(null)
+      setOwner(null)
+      setName('')
       setProjectIds([])
     }
   }
 
+  const pickOwner = (next: string) => {
+    setOwner(next)
+    const picked = candidates.companies.find(c => c.companyId === next)
+    setName(picked?.name ?? '')
+    setProjectIds(
+      next === INTERNAL ? [] : (picked?.projects.map(p => p.id) ?? [])
+    )
+  }
+
   const submit = () =>
     startTransition(async () => {
-      if (!companyId) return
-      const result = await createManagedContract({ companyId, projectIds })
+      if (!owner) return
+      const result = await createManagedContract({
+        companyId: internal ? null : owner,
+        name,
+        projectIds,
+      })
       if (result.error || !result.slug) {
         toast({
           title: 'Unable to start the contract',
@@ -84,8 +116,8 @@ export function NewContractDialog({ candidates }: { candidates: Candidate[] }) {
           <DialogHeader>
             <DialogTitle>New contract</DialogTitle>
             <DialogDescription>
-              Pick the company and the projects to monitor. Next you connect its
-              services, set a schedule and review a first report.
+              Pick who it’s for and the projects to monitor. Next you connect
+              its services, set a schedule and review a first report.
             </DialogDescription>
           </DialogHeader>
           <DialogForm
@@ -96,41 +128,72 @@ export function NewContractDialog({ candidates }: { candidates: Candidate[] }) {
             }}
           >
             <div className='space-y-2'>
-              <p id={`${id}-company`} className='text-sm font-medium'>
-                Company
+              <p id={`${id}-owner`} className='text-sm font-medium'>
+                For
               </p>
               <SearchableCombobox
-                ariaLabelledBy={`${id}-company`}
-                items={candidates.map(c => ({
-                  value: c.companyId,
-                  label: c.name,
-                  description: `${c.projects.length} ${c.projects.length === 1 ? 'project' : 'projects'}`,
-                }))}
-                value={companyId}
-                onChange={next => {
-                  setCompanyId(next)
-                  setProjectIds(
-                    candidates
-                      .find(c => c.companyId === next)
-                      ?.projects.map(p => p.id) ?? []
-                  )
-                }}
-                placeholder='Pick a company'
-                searchPlaceholder='Search companies'
-                emptyMessage='No company without a contract has projects.'
+                ariaLabelledBy={`${id}-owner`}
+                groups={[
+                  {
+                    label: 'Place To Stand',
+                    items: [
+                      {
+                        value: INTERNAL,
+                        label: 'Internal projects',
+                        description: projectCount(
+                          candidates.internalProjects.length,
+                          'internal '
+                        ),
+                      },
+                    ],
+                  },
+                  {
+                    label: 'Companies',
+                    items: candidates.companies.map(c => ({
+                      value: c.companyId,
+                      label: c.name,
+                      description: projectCount(c.projects.length),
+                    })),
+                  },
+                ]}
+                value={owner}
+                onChange={pickOwner}
+                placeholder='Pick a company or internal projects'
+                searchPlaceholder='Search'
+                emptyMessage='Nothing matches.'
                 disabled={pending}
               />
             </div>
-            {company ? (
-              <div className='space-y-2'>
-                <p className='text-sm font-medium'>Projects to monitor</p>
-                <ProjectChecklist
-                  projects={company.projects}
-                  value={projectIds}
-                  onChange={setProjectIds}
-                  disabled={pending}
-                />
-              </div>
+            {owner ? (
+              <>
+                <div className='space-y-2'>
+                  <label htmlFor={`${id}-name`} className='text-sm font-medium'>
+                    Name
+                  </label>
+                  <Input
+                    id={`${id}-name`}
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    placeholder={internal ? 'e.g. Internal apps' : undefined}
+                    maxLength={120}
+                    disabled={pending}
+                  />
+                </div>
+                <div className='space-y-2'>
+                  <p className='text-sm font-medium'>Projects to monitor</p>
+                  <ProjectChecklist
+                    projects={projects}
+                    value={projectIds}
+                    onChange={setProjectIds}
+                    disabled={pending}
+                    empty={
+                      internal
+                        ? 'There are no internal projects yet.'
+                        : undefined
+                    }
+                  />
+                </div>
+              </>
             ) : null}
             <DialogFooter>
               <Button
@@ -143,7 +206,9 @@ export function NewContractDialog({ candidates }: { candidates: Candidate[] }) {
               </Button>
               <Button
                 type='submit'
-                disabled={pending || !companyId || !projectIds.length}
+                disabled={
+                  pending || !owner || !name.trim() || !projectIds.length
+                }
               >
                 {pending ? 'Starting…' : 'Start setup'}
               </Button>

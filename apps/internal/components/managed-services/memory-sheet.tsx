@@ -44,7 +44,7 @@ type Props = {
   memory: MsMemoryDetail | null
   clients: MsMemoryClient[]
   /** The client a Memory tab's Create button passes along. */
-  initialCompanyId?: string
+  initialContractId?: string
 }
 
 /**
@@ -82,7 +82,7 @@ function MemoryCreateSheet({
   onOpenChange,
   onComplete,
   clients,
-  initialCompanyId,
+  initialContractId,
   title,
 }: Props & { title: string }) {
   const formId = useId()
@@ -97,7 +97,7 @@ function MemoryCreateSheet({
     onOpenChange,
     onComplete,
     memory: null,
-    initialCompanyId,
+    initialContractId,
   })
 
   const handleSave = useCallback(
@@ -116,8 +116,8 @@ function MemoryCreateSheet({
     historyKey: 'memory:new',
   })
 
-  const companyId = form.watch('companyId')
-  const client = clients.find(c => c.id === companyId)
+  const contractId = form.watch('contractId')
+  const client = clients.find(c => c.id === contractId)
   const clientItems = useMemo(
     () => clients.map(c => ({ value: c.id, label: c.name })),
     [clients]
@@ -147,10 +147,10 @@ function MemoryCreateSheet({
                   <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                     <FormField
                       control={form.control}
-                      name='companyId'
+                      name='contractId'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel entity='company'>Client</FormLabel>
+                          <FormLabel>Contract</FormLabel>
                           <FormControl>
                             <SearchableCombobox
                               name={field.name}
@@ -165,7 +165,7 @@ function MemoryCreateSheet({
                               }}
                               onBlur={field.onBlur}
                               items={clientItems}
-                              searchPlaceholder='Search clients…'
+                              searchPlaceholder='Search contracts…'
                               emptyMessage='No monitored clients.'
                               disabled={isSaving}
                             />

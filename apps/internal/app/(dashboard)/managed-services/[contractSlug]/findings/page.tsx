@@ -11,11 +11,11 @@ export const metadata: Metadata = { title: 'Findings | Managed services' }
 
 export default async function ManagedClientFindingsPage({
   params,
-}: PageProps<'/managed-services/[companySlug]/findings'>) {
-  const { companySlug } = await params
+}: PageProps<'/managed-services/[contractSlug]/findings'>) {
+  const { contractSlug } = await params
   const { user, client, tabs, breadcrumbs, basePath } =
-    await loadClientPage(companySlug)
-  const findings = await fetchManagedFindings(user, client.companyId)
+    await loadClientPage(contractSlug)
+  const findings = await fetchManagedFindings(user, client.contractId)
 
   return (
     <PageShell

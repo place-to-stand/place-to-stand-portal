@@ -25,13 +25,13 @@ import {
 
 /** Starts a one-off run of a client now. */
 export async function startManagedRun(input: {
-  companyId: string
+  contractId: string
   kind: MsRunKind
 }): Promise<{ runId?: string; error?: string }> {
   const user = await requireUser()
   assertCan(user, 'managed_services.manage')
   const parsed = runRequestSchema.safeParse(input)
-  if (!parsed.success) return { error: 'Pick a client and a report.' }
+  if (!parsed.success) return { error: 'Pick a contract and a report.' }
 
   const result = await startRun({
     ...parsed.data,
@@ -53,11 +53,11 @@ export async function saveManagedSchedule(
     const { fieldErrors } = z.flattenError(parsed.error)
     return { error: 'Please correct the highlighted fields.', fieldErrors }
   }
-  const { companyId, scheduleId, cadence, kinds, overlap } = parsed.data
+  const { contractId, scheduleId, cadence, kinds, overlap } = parsed.data
   const nextRunAt = new Date(parsed.data.nextRunAt).toISOString()
 
   // Sharing a job with another schedule needs a decision on overlap days.
-  const others = (await listSchedules([companyId])).filter(
+  const others = (await listSchedules([contractId])).filter(
     s => s.id !== scheduleId
   )
   const overlaps = msScheduleOverlaps({ kinds, cadence, nextRunAt }, others)
@@ -88,7 +88,7 @@ export async function saveManagedSchedule(
   }
 
   const saved = await saveSchedule(
-    companyId,
+    contractId,
     {
       id: scheduleId,
       cadence,
@@ -121,7 +121,7 @@ export async function saveManagedSchedule(
 
 /** Deletes a schedule: none of its upcoming runs happen. */
 export async function deleteManagedSchedule(input: {
-  companyId: string
+  contractId: string
   scheduleId: string
 }): Promise<{ error?: string }> {
   const user = await requireUser()
@@ -129,7 +129,7 @@ export async function deleteManagedSchedule(input: {
   const parsed = scheduleRefSchema.safeParse(input)
   if (!parsed.success) return { error: 'Pick a schedule.' }
   const done = await deleteSchedule(
-    parsed.data.companyId,
+    parsed.data.contractId,
     parsed.data.scheduleId
   )
   if (!done) return { error: 'This schedule no longer exists.' }
@@ -142,7 +142,7 @@ export async function deleteManagedSchedule(input: {
  * it although the overlap rule would skip it (or skip it again).
  */
 export async function updateScheduledRun(input: {
-  companyId: string
+  contractId: string
   scheduleId: string
   slot: string
   change: 'cancel' | 'restore' | 'runAnyway' | 'skipAgain'
@@ -151,7 +151,7 @@ export async function updateScheduledRun(input: {
   assertCan(user, 'managed_services.manage')
   const parsed = scheduleSlotSchema.safeParse(input)
   if (!parsed.success) return { error: 'Pick a scheduled run.' }
-  const { companyId, scheduleId, slot } = parsed.data
+  const { contractId, scheduleId, slot } = parsed.data
   if (new Date(slot).getTime() <= Date.now()) {
     return { error: 'That run’s time has passed.' }
   }
@@ -163,7 +163,7 @@ export async function updateScheduledRun(input: {
       skipAgain: ['forced', false],
     } as const
   )[input.change]
-  const done = await markScheduledSlot(companyId, scheduleId, slot, list, on)
+  const done = await markScheduledSlot(contractId, scheduleId, slot, list, on)
   if (!done) return { error: 'That run has already changed.' }
   revalidatePath('/managed-services', 'layout')
   return {}
@@ -174,14 +174,14 @@ export async function updateScheduledRun(input: {
  * those that finished. Returns how many finished and how many moved on.
  */
 export async function syncManagedRuns(
-  companyId: string
+  contractId: string
 ): Promise<{ finished: number; progressed: number }> {
   const user = await requireUser()
   assertCan(user, 'managed_services.manage')
-  if (!z.uuid().safeParse(companyId).success) {
+  if (!z.uuid().safeParse(contractId).success) {
     return { finished: 0, progressed: 0 }
   }
-  const result = await syncRunningRuns(companyId)
+  const result = await syncRunningRuns(contractId)
   if (result.finished || result.progressed) {
     revalidatePath('/managed-services', 'layout')
   }

@@ -59,7 +59,7 @@ export function ManagedClientsGrid({ clients }: { clients: MsClientRow[] }) {
           <SearchInput
             value={getParam('q')}
             onCommit={value => update({ q: value })}
-            placeholder='Search clients…'
+            placeholder='Search contracts…'
           />
         }
         activeFilterCount={rating ? 1 : 0}
@@ -80,15 +80,15 @@ export function ManagedClientsGrid({ clients }: { clients: MsClientRow[] }) {
       {cards.length ? (
         <div className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,27rem),27rem))] gap-4'>
           {cards.map(c => (
-            <ManagedClientCard key={c.companyId} client={c} />
+            <ManagedClientCard key={c.contractId} client={c} />
           ))}
         </div>
       ) : (
         <EmptyState
           message={
             clients.length === 0
-              ? 'No clients are monitored yet.'
-              : 'No clients match the current filters.'
+              ? 'No contracts yet.'
+              : 'No contracts match the current filters.'
           }
         />
       )}

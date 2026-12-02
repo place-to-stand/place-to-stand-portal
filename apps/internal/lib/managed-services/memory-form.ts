@@ -16,7 +16,7 @@ export const MS_MEMORY_BODY_MAX_LENGTH = 2000
 export const MS_MEMORY_TITLE_MAX_LENGTH = 120
 
 export const memoryFormSchema = z.object({
-  companyId: z.uuid('Select a client'),
+  contractId: z.uuid('Select a contract'),
   kind: z.enum(MS_MEMORY_KIND_VALUES),
   title: z
     .string()
@@ -42,7 +42,7 @@ export const memoryFormSchema = z.object({
 export type MemoryFormValues = z.infer<typeof memoryFormSchema>
 
 export const MEMORY_FORM_FIELDS = [
-  'companyId',
+  'contractId',
   'kind',
   'title',
   'body',
@@ -52,9 +52,9 @@ export const MEMORY_FORM_FIELDS = [
 ] as const satisfies readonly (keyof MemoryFormValues)[]
 
 export const buildMemoryFormDefaults = (
-  companyId: string | undefined
+  contractId: string | undefined
 ): MemoryFormValues => ({
-  companyId: companyId ?? '',
+  contractId: contractId ?? '',
   kind: 'DECISION',
   title: '',
   body: '',

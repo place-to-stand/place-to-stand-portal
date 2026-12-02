@@ -12,11 +12,11 @@ export const metadata: Metadata = { title: 'Memory | Managed services' }
 
 export default async function ManagedClientMemoryPage({
   params,
-}: PageProps<'/managed-services/[companySlug]/memory'>) {
-  const { companySlug } = await params
+}: PageProps<'/managed-services/[contractSlug]/memory'>) {
+  const { contractSlug } = await params
   const { user, client, tabs, breadcrumbs, basePath } =
-    await loadClientPage(companySlug)
-  const memories = await fetchManagedMemories(user, client.companyId)
+    await loadClientPage(contractSlug)
+  const memories = await fetchManagedMemories(user, client.contractId)
 
   return (
     <PageShell
@@ -28,7 +28,7 @@ export default async function ManagedClientMemoryPage({
         <SheetCreateButton
           entity='memory'
           label='Create memory'
-          aux={{ memoryCompanyId: client.companyId }}
+          aux={{ memoryContractId: client.contractId }}
         />
       }
     >

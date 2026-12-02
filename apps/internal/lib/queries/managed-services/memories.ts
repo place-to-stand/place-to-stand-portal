@@ -4,7 +4,6 @@ import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
-  companies,
   managedServiceConfigs,
   managedServiceFindings,
   managedServiceMemories,
@@ -19,11 +18,11 @@ import type {
   MsMemoryScope,
 } from '@/lib/managed-services/types'
 
-import { listAppsForCompanies } from './clients'
+import { listAppsForContracts } from './clients'
 
 const memoryFields = () => ({
   id: managedServiceMemories.id,
-  companyId: managedServiceMemories.companyId,
+  contractId: managedServiceMemories.configId,
   kind: managedServiceMemories.kind,
   title: managedServiceMemories.title,
   scope: managedServiceMemories.scope,
@@ -69,11 +68,11 @@ const toMemory = (row: MemoryRow): MsMemory => ({
   createdBy: row.createdBy,
 })
 
-export async function listMemories(companyId: string): Promise<MsMemory[]> {
+export async function listMemories(contractId: string): Promise<MsMemory[]> {
   const rows = await selectMemories()
     .where(
       and(
-        eq(managedServiceMemories.companyId, companyId),
+        eq(managedServiceMemories.configId, contractId),
         isNull(managedServiceMemories.deletedAt)
       )
     )
@@ -91,82 +90,84 @@ export async function getMemoryDetail(
     )
   )
   if (!row) return null
-  const [company] = await db
-    .select({ name: companies.name })
-    .from(companies)
-    .where(eq(companies.id, row.companyId))
+  const [contract] = await db
+    .select({ name: managedServiceConfigs.name })
+    .from(managedServiceConfigs)
+    .where(eq(managedServiceConfigs.id, row.contractId))
   return {
     ...toMemory(row),
-    companyId: row.companyId,
-    companyName: company?.name ?? '',
+    contractId: row.contractId,
+    contractName: contract?.name ?? '',
   }
 }
 
-/** Monitored clients with their repos and findings, for the memory form. */
+/** Contracts with their repos and findings, for the memory form. */
 export async function listMemoryClients(): Promise<MsMemoryClient[]> {
   const rows = await db
-    .select({ id: companies.id, name: companies.name })
+    .select({ id: managedServiceConfigs.id, name: managedServiceConfigs.name })
     .from(managedServiceConfigs)
-    .innerJoin(companies, eq(companies.id, managedServiceConfigs.companyId))
     .where(isNull(managedServiceConfigs.deletedAt))
-    .orderBy(asc(companies.name))
+    .orderBy(asc(managedServiceConfigs.name))
   const ids = rows.map(r => r.id)
   if (!ids.length) return []
   const [apps, findings] = await Promise.all([
-    listAppsForCompanies(ids),
+    listAppsForContracts(ids),
     db
       .select({
-        companyId: managedServiceFindings.companyId,
+        contractId: managedServiceFindings.configId,
         id: managedServiceFindings.id,
         key: managedServiceFindings.key,
         title: managedServiceFindings.title,
       })
       .from(managedServiceFindings)
-      .where(inArray(managedServiceFindings.companyId, ids))
+      .where(inArray(managedServiceFindings.configId, ids))
       .orderBy(asc(managedServiceFindings.title)),
   ])
   return rows.map(r => ({
     ...r,
     repos: [
       ...new Set(
-        apps.filter(a => a.companyId === r.id).flatMap(a => a.app.repos)
+        apps.filter(a => a.contractId === r.id).flatMap(a => a.app.repos)
       ),
     ],
     findings: findings
-      .filter(f => f.companyId === r.id)
+      .filter(f => f.contractId === r.id)
       .map(f => ({ id: f.id, key: f.key, title: f.title })),
   }))
 }
 
-/** Whether a finding belongs to the company (the form can't link another's). */
-export async function findingBelongsTo(findingId: string, companyId: string) {
+/** Whether a finding belongs to the contract (the form can't link another's). */
+export async function findingBelongsTo(findingId: string, contractId: string) {
   const [row] = await db
     .select({ id: managedServiceFindings.id, key: managedServiceFindings.key })
     .from(managedServiceFindings)
     .where(
       and(
         eq(managedServiceFindings.id, findingId),
-        eq(managedServiceFindings.companyId, companyId)
+        eq(managedServiceFindings.configId, contractId)
       )
     )
   return row ?? null
 }
 
-export async function isMonitoredCompany(companyId: string) {
+export async function isMonitoredContract(contractId: string) {
   const [row] = await db
     .select({ id: managedServiceConfigs.id })
     .from(managedServiceConfigs)
     .where(
       and(
-        eq(managedServiceConfigs.companyId, companyId),
+        eq(managedServiceConfigs.id, contractId),
         isNull(managedServiceConfigs.deletedAt)
       )
     )
   return Boolean(row)
 }
 
-export async function insertMemory(values: {
-  companyId: string
+export async function insertMemory({
+  contractId,
+  ...rest
+}: {
+  contractId: string
   kind: MsMemoryKind
   title: string
   scope: MsMemoryScope
@@ -176,7 +177,7 @@ export async function insertMemory(values: {
 }) {
   const [row] = await db
     .insert(managedServiceMemories)
-    .values(values)
+    .values({ ...rest, configId: contractId })
     .returning({
       id: managedServiceMemories.id,
       updatedAt: managedServiceMemories.updatedAt,

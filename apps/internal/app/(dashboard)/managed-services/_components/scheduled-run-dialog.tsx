@@ -28,13 +28,13 @@ import { updateScheduledRun } from '../actions/runs'
  * it although its overlap rule skips it; or go to its schedule.
  */
 export function ScheduledRunDialog({
-  companyId,
+  contractId,
   run,
   schedules,
   onClose,
   onEdit,
 }: {
-  companyId: string
+  contractId: string
   run: MsPlannedRun | null
   schedules: MsSchedule[]
   onClose: () => void
@@ -57,7 +57,7 @@ export function ScheduledRunDialog({
   ) =>
     startTransition(async () => {
       const result = await updateScheduledRun({
-        companyId,
+        contractId,
         scheduleId: target.scheduleId,
         slot: target.at,
         change: action,

@@ -18,7 +18,7 @@ const RUN_KINDS = [
 ] as const
 
 export const scheduleRefSchema = z.object({
-  companyId: z.uuid(),
+  contractId: z.uuid(),
   scheduleId: z.uuid(),
 })
 
@@ -27,14 +27,14 @@ export const scheduleSlotSchema = scheduleRefSchema.extend({
 })
 
 export const runRequestSchema = z.object({
-  companyId: z.uuid(),
+  contractId: z.uuid(),
   kind: z.enum(RUN_KINDS),
 })
 
 /** A client's recurring run. */
 export const scheduleFormSchema = z
   .object({
-    companyId: z.uuid(),
+    contractId: z.uuid(),
     // Set when changing a schedule; left out for a new one.
     scheduleId: z.uuid().optional(),
     cadence: z.enum(MS_CADENCE_VALUES),
