@@ -1,32 +1,75 @@
-import { CircleCheck, X } from 'lucide-react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
-import { RowActionButton } from '@placetostand/ui/row-action-button'
+import { Button } from '@placetostand/ui/button'
 
-/** The thank-you after a report is in. */
-export function SentNote({
+import { PANEL_SHELL } from './panel-shell'
+import { sentIn } from './sent-motion'
+
+/**
+ * The thank-you, in the panel's place: the panel settles to its new height
+ * while a check draws and the words rise in. It stays until the visitor
+ * closes it, so nobody misses it.
+ */
+export function SentPanel({
   side,
+  fromHeight,
   onClose,
 }: {
   side: 'left' | 'right'
+  /** The form's height as the report went, to shrink from. */
+  fromHeight: number | null
   onClose: () => void
 }) {
+  const id = useId()
+  const panelRef = useRef<HTMLElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    if (panelRef.current) sentIn(panelRef.current, fromHeight)
+    // The Send button that had focus is gone; Close is where it was.
+    closeRef.current?.focus({ preventScroll: true })
+  }, [fromHeight])
+
   return (
-    <div
-      className='bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 fixed bottom-4 flex w-[360px] max-w-[calc(100vw-2rem)] items-start gap-3 rounded-xl border p-4 shadow-(--popover-shadow) duration-200 data-[side=left]:left-4 data-[side=right]:right-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]'
+    <section
+      ref={panelRef}
+      className={PANEL_SHELL}
       data-side={side}
-      role='status'
+      aria-labelledby={`${id}-title`}
     >
-      <CircleCheck className='text-success mt-0.5 size-5 shrink-0' />
-      <div className='min-w-0 flex-1'>
-        <p className='text-sm font-semibold'>Thanks, we got it.</p>
+      <div className='flex items-center gap-3'>
+        <div
+          className='bg-success/15 text-success flex size-10 shrink-0 items-center justify-center rounded-full'
+          data-sent-badge
+        >
+          <svg
+            viewBox='0 0 24 24'
+            className='size-5'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth={2.5}
+            strokeLinecap='round'
+            strokeLinejoin='round'
+            aria-hidden='true'
+          >
+            <path d='M5 12.5l4.5 4.5L19 7.5' pathLength={1} data-sent-check />
+          </svg>
+        </div>
+        <h2 id={`${id}-title`} className='text-sm font-semibold' data-sent-text>
+          Thanks, we got it.
+        </h2>
       </div>
-      <RowActionButton
-        type='button'
-        label='Close'
-        icon={<X />}
-        data-autofocus
-        onClick={onClose}
-      />
-    </div>
+
+      <div className='flex justify-end' data-sent-text>
+        <Button
+          ref={closeRef}
+          type='button'
+          aria-describedby={`${id}-title`}
+          onClick={onClose}
+        >
+          Close
+        </Button>
+      </div>
+    </section>
   )
 }

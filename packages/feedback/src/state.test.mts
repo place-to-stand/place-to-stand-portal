@@ -34,7 +34,31 @@ test('an unsent message comes back; a sent one does not', () => {
   let state = reducer(open(), { kind: 'edit', patch: { message: 'Hi' } })
   state = reducer(reducer(state, { kind: 'close' }), { kind: 'open' })
   assert.equal(state.message, 'Hi')
-  state = reducer(state, { kind: 'sent', id: 'x' })
+  state = reducer(state, { kind: 'sent', token: state.token, id: 'x' })
   state = reducer(reducer(state, { kind: 'close' }), { kind: 'open' })
   assert.equal(state.message, '')
+})
+
+test('a report that lands after the panel closed stays out of sight', () => {
+  let state = reducer(open(), { kind: 'edit', patch: { message: 'Hi' } })
+  const token = state.token
+  state = reducer(reducer(state, { kind: 'sending' }), { kind: 'close' })
+  state = reducer(state, { kind: 'sent', token, id: 'x' })
+  assert.equal(state.view, 'closed')
+  // It did arrive, so the next open starts empty.
+  assert.equal(reducer(state, { kind: 'open' }).message, '')
+})
+
+test('a report from an earlier open leaves the new one alone', () => {
+  let state = reducer(open(), { kind: 'edit', patch: { message: 'First' } })
+  const token = state.token
+  state = reducer(reducer(state, { kind: 'sending' }), { kind: 'close' })
+  state = reducer(state, { kind: 'open' })
+  state = reducer(state, { kind: 'edit', patch: { message: 'Second' } })
+  const after = reducer(state, { kind: 'sent', token, id: 'x' })
+  assert.equal(after, state)
+  assert.equal(
+    reducer(state, { kind: 'sendFailed', token, error: 'no' }),
+    state
+  )
 })

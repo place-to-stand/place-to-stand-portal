@@ -35,7 +35,7 @@ import { Panel } from './panel'
 import { postHogSessionReplay, sendFeedback } from './send'
 import { ShadowHost } from './shadow-host'
 import { initialState, reducer } from './state'
-import { SentNote } from './sent'
+import { SentPanel } from './sent'
 import { themeStyle, useDark } from './theme'
 import { usePreviewUrl } from './use-preview-url'
 import { TriggerButton } from './trigger-button'
@@ -43,7 +43,6 @@ import type { FeedbackWidgetProps } from './types'
 
 const NO_ENTRIES: readonly ConsoleEntry[] = []
 const subscribeNothing = () => () => {}
-const SENT_CLOSE_MS = 4000
 
 /**
  * A feedback widget: a corner button (or the site's own menu item) opens a
@@ -74,6 +73,9 @@ export function FeedbackWidget({
   /** Where focus was before the panel opened, to hand it back on close. */
   const returnFocus = useRef<HTMLElement | null>(null)
   const thumbRef = useRef<HTMLButtonElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  /** The form's height as the report went, for the thank-you to shrink from. */
+  const [sentFrom, setSentFrom] = useState<number | null>(null)
   const dark = useDark(colorScheme)
   const pen = penFor(theme?.pen, dark)
   const side = position === 'bottom-left' ? 'left' : 'right'
@@ -110,8 +112,11 @@ export function FeedbackWidget({
   /** The editor is shrinking back into the panel's thumbnail. */
   const [editorLeaving, setEditorLeaving] = useState(false)
 
+  const [confirmingClose, setConfirmingClose] = useState(false)
+
   const close = useCallback(() => {
     setEditorLeaving(false)
+    setConfirmingClose(false)
     dispatch({ kind: 'close' })
     onOpenChange?.(false)
     returnFocus.current?.focus()
@@ -119,7 +124,6 @@ export function FeedbackWidget({
   }, [onOpenChange])
 
   // Closing keeps what was written, but the marks go with the screenshot.
-  const [confirmingClose, setConfirmingClose] = useState(false)
   const requestClose = () => {
     if (state.marks.length > 0) setConfirmingClose(true)
     else close()
@@ -157,16 +161,6 @@ export function FeedbackWidget({
   const ready = shot.status === 'ready' ? shot.shot : null
   const previewUrl = usePreviewUrl(ready, state.marks, pen)
 
-  // The thank-you closes itself; the page is usable again meanwhile.
-  useEffect(() => {
-    if (view !== 'sent') return
-    // Once: the visitor may click into the page before the note goes.
-    returnFocus.current?.focus()
-    returnFocus.current = null
-    const timer = setTimeout(close, SENT_CLOSE_MS)
-    return () => clearTimeout(timer)
-  }, [view, close])
-
   /** Focus back in the panel once the editor has gone. */
   const backToPanel = () =>
     requestAnimationFrame(() =>
@@ -195,6 +189,7 @@ export function FeedbackWidget({
 
   const send = async () => {
     if (state.sending || !state.message.trim()) return
+    const { token } = state
     dispatch({ kind: 'sending' })
     let file: File | null = null
     if (ready && state.includeShot) {
@@ -206,6 +201,7 @@ export function FeedbackWidget({
       if (!file) {
         dispatch({
           kind: 'sendFailed',
+          token,
           error:
             'This page’s screenshot can’t be sent. Switch it off, or capture your screen instead.',
         })
@@ -233,10 +229,13 @@ export function FeedbackWidget({
       replay,
     })
     if (!result.ok) {
-      dispatch({ kind: 'sendFailed', error: result.error })
+      dispatch({ kind: 'sendFailed', token, error: result.error })
       return
     }
-    dispatch({ kind: 'sent', id: result.id })
+    setSentFrom(formRef.current?.offsetHeight ?? null)
+    // A close asked for while it went is moot now.
+    setConfirmingClose(false)
+    dispatch({ kind: 'sent', token, id: result.id })
     onSent?.(result.id)
   }
 
@@ -258,17 +257,20 @@ export function FeedbackWidget({
           />
         ) : null}
 
-        {view === 'form' || view === 'editing' ? (
+        {view !== 'closed' ? (
+          // One dialog from open to close: the thank-you takes the form's
+          // place without the dim going and coming back.
           <Layer
-            modal
             onEscape={() =>
               view !== 'editing' && !confirmingClose && requestClose()
             }
             onOutsideClick={requestClose}
             onDismissed={close}
           >
-            {/* Popups need their container in the dialog before anything opens. */}
-            {popupRoot ? (
+            {view === 'sent' ? (
+              <SentPanel side={side} fromHeight={sentFrom} onClose={close} />
+            ) : /* Popups need their container in the dialog before anything opens. */
+            popupRoot ? (
               <TooltipProvider>
                 <PopupContainerProvider container={popupRoot}>
                   <Panel
@@ -283,6 +285,7 @@ export function FeedbackWidget({
                     hidden={view === 'editing' && !editorLeaving}
                     inert={view === 'editing'}
                     thumbRef={thumbRef}
+                    formRef={formRef}
                     onCaptureScreen={() => void captureFromScreen()}
                     onSend={() => void send()}
                     onClose={requestClose}
@@ -322,12 +325,6 @@ export function FeedbackWidget({
               </TooltipProvider>
             ) : null}
             <div ref={setPopupRoot} />
-          </Layer>
-        ) : null}
-
-        {view === 'sent' ? (
-          <Layer modal={false}>
-            <SentNote side={side} onClose={close} />
           </Layer>
         ) : null}
       </div>
