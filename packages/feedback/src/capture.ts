@@ -19,12 +19,17 @@ async function settle(limit = 400) {
   ])
 }
 
+/** No alpha: `transparent`, `rgba(…, 0)`, or any `… / 0)` form. */
 const isClear = (color: string) =>
-  !color || color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(color)
+  !color ||
+  color === 'transparent' ||
+  /,\s*0(\.0*)?\)$/.test(color) ||
+  /\/\s*0(\.0*)?%?\s*\)$/.test(color)
 
 /**
  * What the browser paints behind the page: <html>'s background, else the one
- * <body> lends the canvas, else white. Without it, bare areas come out black.
+ * <body> lends the canvas, else the browser's own for the page's colour
+ * scheme (dark on a dark-scheme page). Without it, bare areas come out black.
  */
 function pageBackground(): string {
   for (const element of [document.documentElement, document.body]) {
@@ -32,7 +37,13 @@ function pageBackground(): string {
     const color = getComputedStyle(element).backgroundColor
     if (!isClear(color)) return color
   }
-  return '#fff'
+  const probe = document.createElement('div')
+  probe.style.cssText =
+    'position:fixed;inset:0 auto auto 0;width:0;height:0;background-color:Canvas'
+  document.documentElement.append(probe)
+  const canvas = getComputedStyle(probe).backgroundColor
+  probe.remove()
+  return isClear(canvas) ? '#fff' : canvas
 }
 
 /**

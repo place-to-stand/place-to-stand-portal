@@ -25,14 +25,26 @@ const PLACEHOLDERS: Record<FeedbackType, string> = {
 }
 
 /**
- * The screenshot's own shape, between 4:3 and 2:1: a wide page shows whole,
- * a phone's tall one shows its top.
+ * The screenshot's own shape, at least 4:3: a wide page shows whole at the
+ * panel's width (as the editor's zoom expects), a phone's tall one its top.
  */
-const previewAspect = ({
-  canvas,
-}: {
-  canvas: { width: number; height: number }
-}) => Math.min(2, Math.max(4 / 3, canvas.width / Math.max(1, canvas.height)))
+const previewAspect = (width: number, height: number) =>
+  Math.max(4 / 3, width / Math.max(1, height))
+
+const PREVIEW_BOX =
+  'relative max-h-[28dvh] w-full overflow-hidden rounded-md border [@media(max-height:720px)]:max-h-[22dvh]'
+
+/** Where the screenshot will be, the same size, while it is being made. */
+function PreviewPlaceholder({ aspect }: { aspect: number }) {
+  return (
+    <div
+      className={`${PREVIEW_BOX} bg-muted flex animate-pulse items-center justify-center`}
+      style={{ aspectRatio: aspect }}
+    >
+      <LoaderCircle className='text-muted-foreground size-5 animate-spin' />
+    </div>
+  )
+}
 
 /** A quiet row for an attachment: what it is, a line under it, its controls. */
 function AttachmentRow({
@@ -147,7 +159,7 @@ export function Panel({
         data-autofocus
         rows={6}
         maxLength={5000}
-        className='max-h-80 min-h-36 resize-none'
+        className='max-h-80 min-h-[min(9rem,18dvh)] resize-none'
         placeholder={PLACEHOLDERS[state.type]}
         value={state.message}
         disabled={locked}
@@ -161,11 +173,19 @@ export function Panel({
       />
 
       <div className='flex flex-col gap-3'>
-        {shot.status === 'capturing' ? (
+        {shot.status === 'capturing' ||
+        (shot.status === 'ready' && !previewUrl) ? (
           <div className='flex flex-col gap-2'>
-            <div className='bg-muted flex aspect-[16/10] max-h-[28dvh] w-full animate-pulse items-center justify-center rounded-md border'>
-              <LoaderCircle className='text-muted-foreground size-5 animate-spin' />
-            </div>
+            <PreviewPlaceholder
+              aspect={
+                shot.status === 'ready'
+                  ? previewAspect(
+                      shot.shot.canvas.width,
+                      shot.shot.canvas.height
+                    )
+                  : previewAspect(window.innerWidth, window.innerHeight)
+              }
+            />
             <AttachmentRow title='Screenshot' caption='Taking it now…' />
           </div>
         ) : shot.status === 'ready' && previewUrl ? (
@@ -174,8 +194,13 @@ export function Panel({
             <button
               ref={thumbRef}
               type='button'
-              className='focus-visible:border-ring focus-visible:ring-ring/50 relative max-h-[28dvh] w-full cursor-pointer overflow-hidden rounded-md border outline-none focus-visible:ring-[3px] data-[off]:opacity-40'
-              style={{ aspectRatio: previewAspect(shot.shot) }}
+              className={`${PREVIEW_BOX} focus-visible:border-ring focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-[3px] data-[off]:opacity-40`}
+              style={{
+                aspectRatio: previewAspect(
+                  shot.shot.canvas.width,
+                  shot.shot.canvas.height
+                ),
+              }}
               data-off={state.includeShot ? undefined : ''}
               aria-label='Mark up the screenshot'
               onClick={() => dispatch({ kind: 'markup' })}
