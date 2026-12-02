@@ -19,6 +19,22 @@ async function settle(limit = 400) {
   ])
 }
 
+const isClear = (color: string) =>
+  !color || color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(color)
+
+/**
+ * What the browser paints behind the page: <html>'s background, else the one
+ * <body> lends the canvas, else white. Without it, bare areas come out black.
+ */
+function pageBackground(): string {
+  for (const element of [document.documentElement, document.body]) {
+    if (!element) continue
+    const color = getComputedStyle(element).backgroundColor
+    if (!isClear(color)) return color
+  }
+  return '#fff'
+}
+
 /**
  * The visible part of the page, drawn from the page itself, without asking
  * the visitor for anything. `exclude` is the widget's own element, left out
@@ -38,6 +54,7 @@ export async function capturePage(
     width,
     height,
     scale: Math.min(window.devicePixelRatio || 1, 2),
+    backgroundColor: pageBackground(),
     filter: node => node !== exclude,
     // Shift the copy so the part on screen sits in the frame. A margin, not
     // a transform: a transform on <html> would carry fixed headers with it.
