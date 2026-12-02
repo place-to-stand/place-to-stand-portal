@@ -64,7 +64,7 @@ export function FeedbackWidget({
   sessionReplay = postHogSessionReplay,
   onSent,
   sentLink,
-  recipient = 'Place To Stand',
+  recipient,
   diagnostics = true,
 }: FeedbackWidgetProps) {
   const [state, dispatch] = useReducer(reducer, initialState)

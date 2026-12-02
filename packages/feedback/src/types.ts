@@ -57,8 +57,9 @@ export type FeedbackWidgetProps = {
    */
   sessionReplay?: () => SessionReplay | null
   /**
-   * Who receives the report, named in the panel title so visitors know it
-   * leaves this site. Default "Place To Stand".
+   * Who receives the report, named in the panel title ("Send feedback to
+   * Acme") so visitors know it leaves this site. Without it the title is
+   * "Send feedback".
    */
   recipient?: string
   /** Called with the report's id once the portal has it. */

@@ -14,6 +14,7 @@ import posthog from 'posthog-js'
 import type { SessionReplay } from '@placetostand/feedback'
 import { installFeedbackDiagnostics } from '@placetostand/feedback/diagnostics'
 import { postHogSessionReplay } from '@placetostand/feedback/send'
+import { useBusinessName } from '@/components/providers/business-name'
 import { useTheme } from '@/components/providers/theme-provider'
 import { feedbackHref } from '@/lib/sheets/hrefs'
 
@@ -68,6 +69,7 @@ export function SendFeedbackProvider({
   const [isOpen, setIsOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const { theme } = useTheme()
+  const businessName = useBusinessName()
 
   // Console errors are kept from page load, before the widget itself loads.
   useEffect(() => {
@@ -100,6 +102,7 @@ export function SendFeedbackProvider({
           sessionReplay={portalSessionReplay}
           sentLink={sentLink}
           colorScheme={theme}
+          recipient={businessName}
         />
       ) : null}
     </SendFeedbackContext.Provider>

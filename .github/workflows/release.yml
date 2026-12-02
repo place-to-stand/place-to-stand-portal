@@ -46,3 +46,8 @@ jobs:
           createGithubReleases: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # First publish of @placetostand/feedback only: npm can trust this
+          # workflow only for a package that already exists. Remove this line,
+          # the NPM_TOKEN secret and the token once its trusted publisher is
+          # set (docs/packages.md, Setup).
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

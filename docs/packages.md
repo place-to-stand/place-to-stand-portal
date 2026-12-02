@@ -4,11 +4,12 @@ Some packages in this monorepo are published to npm under `@placetostand`, so
 the products we build for clients can install them like any other package. The
 rest stay private to this repo.
 
-| Package              | Published | What it is                                                             |
-| -------------------- | --------- | ---------------------------------------------------------------------- |
-| `@placetostand/ui`   | Yes       | Components and the Tailwind theme (`packages/ui`)                      |
-| `@pts/portal-ui`     | No        | Our portals' own layer: brand, sign-in shell, status and entity colors |
-| Every other `@pts/*` | No        | Database, email, PDF, GitHub, server, CLI and lint config              |
+| Package                  | Published | What it is                                                             |
+| ------------------------ | --------- | ---------------------------------------------------------------------- |
+| `@placetostand/ui`       | Yes       | Components and the Tailwind theme (`packages/ui`)                      |
+| `@placetostand/feedback` | Yes       | The website feedback widget (`packages/feedback`)                      |
+| `@pts/portal-ui`         | No        | Our portals' own layer: brand, sign-in shell, status and entity colors |
+| Every other `@pts/*`     | No        | Database, email, PDF, GitHub, server, CLI and lint config              |
 
 Published packages are public and MIT licensed, like this repo.
 

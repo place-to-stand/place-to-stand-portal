@@ -5,8 +5,8 @@ item) opens a panel with a screenshot of the page already attached. The
 visitor can mark it up (draw, arrow, box, text, hide), leave it out, and send a
 bug, request or question to the portal, where it lands in Feedback.
 
-Private for now: the internal portal uses it for its own Send feedback. It will
-be published once a client site runs it.
+It needs a portal to send to: the Place To Stand portal is open source, and
+each project in it has a widget key and a list of websites allowed to send.
 
 ```tsx
 import { FeedbackWidget } from '@placetostand/feedback'
@@ -28,8 +28,8 @@ that removes it.
   the `@placetostand/ui` look.
 - **Session replay:** reads PostHog from `window.posthog`; pass
   `sessionReplay` to supply it another way.
-- **Who gets it:** the panel's title names Place To Stand;
-  `recipient` changes the name.
+- **Who gets it:** `recipient` names them in the panel's title ("Send
+  feedback to Acme"); without it the title is "Send feedback".
 - **After sending:** `onSent(id)`, and `sentLink(id)` to show a link on the
   thank-you.
 - **Allowed websites:** the portal refuses reports from any website not listed

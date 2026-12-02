@@ -74,7 +74,7 @@ export function Panel({
   /** "2 errors, 1 failed request", or null when there is nothing to send. */
   consoleSummary: string | null
   /** Who gets the report, named in the title. */
-  recipient: string
+  recipient?: string
   /** Kept in place, out of sight, while the screenshot is marked up. */
   hidden: boolean
   /** Out of reach while the editor is over it, even as it shows through. */
@@ -105,7 +105,7 @@ export function Panel({
     >
       <div className='-my-1 flex items-center justify-between gap-2'>
         <h2 id={`${id}-title`} className='text-sm font-semibold'>
-          Send feedback to {recipient}
+          {recipient ? `Send feedback to ${recipient}` : 'Send feedback'}
         </h2>
         <RowActionButton
           type='button'
