@@ -237,7 +237,7 @@ test('without a dark-mode logo, sign-in shows the name, not the light one', asyn
   await context.close()
 })
 
-test('an SVG is saved as a sharp PNG, so emails and PDFs can show it', async ({
+test('an SVG is kept as uploaded, and drawn to PNG for emails and PDFs', async ({
   page,
   request,
 }) => {
@@ -248,23 +248,42 @@ test('an SVG is saved as a sharp PNG, so emails and PDFs can show it', async ({
   await page.goto('/settings/business')
   await page.waitForLoadState('networkidle')
   await expect(page.getByText('SVG preferred.').first()).toBeVisible()
-  await slot(page, 0).setInputFiles({
-    name: 'logo.svg',
-    mimeType: 'image/svg+xml',
-    buffer: svg,
-  })
-  await expect(page.getByAltText('Logo, light mode preview')).toHaveAttribute(
-    'src',
-    /^data:image\/png;base64,/
-  )
+  for (const index of [0, 1]) {
+    await slot(page, index).setInputFiles({
+      name: 'logo.svg',
+      mimeType: 'image/svg+xml',
+      buffer: svg,
+    })
+  }
   await save(page)
 
-  const response = await request.get('/api/public/business/logo')
+  // The app gets the SVG itself.
+  const original = await request.get('/api/public/business/logo')
+  expect(original.headers()['content-type']).toBe('image/svg+xml')
+  expect((await original.body()).equals(svg)).toBe(true)
+
+  // Mail clients get a PNG, 192px tall in the logo's own shape.
+  const response = await request.get('/api/public/business/logo-dark/png')
   expect(response.headers()['content-type']).toBe('image/png')
   const png = await response.body()
-  // IHDR: 768 x 192, the logo drawn at 192px tall in its own shape.
   expect(png.readUInt32BE(16)).toBe(768)
   expect(png.readUInt32BE(20)).toBe(192)
+
+  // Emails link to that PNG; the invoice PDF embeds the drawn logo.
+  await expect
+    .poll(
+      async () => {
+        await page.goto('/reference/templates/emails')
+        return (await page.content()).includes(
+          '/api/public/business/logo-dark/png?v='
+        )
+      },
+      { timeout: 75_000, intervals: [2_000] }
+    )
+    .toBe(true)
+  await expect
+    .poll(pdfHasImage(request), { timeout: 75_000, intervals: [2_000] })
+    .toBe(true)
 })
 
 test('removing every image puts the name back', async ({ page, request }) => {
@@ -272,6 +291,7 @@ test('removing every image puts the name back', async ({ page, request }) => {
   await page.waitForLoadState('networkidle')
   for (const label of [
     'logo, light mode',
+    'logo, dark mode',
     'icon, light mode',
     'icon, dark mode',
   ]) {

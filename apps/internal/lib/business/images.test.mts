@@ -6,7 +6,7 @@ import {
   pickBusinessImage,
   type BusinessImages,
 } from '@pts/db/business'
-import { rasterSize } from '@pts/db/business-images'
+import { pngSizeForSvg, rasterSize, svgSize } from '@pts/db/business-images'
 import {
   DEFAULT_EMAIL_BRAND,
   emailBrandFor,
@@ -108,4 +108,49 @@ test('the email masthead shows an uploaded logo in place of the name', () => {
     brand: DEFAULT_EMAIL_BRAND,
   })
   assert.doesNotMatch(plain.html, /api\/public\/business/)
+})
+
+test('an SVG takes its size from the viewBox, else width and height', () => {
+  const svg = (attrs: string) =>
+    new TextEncoder().encode(
+      `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" ${attrs}><rect/></svg>`
+    )
+  assert.deepEqual(svgSize(svg('viewBox="0 0 400 100"')), {
+    width: 400,
+    height: 100,
+  })
+  assert.deepEqual(svgSize(svg('width="120px" height="40"')), {
+    width: 120,
+    height: 40,
+  })
+  assert.deepEqual(svgSize(svg('width="100%" viewBox="0,0,30,10"')), {
+    width: 30,
+    height: 10,
+  })
+  assert.equal(svgSize(svg('width="100%"')), null)
+  assert.equal(svgSize(new TextEncoder().encode('not an svg')), null)
+})
+
+test('an SVG is drawn 192px tall as a logo, centred in 512px as an icon', () => {
+  const wide = new TextEncoder().encode('<svg viewBox="0 0 400 100"></svg>')
+  assert.deepEqual(pngSizeForSvg(wide, 'logo'), {
+    width: 768,
+    height: 192,
+    drawWidth: 768,
+    drawHeight: 192,
+  })
+  assert.deepEqual(pngSizeForSvg(wide, 'icon'), {
+    width: 512,
+    height: 512,
+    drawWidth: 512,
+    drawHeight: 128,
+  })
+  // A very wide logo is capped at 1536px.
+  const banner = new TextEncoder().encode('<svg viewBox="0 0 2000 100"></svg>')
+  assert.deepEqual(pngSizeForSvg(banner, 'logo'), {
+    width: 1536,
+    height: 77,
+    drawWidth: 1536,
+    drawHeight: 77,
+  })
 })

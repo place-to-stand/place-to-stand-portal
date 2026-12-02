@@ -14,6 +14,8 @@ import { setCompanyTimeZone } from '@placetostand/ui/dates'
 
 import { emailLogoFor, invoiceLogoFor } from '@pts/db/business-images'
 
+import { renderPng } from '@/lib/business/render-png'
+
 import { appOrigin } from '@/lib/app-origin'
 import { db } from '@/lib/db'
 import { serverEnv } from '@/lib/env.server'
@@ -101,7 +103,7 @@ export async function getBusinessIdentityOrDefaults(): Promise<BusinessIdentity 
 
 /**
  * The email brand, with the uploaded logo (dark-mode version first) when it
- * is a PNG or JPEG. A logo that can't be read leaves the name: mail still goes.
+ * is a PNG, JPEG or SVG. A logo that can't be read leaves the name.
  */
 export async function emailBrandForBusiness(identity: BusinessIdentity) {
   let logo = null
@@ -117,7 +119,7 @@ export async function emailBrandForBusiness(identity: BusinessIdentity) {
 export async function invoiceIssuerForBusiness(identity: BusinessIdentity) {
   let logo = null
   try {
-    logo = await invoiceLogoFor(db, identity)
+    logo = await invoiceLogoFor(db, identity, renderPng)
   } catch (error) {
     console.error('Business logo could not be read for the PDF.', error)
   }

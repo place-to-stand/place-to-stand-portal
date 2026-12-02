@@ -7,6 +7,7 @@ import { readFaviconImage } from '@pts/db/business-images'
 import { BrandOgMark } from '@pts/portal-ui/brand-og-mark'
 
 import { db } from '@/lib/db'
+import { renderPng } from '@/lib/render-png'
 
 const isDev = process.env.NODE_ENV === 'development'
 
@@ -20,7 +21,7 @@ type FaviconOptions = {
 
 /**
  * The browser tab or home-screen icon: the business's uploaded icon (Settings
- * → Business, light-mode version first) when it is a PNG or JPEG, else the
+ * → Business, light-mode version first; an SVG is drawn to PNG), else the
  * built-in one. Read per
  * request, so a new upload shows without a deploy. Development composites a
  * DEV band on top (`BrandOgMark`), so a localhost tab is never mistaken for
@@ -36,9 +37,9 @@ export async function faviconResponse({
 
   let uploaded: Awaited<ReturnType<typeof readFaviconImage>> = null
   try {
-    // PNG and JPEG only: the page declares the icon a PNG, Apple touch
-    // icons take nothing else, and an SVG served here could run as a page.
-    uploaded = await readFaviconImage(db, { raster: true })
+    // PNG or JPEG out (an SVG drawn to PNG): the page declares the icon a
+    // PNG, Apple touch icons take nothing else, and an SVG could run as a page.
+    uploaded = await readFaviconImage(db, renderPng)
   } catch (error) {
     console.error(
       'Business icon could not be read; using the built-in one.',
