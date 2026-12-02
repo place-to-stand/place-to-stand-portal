@@ -26,7 +26,6 @@ import {
 import { ENTITY_ACCENTS } from '@/lib/entity-accents'
 import { withoutHidden } from '@/lib/dnd/board-selection'
 import { CLICKABLE_ROW_CLASS } from '@/lib/table/clickable-row'
-import { UNREAD_ROW_CLASS } from '@/lib/table/unread-row'
 import { cn } from '@/lib/utils'
 
 import { DesignSection, Specimen } from './specimen'
@@ -37,28 +36,24 @@ const SAMPLE_ROWS = [
     name: 'Ada Lovelace',
     form: 'Subscribe',
     when: '2 hours ago',
-    unread: true,
   },
   {
     id: 'b',
     name: 'Grace Hopper',
     form: 'Audit',
     when: 'Yesterday',
-    unread: true,
   },
   {
     id: 'c',
     name: 'Alan Turing',
     form: 'Subscribe',
     when: '3 days ago',
-    unread: false,
   },
   {
     id: 'd',
     name: 'Katherine Johnson',
     form: 'Subscribe',
     when: 'Last week',
-    unread: false,
   },
 ]
 
@@ -76,7 +71,7 @@ export function ComponentsBulkSelect() {
     <DesignSection
       id='bulk-select'
       title='Bulk select'
-      when='Every list with an Archive row action. The first column holds a box that shows on hover (the header box always shows); once one row is ticked every box shows and the bulk bar rises from the bottom. An unread dot shares the column and gives way to the box on hover, while the row keeps its unread weight and tint. The header box ticks the page, then the bar offers every matching row across pages.'
+      when='Every list with an Archive row action. The first column holds a box that shows on hover (the header box always shows); once one row is ticked every box shows and the bulk bar rises from the bottom. The header box ticks the page, then the bar offers every matching row across pages.'
     >
       <Specimen
         label='RowSelectionProvider, SelectAllHead, SelectRowCell, BulkActionBar'
@@ -99,17 +94,9 @@ export function ComponentsBulkSelect() {
                   <TableRow
                     key={row.id}
                     data-selected={selection.isSelected(row.id) || undefined}
-                    className={cn(
-                      CLICKABLE_ROW_CLASS,
-                      row.unread && UNREAD_ROW_CLASS
-                    )}
+                    className={CLICKABLE_ROW_CLASS}
                   >
-                    <SelectRowCell
-                      id={row.id}
-                      label={row.name}
-                      unread={row.unread}
-                      unreadLabel='Unacknowledged'
-                    />
+                    <SelectRowCell id={row.id} label={row.name} />
                     <TableCell>{row.when}</TableCell>
                     <TableCell label='Form'>{row.form}</TableCell>
                     <TableCell className='max-md:order-first max-md:basis-full'>

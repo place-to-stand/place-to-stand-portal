@@ -132,7 +132,9 @@ export function ClientClosersEditor({
                 : undefined
             }
             description={
-              closer.email && closer.email !== closer.name ? closer.email : null
+              closer.email && closer.email !== closer.name
+                ? closer.email
+                : 'Closer'
             }
             fields={
               isSplit ? (

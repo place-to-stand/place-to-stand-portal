@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { expectHealthy, waitForList } from './helpers'
 
 /**
- * Bulk archive, restore and acknowledge against a throwaway database:
+ * Bulk archive, restore and close against a throwaway database:
  * each test puts back what it archives. Run only with E2E_WRITES=1.
  */
 test.skip(!process.env.E2E_WRITES, 'set E2E_WRITES=1 on a throwaway database')
@@ -194,7 +194,7 @@ test('hour blocks, invoices and time logs: archive and restore', async ({
   }
 })
 
-test('submissions: a row changed since it was shown is not acknowledged', async ({
+test('submissions: a row changed since it was shown is not closed', async ({
   page,
 }) => {
   await open(page, '/submissions?q=Sender%20001')
@@ -206,13 +206,13 @@ test('submissions: a row changed since it was shown is not acknowledged', async 
     '-c',
     "update form_submissions set last_activity_at = now() where contact_name = 'Sender 001'",
   ])
-  await bar(page).getByRole('button', { name: 'Acknowledge' }).click()
-  await expectToast(page, /Unable to acknowledge/)
+  await bar(page).getByRole('button', { name: 'Mark as closed' }).click()
+  await expectToast(page, /Unable to close/)
   await expectToast(page, /changed since you viewed it/)
 })
 
-test('submissions: acknowledge every unread row', async ({ page }) => {
-  await open(page, '/submissions?unacknowledged=1')
+test('submissions: close every new row', async ({ page }) => {
+  await open(page, '/submissions?state=new')
   const unread = await page
     .locator('tbody tr:has(td[data-slot=table-select-cell])')
     .count()
@@ -220,9 +220,9 @@ test('submissions: acknowledge every unread row', async ({ page }) => {
   await page.getByRole('checkbox', { name: /^Select all/ }).click()
   const all = bar(page).getByRole('button', { name: /^Select all \d+/ })
   if (await all.count()) await all.click()
-  await bar(page).getByRole('button', { name: 'Acknowledge' }).click()
-  await expectToast(page, /submissions? acknowledged/)
-  await open(page, '/submissions?unacknowledged=1')
+  await bar(page).getByRole('button', { name: 'Mark as closed' }).click()
+  await expectToast(page, /submissions? closed/)
+  await open(page, '/submissions?state=new')
   await expect(page.locator('td[data-slot=table-select-cell]')).toHaveCount(0)
 })
 

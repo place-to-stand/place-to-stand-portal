@@ -3,13 +3,15 @@ import 'server-only'
 import { cache } from 'react'
 
 import type { AppUser } from '@/lib/auth/session'
-import { assertAdmin } from '@/lib/auth/permissions'
+import { assertAdmin, assertCan } from '@/lib/auth/permissions'
 import { NotFoundError } from '@/lib/errors/http'
 import {
   countFormSubmissions,
   countUnacknowledgedFormSubmissions,
   getFormSubmissionById,
+  getFormSubmissionHandlers,
   listFormSubmissions,
+  listFormSubmissionsForLead,
 } from '@/lib/queries/form-submissions'
 import {
   extractAuditResponses,
@@ -19,6 +21,7 @@ import {
   type FormSubmissionStatusValue,
 } from '@/lib/form-submissions/types'
 import type { SubmissionSortField } from '@/lib/form-submissions/filters'
+import type { SubmissionRowState } from '@/lib/form-submissions/state'
 import type { ParsedSort } from '@/lib/pagination/sort'
 import type { FormSubmission } from '@pts/db/types'
 
@@ -48,16 +51,40 @@ type FetchOptions = {
   hasContact?: boolean
   /** `?spam=`: true for spam only, false for everything but spam. */
   spam?: boolean
+  /** `?state=`: New, Lead, Closed or Spam. */
+  state?: SubmissionRowState
   /** Validated `?sort=`; defaults to received desc. */
   sort?: ParsedSort<SubmissionSortField>
 }
 
-function toRecord(row: FormSubmission): FormSubmissionRecord {
-  return {
-    ...row,
-    responses: extractAuditResponses(row.responses),
-    result: extractAuditResult(row.result),
-  }
+async function toRecords(
+  rows: FormSubmission[]
+): Promise<FormSubmissionRecord[]> {
+  const ids = (values: Array<string | null>) => [
+    ...new Set(values.filter((value): value is string => value !== null)),
+  ]
+  const { people, leads } = await getFormSubmissionHandlers(
+    ids(rows.map(row => row.acknowledgedBy)),
+    ids(rows.map(row => row.leadId))
+  )
+  return rows.map(row => {
+    // Spam the checks caught was nobody's call: whoever closed the row
+    // before did not mark it.
+    const caughtByChecks =
+      row.spamReason !== null && row.spamReason !== 'marked'
+    const handler =
+      row.acknowledgedBy && !caughtByChecks
+        ? people.get(row.acknowledgedBy)
+        : null
+    return {
+      ...row,
+      responses: extractAuditResponses(row.responses),
+      result: extractAuditResult(row.result),
+      handledByName: handler?.name ?? null,
+      handledByHasPhoto: handler?.hasPhoto ?? false,
+      lead: row.leadId ? (leads.get(row.leadId) ?? null) : null,
+    }
+  })
 }
 
 export const fetchFormSubmissions = cache(
@@ -74,6 +101,7 @@ export const fetchFormSubmissions = cache(
       search,
       hasContact,
       spam,
+      state,
       sort,
     }: FetchOptions
   ): Promise<FormSubmissionsPage> => {
@@ -92,6 +120,7 @@ export const fetchFormSubmissions = cache(
         search,
         hasContact,
         spam,
+        state,
         sort,
       }),
       countFormSubmissions({
@@ -103,13 +132,14 @@ export const fetchFormSubmissions = cache(
         search,
         hasContact,
         spam,
+        state,
       }),
       // Tab-scoped only: same active/archive slice, filters stripped.
       countFormSubmissions({ archived }),
     ])
 
     return {
-      items: rows.map(toRecord),
+      items: await toRecords(rows),
       totalCount,
       unfilteredTotalCount,
       totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
@@ -139,6 +169,15 @@ export const fetchFormSubmissionById = cache(
       throw new NotFoundError('Submission not found')
     }
 
-    return toRecord(row)
+    const [record] = await toRecords([row])
+    return record
+  }
+)
+
+/** The submissions a lead was made from (Submissions admins only). */
+export const fetchLeadFormSubmissions = cache(
+  async (user: AppUser, leadId: string) => {
+    assertCan(user, 'submissions.manage')
+    return listFormSubmissionsForLead(leadId)
   }
 )

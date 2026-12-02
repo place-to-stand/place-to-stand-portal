@@ -40,7 +40,7 @@ async function setSpam(
   let updated
 
   try {
-    updated = await setFormSubmissionSpam(parsed.data.id, spam)
+    updated = await setFormSubmissionSpam(parsed.data.id, spam, user.id)
   } catch (error) {
     console.error('Failed to change submission spam flag', error)
     return {
@@ -48,6 +48,13 @@ async function setSpam(
         ? 'Unable to mark submission as spam.'
         : 'Unable to mark submission as not spam.',
     }
+  }
+
+  // Nothing changed: a double-click, or someone turned it into a lead
+  // meanwhile, which a spam mark must not pretend to have done.
+  if (!updated && spam) {
+    const now = await getFormSubmissionById(parsed.data.id)
+    if (now?.leadId) return { error: 'This submission is already a lead.' }
   }
 
   // Log only on a real change: a double-click is a no-op.
@@ -89,7 +96,7 @@ async function setSpam(
     }
   }
 
-  // Spam leaves the unacknowledged count; "Not spam" puts it back.
+  // Spam leaves the New count; "Not spam" puts it back.
   revalidatePath('/', 'layout')
 
   return {}
@@ -103,7 +110,7 @@ export async function markSubmissionSpam(
 }
 
 /**
- * Clears the flag, re-flags the row as unacknowledged and sends the emails it
+ * Clears the flag, re-flags the row as New and sends the emails it
  * missed (when it is under three days old).
  */
 export async function markSubmissionNotSpam(

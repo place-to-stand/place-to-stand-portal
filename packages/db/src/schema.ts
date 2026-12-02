@@ -2331,6 +2331,12 @@ export const formSubmissions = pgTable(
     acknowledgedBy: uuid('acknowledged_by').references(() => users.id, {
       onDelete: 'set null',
     }),
+    // The lead made from this submission (Turn into lead). Set with
+    // `acknowledged_*`, which then name who made it. A submission is a Lead
+    // while this is set, and never counts as new again.
+    leadId: uuid('lead_id').references(() => leads.id, {
+      onDelete: 'set null',
+    }),
 
     // Tombstone: a row PII-stripped rather than DELETEd, so its unique
     // session_key stays occupied and a late intake beacon conflicts with it
@@ -2410,6 +2416,10 @@ export const formSubmissions = pgTable(
     index('idx_form_submissions_contact_email')
       .using('btree', table.contactEmail.asc().nullsLast().op('text_ops'))
       .where(sql`(deleted_at IS NULL AND contact_email IS NOT NULL)`),
+    // A lead's submissions, archived ones too; also serves ON DELETE SET NULL.
+    index('idx_form_submissions_lead_id')
+      .using('btree', table.leadId.asc().nullsLast().op('uuid_ops'))
+      .where(sql`(lead_id IS NOT NULL)`),
   ]
 )
 

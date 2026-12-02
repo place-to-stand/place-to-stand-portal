@@ -11,6 +11,7 @@ import type { LeadRecord } from '@/lib/leads/types'
 
 import { LeadConversionSection } from './lead-conversion-section'
 import { LeadEmailsSection } from './lead-emails-section'
+import { LeadSubmissionsSection } from './lead-submissions-section'
 import { LeadTasksSection } from './lead-tasks-section'
 import { LeadUpdatesSection } from './updates/lead-updates-section'
 
@@ -52,6 +53,8 @@ export function LeadSheetRightColumn({
               onConvertToClient={onConvertToClient}
             />
           ) : null}
+          {/* The website submission it was made from, if any. */}
+          {isAdmin ? <LeadSubmissionsSection leadId={lead.id} /> : null}
           {/* Tasks */}
           <LeadTasksSection
             lead={lead}

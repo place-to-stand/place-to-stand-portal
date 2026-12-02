@@ -37,8 +37,13 @@ export function SheetRecordRow({
   /** In place of the icon, e.g. a person's avatar. */
   leading?: ReactNode
   title: ReactNode
-  /** One muted line under the title: an email, a status, "Pending save". */
-  description?: ReactNode
+  /**
+   * The muted second line under the title: an email, a status, "Pending
+   * save". Required: every card is two lines, so a list reads evenly. With
+   * nothing to say, name what the record lacks ("Unassigned", "No job
+   * title") or what it is ("Company").
+   */
+  description: NonNullable<ReactNode>
   /**
    * A status badge on the right, part of the row's click target: clicking
    * it opens the record like the name does.
@@ -114,11 +119,9 @@ export function SheetRecordRow({
       ) : null}
       <span className='flex min-w-0 flex-1 flex-col text-left text-sm leading-tight'>
         <span className='truncate font-medium'>{title}</span>
-        {description ? (
-          <span className='text-muted-foreground truncate text-xs'>
-            {description}
-          </span>
-        ) : null}
+        <span className='text-muted-foreground truncate text-xs'>
+          {description}
+        </span>
       </span>
       {badge ? <span className='shrink-0 pr-1.5'>{badge}</span> : null}
     </>
