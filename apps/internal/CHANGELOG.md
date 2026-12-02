@@ -13,7 +13,7 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
-- **Settings:** Business takes a light-mode and a dark-mode version of the logo and the icon. Each shows where it fits: the app follows your theme, sign-in and email headers use the dark one, invoice PDFs the light one, and the icon becomes the browser tab icon.
+- **Settings:** Business takes a light-mode and a dark-mode version of the logo and the icon. Each shows where it fits: the app follows your theme, sign-in and email headers use the dark one, invoice PDFs the light one, and the icon becomes the browser tab icon. SVGs are preferred and turned into sharp PNGs so emails and PDFs can show them.
 - **Projects:** tasks no longer need accepting. A project's Review tab is now Archive, next to Activity, and lists the project's archived tasks. Every finished task stays in Done.
 - **Send feedback:** the thanks after sending now shows in the feedback panel itself, with a Close button, instead of a note in the corner that closed on its own.
 - **Send feedback:** the thank-you after sending is just the thanks; the "Open in Feedback" link is gone.

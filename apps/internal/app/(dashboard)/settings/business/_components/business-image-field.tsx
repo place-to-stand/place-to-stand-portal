@@ -13,6 +13,8 @@ import {
 } from '@/lib/business/images'
 import type { BusinessImageChange } from '@/lib/business/settings-form'
 
+import { dataUrlBytes, needsRaster, rasterizeToPng } from './rasterize-image'
+
 type BusinessImageFieldProps = {
   label: string
   /** The stored image, or null when none is uploaded. */
@@ -51,9 +53,27 @@ export function BusinessImageField({
         ? null
         : currentSrc
 
-  const handleFile = (file: File) => {
+  const handleFile = async (file: File) => {
     if (!isBusinessImageType(file.type)) {
-      setLocalError('Use a PNG, JPEG, WebP or SVG image.')
+      setLocalError('Use an SVG, PNG, JPEG or WebP image.')
+      return
+    }
+    if (needsRaster(file.type)) {
+      // Drawn to a PNG so emails, PDFs and the tab icon can show it too;
+      // smaller steps if a busy image comes out over the limit.
+      try {
+        for (const scale of [1, 0.75, 0.5]) {
+          const png = await rasterizeToPng(file, shape, scale)
+          if (dataUrlBytes(png) <= BUSINESS_IMAGE_MAX_BYTES) {
+            setLocalError(null)
+            onChange({ kind: 'replace', dataUrl: png })
+            return
+          }
+        }
+        setLocalError('Images must be 256 KB or smaller.')
+      } catch {
+        setLocalError('That file could not be read.')
+      }
       return
     }
     if (file.size > BUSINESS_IMAGE_MAX_BYTES) {
@@ -94,7 +114,7 @@ export function BusinessImageField({
         hint={hint}
         error={localError ?? error}
         accept={BUSINESS_IMAGE_TYPES.join(',')}
-        onFile={handleFile}
+        onFile={file => void handleFile(file)}
         onRemove={() => {
           setLocalError(null)
           onChange(currentSrc ? { kind: 'remove' } : { kind: 'keep' })

@@ -67,28 +67,28 @@ const IMAGE_SLOTS: {
     label: 'Logo, light mode',
     shape: 'wide',
     ground: 'light',
-    hint: 'PNG or JPEG, up to 256 KB.',
+    hint: 'SVG preferred.',
   },
   {
     kind: 'logo-dark',
     label: 'Logo, dark mode',
     shape: 'wide',
     ground: 'dark',
-    hint: 'PNG or JPEG, up to 256 KB.',
+    hint: 'SVG preferred.',
   },
   {
     kind: 'icon',
     label: 'Icon, light mode',
     shape: 'square',
     ground: 'light',
-    hint: 'PNG or JPEG, up to 256 KB.',
+    hint: 'SVG preferred.',
   },
   {
     kind: 'icon-dark',
     label: 'Icon, dark mode',
     shape: 'square',
     ground: 'dark',
-    hint: 'PNG or JPEG, up to 256 KB.',
+    hint: 'SVG preferred.',
   },
 ]
 

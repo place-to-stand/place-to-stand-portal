@@ -237,6 +237,36 @@ test('without a dark-mode logo, sign-in shows the name, not the light one', asyn
   await context.close()
 })
 
+test('an SVG is saved as a sharp PNG, so emails and PDFs can show it', async ({
+  page,
+  request,
+}) => {
+  // viewBox only, no width or height: the size comes from the viewBox.
+  const svg = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><rect width="400" height="100" fill="#e0603a"/></svg>'
+  )
+  await page.goto('/settings/business')
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByText('SVG preferred.').first()).toBeVisible()
+  await slot(page, 0).setInputFiles({
+    name: 'logo.svg',
+    mimeType: 'image/svg+xml',
+    buffer: svg,
+  })
+  await expect(page.getByAltText('Logo, light mode preview')).toHaveAttribute(
+    'src',
+    /^data:image\/png;base64,/
+  )
+  await save(page)
+
+  const response = await request.get('/api/public/business/logo')
+  expect(response.headers()['content-type']).toBe('image/png')
+  const png = await response.body()
+  // IHDR: 768 x 192, the logo drawn at 192px tall in its own shape.
+  expect(png.readUInt32BE(16)).toBe(768)
+  expect(png.readUInt32BE(20)).toBe(192)
+})
+
 test('removing every image puts the name back', async ({ page, request }) => {
   await page.goto('/settings/business')
   await page.waitForLoadState('networkidle')
