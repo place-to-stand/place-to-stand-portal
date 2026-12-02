@@ -256,7 +256,11 @@ test('an SVG is kept as uploaded, and drawn to PNG for emails and PDFs', async (
   )
   await page.goto('/settings/business')
   await page.waitForLoadState('networkidle')
-  await expect(page.getByText('SVG preferred.').first()).toBeVisible()
+  await expect(
+    page
+      .getByText('Wide. SVG preferred, or PNG, JPEG or WebP. Up to 256 KB.')
+      .first()
+  ).toBeVisible()
   for (const index of [0, 1]) {
     await slot(page, index).setInputFiles({
       name: 'logo.svg',

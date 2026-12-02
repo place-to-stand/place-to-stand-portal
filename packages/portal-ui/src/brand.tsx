@@ -289,7 +289,7 @@ export function BrandLogo({
           tone={tone}
           alt={name}
           imgClassName='w-auto max-w-[200px] object-contain'
-          style={{ height: mark + 8 }}
+          style={{ height: mark }}
         />
       </span>
     )
