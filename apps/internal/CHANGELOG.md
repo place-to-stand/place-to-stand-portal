@@ -14,6 +14,7 @@ here, unless its description says `Changelog: none`.
 ## Week of November 30, 2026
 
 - **Sign in:** two-factor sign-in. Staff set up an authenticator app at their next sign in and enter its code each time after. Manage your apps under Account, then Security; an admin can reset a person's apps from their sheet if they lose their phone. Client portal users can turn it on from Security in their menu.
+- **Managed services:** a new admin-only section under Work for monitoring client projects. Start a contract from a company and its projects, connect GitHub, Vercel, Supabase and PostHog with read-only tokens (kept in Supabase Vault and tested on save), set a schedule, review a first report, then activate it. Each contract shows its runs, findings by area (code, intrusion, health), memory and upcoming runs for the next two weeks.
 - **Projects:** tasks no longer need accepting. A project's Review tab is now Archive, next to Activity, and lists the project's archived tasks. Every finished task stays in Done.
 - **Send feedback:** the thanks after sending now shows in the feedback panel itself, with a Close button, instead of a note in the corner that closed on its own.
 - **Send feedback:** the thank-you after sending is just the thanks; the "Open in Feedback" link is gone.

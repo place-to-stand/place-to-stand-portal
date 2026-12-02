@@ -22,6 +22,9 @@ const SHEET_ENTITY_KEYS = [
   'hour-block',
   'project',
   'company',
+  'finding',
+  'run',
+  'memory',
 ] as const
 
 export type SheetEntityKey = (typeof SHEET_ENTITY_KEYS)[number]
@@ -159,6 +162,22 @@ export const SHEET_ENTITIES: Record<SheetEntityKey, SheetEntityConfig> = {
     auxParams: ['companyName', 'tab'],
     // The company sheet loads its own data, so the global host serves it on
     // every route, the Companies page included.
+    claimsPathname: () => false,
+  },
+  // Managed services: read-only sheets that load their own record, so the
+  // global host serves them on every route (Findings, Runs, Overview).
+  finding: {
+    auxParams: [],
+    claimsPathname: () => false,
+  },
+  run: {
+    auxParams: [],
+    claimsPathname: () => false,
+  },
+  memory: {
+    // `memoryCompanyId=` prefills the create sheet's client (a client's
+    // Memory tab).
+    auxParams: ['memoryCompanyId'],
     claimsPathname: () => false,
   },
 }

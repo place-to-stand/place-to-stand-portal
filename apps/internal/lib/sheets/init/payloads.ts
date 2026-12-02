@@ -17,6 +17,12 @@ import type {
 import type { FormSubmissionRecord } from '@/lib/form-submissions/types'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
 import type {
+  MsFindingDetail,
+  MsMemoryClient,
+  MsMemoryDetail,
+  MsRunDetail,
+} from '@/lib/managed-services/types'
+import type {
   InvoiceClient,
   InvoiceWithLineItems,
   ProductCatalogItemRow,
@@ -44,6 +50,10 @@ export type SheetInitPayloads = {
   client: { client: ClientWithClosers | null }
   submission: { submission: FormSubmissionRecord }
   feedback: { report: FeedbackReportRecord }
+  finding: { finding: MsFindingDetail }
+  run: { run: MsRunDetail }
+  /** `null` memory for `new`; `clients` feed the form's pickers. */
+  memory: { memory: MsMemoryDetail | null; clients: MsMemoryClient[] }
   /** The contact sheet self-fetches its client links; it only needs the row. */
   contact: { contact: ContactSheetInput | null }
   'hour-block': {

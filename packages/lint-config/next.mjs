@@ -11,6 +11,8 @@
  * - `entityRegistry`: the app's entity registry (internal only). With it,
  *   entity icons from lucide-react are banned outside the registry; the
  *   `*-entity-*` colour classes are banned in every app either way.
+ * - `entityAccents`: the registry's accent-class file, the other place
+ *   `*-entity-*` colour classes may be written.
  * - `sheetRegistry`: lib/sheets/entities.ts, whose params pts/sheets guards.
  * - `pagePanel`: the PagePanel component, the one place its classes live.
  * - `queryLayerAllowlist`: lib/queries files the layering rule skips.
@@ -165,6 +167,7 @@ export function nextApp({
   dir,
   portal,
   entityRegistry,
+  entityAccents,
   sheetRegistry,
   pagePanel,
   queryLayerAllowlist,
@@ -185,7 +188,12 @@ export function nextApp({
 
   const classNameExceptions = {
     ...CLASS_NAME_EXCEPTIONS,
-    ...(entityRegistry && { 'entity-colour': [entityRegistry] }),
+    ...(entityRegistry && {
+      'entity-colour': [
+        entityRegistry,
+        ...(entityAccents ? [entityAccents] : []),
+      ],
+    }),
     ...(pagePanel && { 'page-panel': [pagePanel] }),
   }
 

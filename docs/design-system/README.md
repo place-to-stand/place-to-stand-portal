@@ -52,13 +52,16 @@ Each kind of record has one icon and one colour everywhere it appears: sidebar, 
 |       | Task                     | `ListTodo`           | indigo-500, 4.6:1      | indigo-300, 8.9:1      |
 |       | Time log                 | `Clock`              | sky-700, 5.9:1         | sky-300, 10.8:1        |
 |       | Feedback                 | `MessageSquareMore`  | magenta (52% L), 6.2:1 | magenta (76% L), 7.8:1 |
+|       | Run                      | `Radar`              | cyan-700, 5.3:1        | cyan-300, 12.4:1       |
+|       | Finding                  | `Flag`               | fuchsia-600, 4.7:1     | fuchsia-400, 6.9:1     |
+|       | Memory                   | `Brain`              | pink-700, 5.9:1        | pink-300, 9.8:1        |
 | Money | Client (a company state) | `Building2` + dot    | green-800, 7.1:1       | green-500, 8.1:1       |
 |       | Invoice                  | `Receipt`            | teal-700, 5.4:1        | teal-300, 12.2:1       |
 |       | Hour block               | `Hourglass`          | lime-700, 5.0:1        | lime-400, 11.7:1       |
 | Admin | Submission               | `Inbox`              | slate-500, 4.8:1       | slate-400, 6.8:1       |
 |       | Template                 | `LayoutTemplate`     | stone-600, 7.6:1       | stone-300, 12.0:1      |
 
-Contrast is the icon on `card` (WCAG 1.4.11 asks 3:1). Time log and hour block are different things: a time log is hours worked (`Clock`), an hour block is prepaid hours bought (`Hourglass`). `Mail`, `Sparkles` and `CalendarClock` stay free for email, AI and timestamps.
+Contrast is the icon on `card` (WCAG 1.4.11 asks 3:1). Time log and hour block are different things: a time log is hours worked (`Clock`), an hour block is prepaid hours bought (`Hourglass`). A run is one managed-services check of a client (`Radar`), a finding is one problem it reported, tracked across runs (`Flag`; the runner's unconfirmed ones show as Flagged), and a memory is what the runner should know about a client: a decision, a fact or an answer (`Brain`). `Mail`, `Sparkles` and `CalendarClock` stay free for email, AI and timestamps.
 
 ## The product
 

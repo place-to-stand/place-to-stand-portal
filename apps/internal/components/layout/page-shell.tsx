@@ -22,11 +22,12 @@ import { TOOLBAR_ACTIONS_CLASS } from './toolbar-action'
 /**
  * Count labels are declared as plural nouns ('users', 'archived leads');
  * they pluralize with a plain trailing s, so a count of 1 just drops it,
- * except 'people' → 'person'.
+ * except 'people' → 'person' and '-ies' → '-y' ('memories' → 'memory').
  */
 function singularizeLabel(label: string) {
   if (label.endsWith('people'))
     return `${label.slice(0, -'people'.length)}person`
+  if (label.endsWith('ies')) return `${label.slice(0, -'ies'.length)}y`
   return label.endsWith('s') ? label.slice(0, -1) : label
 }
 

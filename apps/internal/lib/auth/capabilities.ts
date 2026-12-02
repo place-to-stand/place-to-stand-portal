@@ -313,6 +313,14 @@ export const CAPABILITIES = {
     roles: ADMIN_ONLY,
     surfaces: ['app', 'mcp', 'cli'],
   },
+  'managed_services.manage': {
+    area: 'Projects & tasks',
+    label: 'Managed services',
+    description:
+      'Monitored clients, their runner reports, findings and memory.',
+    roles: ADMIN_ONLY,
+    surfaces: ['app'],
+  },
   'reports.view': {
     area: 'Billing & reports',
     label: 'Reports and monthly close',

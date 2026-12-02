@@ -26,6 +26,9 @@
   --entity-hour-block: oklch(53.2% 0.157 131.6);
   --entity-submission: oklch(55.4% 0.046 257.4);
   --entity-template: oklch(44.4% 0.011 73.6);
+  --entity-finding: oklch(59.1% 0.293 322.9);
+  --entity-run: oklch(52% 0.105 223.1);
+  --entity-memory: oklch(52.5% 0.223 4);
 }
 
 .dark {
@@ -43,6 +46,9 @@
   --entity-hour-block: oklch(84.1% 0.238 128.8);
   --entity-submission: oklch(70.4% 0.04 256.8);
   --entity-template: oklch(86.9% 0.005 56.4);
+  --entity-finding: oklch(74% 0.238 322.2);
+  --entity-run: oklch(86.5% 0.127 207.1);
+  --entity-memory: oklch(82.3% 0.12 343.2);
 }
 
 /*
@@ -89,6 +95,9 @@
   --entity-hour-block: oklch(53.2% 0.157 131.6);
   --entity-submission: oklch(55.4% 0.046 257.4);
   --entity-template: oklch(44.4% 0.011 73.6);
+  --entity-finding: oklch(59.1% 0.293 322.9);
+  --entity-run: oklch(52% 0.105 223.1);
+  --entity-memory: oklch(52.5% 0.223 4);
 }
 
 @theme inline {
@@ -106,6 +115,9 @@
   --color-entity-hour-block: var(--entity-hour-block);
   --color-entity-submission: var(--entity-submission);
   --color-entity-template: var(--entity-template);
+  --color-entity-finding: var(--entity-finding);
+  --color-entity-run: var(--entity-run);
+  --color-entity-memory: var(--entity-memory);
 }
 
 /*
