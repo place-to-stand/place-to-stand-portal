@@ -1800,6 +1800,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/public/business/[kind]/png",
+    "file": "apps/internal/app/api/public/business/[kind]/png/route.ts",
+    "kind": "delegated",
+    "capability": null
+  },
+  {
+    "type": "route",
     "name": "GET /api/public/business/[kind]",
     "file": "apps/internal/app/api/public/business/[kind]/route.ts",
     "kind": "delegated",
