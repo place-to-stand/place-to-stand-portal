@@ -81,6 +81,85 @@ export function BlueprintCorners({
  */
 type BrandTone = 'theme' | 'brand'
 
+/**
+ * An uploaded image (Settings → Business) for light and for dark mode. Both
+ * are always set: with one version uploaded, both are it. `brand` is the
+ * dark-mode version alone, or null when only a light-mode one exists, for
+ * grounds that are always dark: a light-mode logo there could be unreadable,
+ * so they show the name instead.
+ */
+export type ThemedImage = { light: string; dark: string; brand: string | null }
+
+/** The image a tone can show, or null: `brand` needs a dark-mode version. */
+function forTone(
+  image: ThemedImage | null | undefined,
+  tone: BrandTone
+): ThemedImage | null {
+  if (!image) return null
+  return tone === 'brand' && !image.brand ? null : image
+}
+
+/**
+ * Shows the version that fits the ground: `theme` follows light/dark mode,
+ * `brand` (always dark) takes the dark-mode one; check `forTone` first.
+ * `className` goes on a wrapping span, so a caller's `hidden` / `flex` can't
+ * be overridden by the dark swap; `imgClassName` and `style` go on the image.
+ */
+function ThemedImg({
+  image,
+  tone,
+  alt,
+  className,
+  imgClassName,
+  style,
+  width,
+  height,
+}: {
+  image: ThemedImage
+  tone: BrandTone
+  alt: string
+  className?: string
+  imgClassName?: string
+  style?: CSSProperties
+  width?: number
+  height?: number
+}) {
+  const props = {
+    width,
+    height,
+    style,
+    'aria-hidden': alt ? undefined : true,
+  }
+  const single = tone === 'brand' || image.light === image.dark
+  return (
+    <span className={cn('inline-flex', className)}>
+      {single ? (
+        <img
+          src={tone === 'brand' ? (image.brand ?? image.dark) : image.light}
+          alt={alt}
+          className={imgClassName}
+          {...props}
+        />
+      ) : (
+        <>
+          <img
+            src={image.light}
+            alt={alt}
+            className={cn(imgClassName, 'dark:hidden')}
+            {...props}
+          />
+          <img
+            src={image.dark}
+            alt={alt}
+            className={cn(imgClassName, 'hidden dark:block')}
+            {...props}
+          />
+        </>
+      )}
+    </span>
+  )
+}
+
 /** The name every install starts with; the blueprint mark belongs to it. */
 export const DEFAULT_BRAND_NAME = 'Place To Stand'
 
@@ -109,30 +188,31 @@ export function BrandLogoMark({
   size = 24,
   tone = 'theme',
   className,
-  iconSrc,
+  icon: iconProp,
   name = DEFAULT_BRAND_NAME,
 }: {
   size?: number
   tone?: BrandTone
   className?: string
   /** The business's uploaded icon (Settings → Business), in place of the mark. */
-  iconSrc?: string | null
+  icon?: ThemedImage | null
   /**
    * The business name. Another business with no icon gets its first letter
    * in the frame: the blueprint mark belongs to Place To Stand.
    */
   name?: string
 }) {
-  if (iconSrc) {
+  const icon = forTone(iconProp, tone)
+  if (icon) {
     return (
-      // A data or same-origin route URL of unknown size: next/image adds nothing here.
-      <img
-        src={iconSrc}
+      <ThemedImg
+        image={icon}
+        tone={tone}
         alt=''
-        aria-hidden
         width={size}
         height={size}
-        className={cn('shrink-0 object-contain', className)}
+        className={cn('shrink-0', className)}
+        imgClassName='object-contain'
         style={{ width: size, height: size }}
       />
     )
@@ -186,38 +266,41 @@ export function BrandLogo({
   tone = 'theme',
   className,
   name = DEFAULT_BRAND_NAME,
-  logoSrc,
-  iconSrc,
+  logo: logoProp,
+  icon: iconProp,
 }: {
   size?: keyof typeof LOGO_SIZES
   tone?: BrandTone
   className?: string
   name?: string
   /** Uploaded logo (Settings → Business): replaces mark and wordmark. */
-  logoSrc?: string | null
-  iconSrc?: string | null
+  logo?: ThemedImage | null
+  icon?: ThemedImage | null
 }) {
+  const logo = forTone(logoProp, tone)
+  const icon = forTone(iconProp, tone)
   const { mark, text, gap } = LOGO_SIZES[size]
 
-  if (logoSrc) {
+  if (logo) {
     return (
       <span className={cn('inline-flex items-center', className)}>
-        <img
-          src={logoSrc}
+        <ThemedImg
+          image={logo}
+          tone={tone}
           alt={name}
-          className='w-auto max-w-[200px] object-contain'
-          style={{ height: mark + 8 }}
+          imgClassName='w-auto max-w-[200px] object-contain'
+          style={{ height: mark }}
         />
       </span>
     )
   }
 
-  const showMark = Boolean(iconSrc) || name === DEFAULT_BRAND_NAME
+  const showMark = Boolean(icon) || name === DEFAULT_BRAND_NAME
 
   return (
     <span className={cn('logo-link inline-flex items-center', gap, className)}>
       {showMark ? (
-        <BrandLogoMark size={mark} tone={tone} iconSrc={iconSrc} name={name} />
+        <BrandLogoMark size={mark} tone={tone} icon={icon} name={name} />
       ) : null}
       <span
         className={cn(
@@ -236,32 +319,48 @@ export function BrandLogo({
 /**
  * Mark + wordmark + a mono micro-label naming which portal you are signing in
  * to. `label` is what distinguishes the two apps' screens from each other.
+ * An uploaded logo takes the place of mark and wordmark. The screens are
+ * always dark, so the dark-mode versions show.
  */
 export function BrandLockup({
   label,
   name = DEFAULT_BRAND_NAME,
-  iconSrc,
+  logo: logoProp,
+  icon: iconProp,
 }: {
   label: string
   name?: string
-  iconSrc?: string | null
+  logo?: ThemedImage | null
+  icon?: ThemedImage | null
 }) {
-  const showMark = Boolean(iconSrc) || name === DEFAULT_BRAND_NAME
+  const logo = forTone(logoProp, 'brand')
+  const icon = forTone(iconProp, 'brand')
+  const showMark = !logo && (Boolean(icon) || name === DEFAULT_BRAND_NAME)
   return (
     <div className='logo-link flex flex-col items-center gap-4'>
       {showMark ? (
-        <BrandLogoMark size={36} tone='brand' iconSrc={iconSrc} name={name} />
+        <BrandLogoMark size={36} tone='brand' icon={icon} name={name} />
       ) : null}
       <div className='flex flex-col items-center gap-2'>
-        <span
-          className='text-xl font-bold tracking-tight'
-          style={{
-            color: BRAND.text,
-            fontFamily: 'var(--font-space-grotesk, inherit)',
-          }}
-        >
-          {name}
-        </span>
+        {logo ? (
+          <ThemedImg
+            image={logo}
+            tone='brand'
+            alt={name}
+            imgClassName='w-auto max-w-[240px] object-contain'
+            style={{ height: 40 }}
+          />
+        ) : (
+          <span
+            className='text-xl font-bold tracking-tight'
+            style={{
+              color: BRAND.text,
+              fontFamily: 'var(--font-space-grotesk, inherit)',
+            }}
+          >
+            {name}
+          </span>
+        )}
         <span
           className='text-overline font-mono tracking-[0.1em] uppercase'
           style={{ color: BRAND.accent }}

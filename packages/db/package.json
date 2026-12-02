@@ -13,7 +13,8 @@
     "./client-state": "./src/client-state.ts",
     "./terms": "./src/terms.ts",
     "./uuid": "./src/uuid.ts",
-    "./business": "./src/business.ts"
+    "./business": "./src/business.ts",
+    "./business-images": "./src/business-images.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",

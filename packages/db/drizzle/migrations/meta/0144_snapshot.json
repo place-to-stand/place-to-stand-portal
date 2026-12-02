@@ -1,4 +1,6 @@
 {
+  "id": "9b63ac87-ddb1-477e-bfce-fa791389cfd4",
+  "prevId": "471f7ec9-ba3f-4bc0-9158-3f775b68b708",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -583,6 +585,18 @@
         },
         "icon_data_url": {
           "name": "icon_data_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logo_dark_data_url": {
+          "name": "logo_dark_data_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "icon_dark_data_url": {
+          "name": "icon_dark_data_url",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -4036,23 +4050,11 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "company_id": {
           "name": "company_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "enabled": {
           "name": "enabled",
@@ -4128,23 +4130,6 @@
         }
       },
       "indexes": {
-        "managed_service_configs_slug_key": {
-          "name": "managed_service_configs_slug_key",
-          "columns": [
-            {
-              "expression": "slug",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops"
-            }
-          ],
-          "isUnique": true,
-          "where": "(deleted_at IS NULL)",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "managed_service_configs_company_key": {
           "name": "managed_service_configs_company_key",
           "columns": [
@@ -4348,8 +4333,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "config_id": {
-          "name": "config_id",
+        "company_id": {
+          "name": "company_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -4463,11 +4448,11 @@
         }
       },
       "indexes": {
-        "idx_managed_service_findings_config_status": {
-          "name": "idx_managed_service_findings_config_status",
+        "idx_managed_service_findings_company_status": {
+          "name": "idx_managed_service_findings_company_status",
           "columns": [
             {
-              "expression": "config_id",
+              "expression": "company_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last",
@@ -4487,12 +4472,12 @@
         }
       },
       "foreignKeys": {
-        "managed_service_findings_config_id_fkey": {
-          "name": "managed_service_findings_config_id_fkey",
+        "managed_service_findings_company_id_fkey": {
+          "name": "managed_service_findings_company_id_fkey",
           "tableFrom": "managed_service_findings",
-          "tableTo": "managed_service_configs",
+          "tableTo": "companies",
           "columnsFrom": [
-            "config_id"
+            "company_id"
           ],
           "columnsTo": [
             "id"
@@ -4542,11 +4527,11 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "managed_service_findings_config_key_key": {
-          "name": "managed_service_findings_config_key_key",
+        "managed_service_findings_company_key_key": {
+          "name": "managed_service_findings_company_key_key",
           "nullsNotDistinct": false,
           "columns": [
-            "config_id",
+            "company_id",
             "key"
           ]
         }
@@ -4566,8 +4551,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "config_id": {
-          "name": "config_id",
+        "company_id": {
+          "name": "company_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -4638,11 +4623,11 @@
         }
       },
       "indexes": {
-        "idx_managed_service_memories_config": {
-          "name": "idx_managed_service_memories_config",
+        "idx_managed_service_memories_company": {
+          "name": "idx_managed_service_memories_company",
           "columns": [
             {
-              "expression": "config_id",
+              "expression": "company_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last",
@@ -4657,12 +4642,12 @@
         }
       },
       "foreignKeys": {
-        "managed_service_memories_config_id_fkey": {
-          "name": "managed_service_memories_config_id_fkey",
+        "managed_service_memories_company_id_fkey": {
+          "name": "managed_service_memories_company_id_fkey",
           "tableFrom": "managed_service_memories",
-          "tableTo": "managed_service_configs",
+          "tableTo": "companies",
           "columnsFrom": [
-            "config_id"
+            "company_id"
           ],
           "columnsTo": [
             "id"
@@ -4844,8 +4829,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "config_id": {
-          "name": "config_id",
+        "company_id": {
+          "name": "company_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -5013,7 +4998,7 @@
           "name": "managed_service_runs_schedule_slot_key",
           "columns": [
             {
-              "expression": "config_id",
+              "expression": "company_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last",
@@ -5044,7 +5029,7 @@
           "name": "managed_service_runs_one_running_key",
           "columns": [
             {
-              "expression": "config_id",
+              "expression": "company_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last",
@@ -5064,11 +5049,11 @@
           "method": "btree",
           "with": {}
         },
-        "idx_managed_service_runs_config_started": {
-          "name": "idx_managed_service_runs_config_started",
+        "idx_managed_service_runs_company_started": {
+          "name": "idx_managed_service_runs_company_started",
           "columns": [
             {
-              "expression": "config_id",
+              "expression": "company_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last",
@@ -5088,12 +5073,12 @@
         }
       },
       "foreignKeys": {
-        "managed_service_runs_config_id_fkey": {
-          "name": "managed_service_runs_config_id_fkey",
+        "managed_service_runs_company_id_fkey": {
+          "name": "managed_service_runs_company_id_fkey",
           "tableFrom": "managed_service_runs",
-          "tableTo": "managed_service_configs",
+          "tableTo": "companies",
           "columnsFrom": [
-            "config_id"
+            "company_id"
           ],
           "columnsTo": [
             "id"
@@ -5153,8 +5138,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "config_id": {
-          "name": "config_id",
+        "company_id": {
+          "name": "company_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -5243,11 +5228,11 @@
           "method": "btree",
           "with": {}
         },
-        "idx_managed_service_schedules_config": {
-          "name": "idx_managed_service_schedules_config",
+        "idx_managed_service_schedules_company": {
+          "name": "idx_managed_service_schedules_company",
           "columns": [
             {
-              "expression": "config_id",
+              "expression": "company_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last",
@@ -5261,12 +5246,12 @@
         }
       },
       "foreignKeys": {
-        "managed_service_schedules_config_id_fkey": {
-          "name": "managed_service_schedules_config_id_fkey",
+        "managed_service_schedules_company_id_fkey": {
+          "name": "managed_service_schedules_company_id_fkey",
           "tableFrom": "managed_service_schedules",
-          "tableTo": "managed_service_configs",
+          "tableTo": "companies",
           "columnsFrom": [
-            "config_id"
+            "company_id"
           ],
           "columnsTo": [
             "id"
@@ -9159,10 +9144,8 @@
     }
   },
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
-  },
-  "id": "c9ac59bd-2414-49ed-9791-5c018cbbcfbe",
-  "prevId": "471f7ec9-ba3f-4bc0-9158-3f775b68b708"
+    "tables": {}
+  }
 }

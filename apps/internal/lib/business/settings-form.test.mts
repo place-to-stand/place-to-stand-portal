@@ -19,8 +19,12 @@ const valid = {
   sendingEmail: '',
   bookingUrl: '',
   timeZone: 'America/Chicago',
-  logo: { kind: 'keep' },
-  icon: { kind: 'keep' },
+  images: {
+    logo: { kind: 'keep' },
+    'logo-dark': { kind: 'keep' },
+    icon: { kind: 'keep' },
+    'icon-dark': { kind: 'keep' },
+  },
 }
 
 const errorsFor = (patch: Record<string, unknown>) => {

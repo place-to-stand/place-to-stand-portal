@@ -15,7 +15,7 @@ import { assertAdmin } from '@/lib/auth/permissions'
 import type { AppUser } from '@/lib/auth/session'
 import { sendEmail } from '@/lib/email/send'
 import {
-  emailBrandFor,
+  emailBrandForBusiness,
   getBusinessIdentity,
   getEmailSender,
 } from '@/lib/business/identity'
@@ -145,7 +145,7 @@ export async function buildInvoiceEmailDraft(
       user,
       invoice,
       invoice.shareToken ?? 'preview',
-      emailBrandFor(business)
+      await emailBrandForBusiness(business)
     ),
     senderEmail: user.email.toLowerCase(),
     isResend,

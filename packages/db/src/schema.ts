@@ -2005,7 +2005,8 @@ export const productCatalogItems = pgTable(
  * has no row; the first save of the Business page creates it and sets
  * `confirmed_at`, and the portal shows admins a banner until then.
  * Logo and icon are small images kept as data URLs, served by the app, so an
- * install needs no storage bucket for them.
+ * install needs no storage bucket for them. Each has a light-mode version and
+ * an optional dark-mode one (`*_dark_data_url`) for dark grounds.
  */
 export const businessSettings = pgTable(
   'business_settings',
@@ -2039,6 +2040,8 @@ export const businessSettings = pgTable(
       .notNull(),
     logoDataUrl: text('logo_data_url'),
     iconDataUrl: text('icon_data_url'),
+    logoDarkDataUrl: text('logo_dark_data_url'),
+    iconDarkDataUrl: text('icon_dark_data_url'),
     confirmedAt: timestamp('confirmed_at', {
       withTimezone: true,
       mode: 'string',
