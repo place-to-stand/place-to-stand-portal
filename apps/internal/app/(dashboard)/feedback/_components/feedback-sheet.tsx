@@ -22,6 +22,7 @@ import {
 } from '@/components/sheets/read-only-sheet'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { toastLink, useToast } from '@/components/ui/use-toast'
+import { LinkedText } from '@/components/ui/linked-text'
 import { emitSheetRecordSaved } from '@/lib/sheets/record-saved'
 import { FEEDBACK_TYPE_LABELS } from '@/lib/feedback/constants'
 import { feedbackHeadline } from '@/lib/feedback/task-draft'
@@ -208,7 +209,7 @@ export function FeedbackSheet({
                 <div className='flex flex-col gap-1'>
                   <span className='text-muted-foreground text-xs'>Message</span>
                   <p className='bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap'>
-                    {shown.message}
+                    <LinkedText text={shown.message} />
                   </p>
                 </div>
               </SheetSection>
