@@ -22,6 +22,8 @@ says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Send feedback:** the panel is bigger, and the screenshot shows full width so you can read it before opening it.
+- **Feedback:** web addresses in a report's message are links that open in a new tab.
 - **Managed services:** a new admin section under Work to monitor client projects on a schedule: start a contract from a company, connect its services, then review each run's findings.
 - **Projects:** tasks no longer need accepting. The Review tab is now Archive and lists the project's archived tasks; finished tasks stay in Done.
 - **Feedback:** a new Feedback list, and a Feedback tab on each project, collects bugs, requests and questions sent from a project's website, with a marked-up screenshot.
