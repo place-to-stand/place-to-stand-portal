@@ -14,8 +14,8 @@ import posthog from 'posthog-js'
 import type { SessionReplay } from '@placetostand/feedback'
 import { installFeedbackDiagnostics } from '@placetostand/feedback/diagnostics'
 import { postHogSessionReplay } from '@placetostand/feedback/send'
+import { useBusinessName } from '@/components/providers/business-name'
 import { useTheme } from '@/components/providers/theme-provider'
-import { feedbackHref } from '@/lib/sheets/hrefs'
 
 type SendFeedbackContextValue = {
   /** False when no project takes the portal's feedback (set in the project sheet). */
@@ -46,11 +46,6 @@ const FeedbackWidget = dynamic(
 const portalSessionReplay = (): SessionReplay | null =>
   postHogSessionReplay(posthog)
 
-const sentLink = (id: string) => ({
-  label: 'Open in Feedback',
-  href: feedbackHref(id),
-})
-
 /**
  * Owns Send feedback for the whole dashboard: the same widget client sites
  * use, opened from the user menu and ⌘K, filing into the project picked in
@@ -68,6 +63,7 @@ export function SendFeedbackProvider({
   const [isOpen, setIsOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const { theme } = useTheme()
+  const businessName = useBusinessName()
 
   // Console errors are kept from page load, before the widget itself loads.
   useEffect(() => {
@@ -98,8 +94,8 @@ export function SendFeedbackProvider({
           onOpenChange={setIsOpen}
           reporter={reporter}
           sessionReplay={portalSessionReplay}
-          sentLink={sentLink}
           colorScheme={theme}
+          recipient={businessName}
         />
       ) : null}
     </SendFeedbackContext.Provider>
