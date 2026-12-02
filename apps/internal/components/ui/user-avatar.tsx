@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@placetostand/ui/avatar'
 import {
@@ -147,6 +147,28 @@ function signInMark(size: keyof typeof AVATAR_PX) {
   }
 }
 
+// align-top on the inline-flex box: a photo has no text, so the box takes
+// its baseline from its bottom edge and sits on the text line, 3px above the
+// row's centre and 2px taller than the row. Initials hid this.
+const AVATAR_BOX_CLASS = 'inline-flex align-top'
+
+/**
+ * Overlapping PersonAvatars, each ringed in the card colour so the edges
+ * read: several people in one table cell (Companies' Closer).
+ */
+export function PersonAvatarStack({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        AVATAR_BOX_CLASS,
+        '-space-x-1.5 [&>span]:rounded-full [&>span]:ring-2 [&>span]:ring-[var(--card)]'
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
 type PersonAvatarProps = Omit<UserAvatarProps, 'alt' | 'name'> & {
   name: string
   /** Screen-reader name, e.g. "Originated by Ada"; defaults to the name. */
@@ -167,7 +189,7 @@ export function PersonAvatar({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span aria-label={ariaLabel ?? name} className='inline-flex'>
+        <span aria-label={ariaLabel ?? name} className={AVATAR_BOX_CLASS}>
           <UserAvatar {...avatarProps} size={size} name={name} alt='' />
         </span>
       </TooltipTrigger>
