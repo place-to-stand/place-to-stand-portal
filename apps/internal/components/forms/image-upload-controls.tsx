@@ -63,10 +63,24 @@ const FRAME_CLASSES: Record<ImageUploadShape, string> = {
   circle: '',
 }
 
-/** The frame fill for an image made for one background. */
+/**
+ * An image made for one background: the frame fill, and border and icon
+ * colours that follow that fill rather than the theme, so hover reads on a
+ * white tile in dark mode and on a near-black one in light mode.
+ */
 const GROUND_CLASSES = {
-  light: 'bg-white',
-  dark: 'bg-brand-bg',
+  light: {
+    fill: 'bg-white',
+    empty:
+      'border-black/25 text-black/40 hover:border-black/50 hover:text-black/75',
+    filled: 'hover:border-black/40',
+  },
+  dark: {
+    fill: 'bg-brand-bg',
+    empty:
+      'border-white/25 text-white/45 hover:border-white/50 hover:text-white/80',
+    filled: 'hover:border-white/40',
+  },
 } as const
 
 /** True while the drag carries files (not text or a link). */
@@ -100,6 +114,8 @@ export function ImageUploadControls({
   const hintId = useId()
   const [isDragOver, setIsDragOver] = useState(false)
   const hasImage = image !== null
+  const groundClasses =
+    ground && shape !== 'circle' ? GROUND_CLASSES[ground] : null
   const locked = disabled || isUploading
   const reason = locked
     ? 'Please wait for the current request to finish.'
@@ -153,10 +169,14 @@ export function ImageUploadControls({
               disabled && !isUploading ? 'disabled:opacity-50' : null,
               SHAPE_CLASSES[shape],
               FRAME_CLASSES[shape],
-              ground && shape !== 'circle' ? GROUND_CLASSES[ground] : null,
+              groundClasses?.fill,
               hasImage
-                ? 'hover:border-foreground/30'
-                : 'border-muted-foreground/40 text-muted-foreground hover:border-foreground/30 hover:text-foreground border-dashed',
+                ? (groundClasses?.filled ?? 'hover:border-foreground/30')
+                : cn(
+                    'border-dashed',
+                    groundClasses?.empty ??
+                      'border-muted-foreground/40 text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                  ),
               isDragOver ? 'border-primary bg-primary/5 border-dashed' : null
             )}
           >

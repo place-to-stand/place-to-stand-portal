@@ -11,19 +11,20 @@ export {
   saveConnectionToken,
 } from './connections'
 export {
-  listCompanyProjects,
+  contractOwner,
   listContractCandidates,
+  listContractProjectOptions,
   projectsBelongTo,
 } from './contract-projects'
 export {
   activateContract,
-  createContract,
   getContractSetup,
   markBaseline,
   setContractProjects,
   setPosthogProjects,
   setReviewPolicy,
 } from './contracts'
+export { createContract } from './contract-create'
 export {
   getFindingDetail,
   listFindings,
@@ -33,7 +34,7 @@ export {
   findingBelongsTo,
   getMemoryDetail,
   insertMemory,
-  isMonitoredCompany,
+  isMonitoredContract,
   listMemories,
   listMemoryClients,
 } from './memories'

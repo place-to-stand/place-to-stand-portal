@@ -4,7 +4,7 @@ import { desc, eq, sql } from 'drizzle-orm'
 
 import { db, type DbTx } from '@/lib/db'
 import {
-  companies,
+  managedServiceConfigs,
   managedServiceFindings,
   managedServiceRunFindings,
   managedServiceRuns,
@@ -20,11 +20,13 @@ import type {
 
 import { findingRowFields } from './finding-fields'
 
-export async function listFindings(companyId: string): Promise<MsFindingRow[]> {
+export async function listFindings(
+  contractId: string
+): Promise<MsFindingRow[]> {
   const rows = await db
     .select(findingRowFields())
     .from(managedServiceFindings)
-    .where(eq(managedServiceFindings.companyId, companyId))
+    .where(eq(managedServiceFindings.configId, contractId))
   return rows.map(r => ({ ...r, job: r.job as MsJob }))
 }
 
@@ -34,8 +36,8 @@ export async function getFindingDetail(
   const [row] = await db
     .select({
       ...findingRowFields(),
-      companyName: companies.name,
-      companySlug: companies.slug,
+      contractName: managedServiceConfigs.name,
+      contractSlug: managedServiceConfigs.slug,
       evidence: managedServiceFindings.evidence,
       suggestedFix: managedServiceFindings.suggestedFix,
       missedRuns: managedServiceFindings.missedRuns,
@@ -46,7 +48,10 @@ export async function getFindingDetail(
       decidedAt: managedServiceFindings.decidedAt,
     })
     .from(managedServiceFindings)
-    .innerJoin(companies, eq(companies.id, managedServiceFindings.companyId))
+    .innerJoin(
+      managedServiceConfigs,
+      eq(managedServiceConfigs.id, managedServiceFindings.configId)
+    )
     .leftJoin(users, eq(users.id, managedServiceFindings.decidedBy))
     .where(eq(managedServiceFindings.id, id))
   if (!row) return null
@@ -72,7 +77,7 @@ export async function getFindingDetail(
   return {
     ...row,
     job: row.job as MsJob,
-    companySlug: row.companySlug ?? '',
+    contractSlug: row.contractSlug,
     history: history.map(h => ({ ...h, runKind: h.runKind as MsRunKind })),
   }
 }

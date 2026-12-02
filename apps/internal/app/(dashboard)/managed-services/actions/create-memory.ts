@@ -13,7 +13,7 @@ import type { MsMemoryScope } from '@/lib/managed-services/types'
 import {
   findingBelongsTo,
   insertMemory,
-  isMonitoredCompany,
+  isMonitoredContract,
 } from '@/lib/queries/managed-services'
 
 export type CreateMemoryResult = {
@@ -41,13 +41,13 @@ export async function createMemory(
       fieldErrors,
     }
   }
-  const { companyId, kind, title, body, repo, path, findingId } = parsed.data
+  const { contractId, kind, title, body, repo, path, findingId } = parsed.data
 
-  if (!(await isMonitoredCompany(companyId))) {
-    return { fieldErrors: { companyId: ['This client isn’t monitored.'] } }
+  if (!(await isMonitoredContract(contractId))) {
+    return { fieldErrors: { contractId: ['This contract doesn’t exist.'] } }
   }
   const finding = findingId
-    ? await findingBelongsTo(findingId, companyId)
+    ? await findingBelongsTo(findingId, contractId)
     : null
   if (findingId && !finding) {
     return { fieldErrors: { findingId: ['Pick a finding of this client.'] } }
@@ -59,7 +59,7 @@ export async function createMemory(
     ...(finding ? { findingKey: finding.key } : {}),
   }
   const saved = await insertMemory({
-    companyId,
+    contractId,
     kind,
     title,
     scope,

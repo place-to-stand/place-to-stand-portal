@@ -53,7 +53,7 @@ export type StartRunResult =
  * and is skipped, then asks the runner to start it.
  */
 export async function startRun(input: {
-  companyId: string
+  contractId: string
   kind: MsRunKind
   trigger: 'MANUAL' | 'SCHEDULED'
   scheduledFor?: string
@@ -70,7 +70,7 @@ export async function startRun(input: {
   const [run] = await db
     .insert(managedServiceRuns)
     .values({
-      companyId: input.companyId,
+      configId: input.contractId,
       kind: input.kind,
       trigger: input.trigger,
       scheduledFor: input.scheduledFor ?? null,
@@ -87,8 +87,8 @@ export async function startRun(input: {
   }
 
   try {
-    const client = await runnerClientOf(input.companyId)
-    if (!client) throw new RunnerError('This client isn’t monitored.')
+    const client = await runnerClientOf(input.contractId)
+    if (!client) throw new RunnerError('This contract doesn’t exist.')
     const workflowRunId = await startRunnerRun(client, input.kind)
     await db
       .update(managedServiceRuns)
@@ -129,10 +129,7 @@ export async function claimDueSchedules(now = new Date()) {
       .innerJoin(
         managedServiceConfigs,
         and(
-          eq(
-            managedServiceConfigs.companyId,
-            managedServiceSchedules.companyId
-          ),
+          eq(managedServiceConfigs.id, managedServiceSchedules.configId),
           isNull(managedServiceConfigs.deletedAt),
           eq(managedServiceConfigs.enabled, true),
           // Schedules start once the contract is activated.
@@ -148,7 +145,7 @@ export async function claimDueSchedules(now = new Date()) {
       .for('update', { of: managedServiceSchedules, skipLocked: true })
     if (!due.length) return []
 
-    const companyIds = [...new Set(due.map(d => d.companyId))]
+    const contractIds = [...new Set(due.map(d => d.contractId))]
     // Every schedule of these clients as it stood before this claim, and
     // the scheduled runs that already started lately, for the overlap rule.
     const [all, ran] = await Promise.all([
@@ -157,20 +154,20 @@ export async function claimDueSchedules(now = new Date()) {
         .from(managedServiceSchedules)
         .where(
           and(
-            inArray(managedServiceSchedules.companyId, companyIds),
+            inArray(managedServiceSchedules.configId, contractIds),
             isNull(managedServiceSchedules.deletedAt)
           )
         ),
       tx
         .select({
-          companyId: managedServiceRuns.companyId,
+          contractId: managedServiceRuns.configId,
           kind: managedServiceRuns.kind,
           scheduledFor: managedServiceRuns.scheduledFor,
         })
         .from(managedServiceRuns)
         .where(
           and(
-            inArray(managedServiceRuns.companyId, companyIds),
+            inArray(managedServiceRuns.configId, contractIds),
             eq(managedServiceRuns.trigger, 'SCHEDULED'),
             ne(managedServiceRuns.status, 'FAILED'),
             gte(
@@ -183,7 +180,7 @@ export async function claimDueSchedules(now = new Date()) {
     const schedules = all.map(toSchedule)
 
     const slots: {
-      companyId: string
+      contractId: string
       kind: MsRunKind
       scheduledFor: string
     }[] = []
@@ -203,7 +200,7 @@ export async function claimDueSchedules(now = new Date()) {
 
       const alreadyRan = new Map<string, MsRunKind[]>()
       for (const r of ran) {
-        if (r.companyId !== s.companyId || !r.scheduledFor) continue
+        if (r.contractId !== s.contractId || !r.scheduledFor) continue
         const day = msDayOf(r.scheduledFor)
         alreadyRan.set(day, [
           ...(alreadyRan.get(day) ?? []),
@@ -211,7 +208,7 @@ export async function claimDueSchedules(now = new Date()) {
         ])
       }
       const planned = msPlanRuns(
-        schedules.filter(o => o.companyId === s.companyId),
+        schedules.filter(o => o.contractId === s.contractId),
         { until: new Date(slot.getTime() + 1.5 * DAY_MS), alreadyRan }
       ).find(r => r.scheduleId === s.id && r.at === slot.toISOString())
       if (planned?.state === 'cancelled' || planned?.state === 'skipped') {
@@ -219,7 +216,11 @@ export async function claimDueSchedules(now = new Date()) {
       }
       // One run per report the slot asks for.
       for (const kind of s.kinds) {
-        slots.push({ companyId: s.companyId, kind, scheduledFor: s.nextRunAt })
+        slots.push({
+          contractId: s.contractId,
+          kind,
+          scheduledFor: s.nextRunAt,
+        })
       }
     }
     return slots
@@ -233,11 +234,11 @@ export async function claimDueSchedules(now = new Date()) {
  * running, so overlapping syncs import it once. Returns how many finished
  * and how many reported new progress.
  */
-export async function syncRunningRuns(companyId?: string) {
+export async function syncRunningRuns(contractId?: string) {
   const running = await db
     .select({
       id: managedServiceRuns.id,
-      companyId: managedServiceRuns.companyId,
+      contractId: managedServiceRuns.configId,
       kind: managedServiceRuns.kind,
       workflowRunId: managedServiceRuns.workflowRunId,
       startedAt: managedServiceRuns.startedAt,
@@ -246,7 +247,7 @@ export async function syncRunningRuns(companyId?: string) {
     .where(
       and(
         eq(managedServiceRuns.status, 'RUNNING'),
-        companyId ? eq(managedServiceRuns.companyId, companyId) : undefined
+        contractId ? eq(managedServiceRuns.configId, contractId) : undefined
       )
     )
 

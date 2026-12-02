@@ -41,13 +41,13 @@ const list = (items: string[]) =>
  * projects are set here.
  */
 export function SetupProjects({
-  companyId,
+  contractId,
   apps,
-  companyProjects,
+  projectOptions,
 }: {
-  companyId: string
+  contractId: string
   apps: MsApp[]
-  companyProjects: { id: string; name: string }[]
+  projectOptions: { id: string; name: string }[]
 }) {
   const { toast } = useToast()
   const [editing, setEditing] = useState(false)
@@ -58,7 +58,7 @@ export function SetupProjects({
   const save = () =>
     startTransition(async () => {
       const result = await saveContractProjects({
-        companyId,
+        contractId,
         projectIds: picked,
       })
       if (result.error) {
@@ -144,11 +144,12 @@ export function SetupProjects({
           <DialogHeader>
             <DialogTitle>Projects to monitor</DialogTitle>
             <DialogDescription>
-              The company’s projects. A full report covers every one picked.
+              The projects this contract can monitor. A full report covers every
+              one picked.
             </DialogDescription>
           </DialogHeader>
           <ProjectChecklist
-            projects={companyProjects}
+            projects={projectOptions}
             value={picked}
             onChange={setPicked}
             disabled={pending}
@@ -169,7 +170,7 @@ export function SetupProjects({
       </Dialog>
       {posthogFor ? (
         <PosthogProjectsDialog
-          companyId={companyId}
+          contractId={contractId}
           project={posthogFor}
           open
           onOpenChange={next => !next && setPosthogFor(null)}

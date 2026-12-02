@@ -83,7 +83,7 @@ export function RunSheet({
             <div className='flex flex-col gap-6 px-6 pt-6 pb-8'>
               <SheetSection>
                 <dl className={MS_KV_GRID}>
-                  <MsKv label='Client' value={run.companyName} />
+                  <MsKv label='Contract' value={run.contractName} />
                   <MsKv
                     label='Took'
                     value={msDuration(run.startedAt, run.completedAt)}

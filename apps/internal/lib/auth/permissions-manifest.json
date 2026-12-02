@@ -470,43 +470,43 @@
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/findings",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/findings/page.tsx",
+    "name": "/managed-services/[contractSlug]/findings",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/findings/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/memory",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/memory/page.tsx",
+    "name": "/managed-services/[contractSlug]/memory",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/memory/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/page.tsx",
+    "name": "/managed-services/[contractSlug]",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/runs",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/runs/page.tsx",
+    "name": "/managed-services/[contractSlug]/runs",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/runs/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/schedule",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/schedule/page.tsx",
+    "name": "/managed-services/[contractSlug]/schedule",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/schedule/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/setup",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/setup/page.tsx",
+    "name": "/managed-services/[contractSlug]/setup",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/setup/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },

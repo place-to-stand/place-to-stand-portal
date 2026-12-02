@@ -29,9 +29,11 @@ export type MsApp = {
 }
 
 export type MsClientRow = {
-  companyId: string
+  contractId: string
   name: string
-  /** Billed (a client in the portal's sense), for its icon's state dot. */
+  /** For our own (internal) projects: no company. */
+  internal: boolean
+  /** Its company is billed (a client in the portal's sense), for its icon's state dot. */
   isClient: boolean
   /** When any job last ran, and when the next run is due (null: not scheduled). */
   lastRunAt: string | null
@@ -111,8 +113,8 @@ export type MsFindingRow = {
 }
 
 export type MsFindingDetail = MsFindingRow & {
-  companyName: string
-  companySlug: string
+  contractName: string
+  contractSlug: string
   evidence: string
   suggestedFix: string | null
   missedRuns: number
@@ -136,9 +138,9 @@ export type MsFindingDetail = MsFindingRow & {
 
 export type MsRunDetail = {
   id: string
-  companyId: string
-  companyName: string
-  companySlug: string
+  contractId: string
+  contractName: string
+  contractSlug: string
   kind: MsRunKind
   workflowRunId: string | null
   status: MsRunStatus
@@ -205,11 +207,11 @@ export type MsMemory = {
 }
 
 export type MsMemoryDetail = MsMemory & {
-  companyId: string
-  companyName: string
+  contractId: string
+  contractName: string
 }
 
-/** A monitored client as the memory form's pickers need it. */
+/** A contract as the memory form's pickers need it. */
 export type MsMemoryClient = {
   id: string
   name: string

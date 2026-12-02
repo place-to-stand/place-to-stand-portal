@@ -16,10 +16,10 @@ export function MemorySheetWrapper({
 }: SheetWrapperProps) {
   const router = useRouter()
   const data = useSheetInit('memory', value)
-  // A client's Memory tab passes its id along.
-  const initialCompanyId = useCreatePrefill(value, aux, [
-    'memoryCompanyId',
-  ] as const).memoryCompanyId
+  // A contract's Memory tab passes its id along.
+  const initialContractId = useCreatePrefill(value, aux, [
+    'memoryContractId',
+  ] as const).memoryContractId
 
   if (!data) {
     return null
@@ -29,7 +29,7 @@ export function MemorySheetWrapper({
     <MemorySheet
       memory={data.memory}
       clients={data.clients}
-      initialCompanyId={initialCompanyId}
+      initialContractId={initialContractId}
       open={open}
       onOpenChange={next => {
         if (!next) {

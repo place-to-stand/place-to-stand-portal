@@ -7,7 +7,7 @@ import { assertCan } from '@/lib/auth/permissions'
 import { NotFoundError } from '@/lib/errors/http'
 import {
   getContractSetup,
-  listCompanyProjects,
+  listContractProjectOptions,
   listContractCandidates,
   getFindingDetail,
   getManagedClientBySlug,
@@ -33,23 +33,23 @@ export const fetchManagedClient = cache(async (user: AppUser, slug: string) => {
 })
 
 export const fetchManagedRuns = cache(
-  async (user: AppUser, companyId: string) => {
+  async (user: AppUser, contractId: string) => {
     assertCan(user, 'managed_services.manage')
-    return listRuns(companyId)
+    return listRuns(contractId)
   }
 )
 
 export const fetchManagedFindings = cache(
-  async (user: AppUser, companyId: string) => {
+  async (user: AppUser, contractId: string) => {
     assertCan(user, 'managed_services.manage')
-    return listFindings(companyId)
+    return listFindings(contractId)
   }
 )
 
 export const fetchManagedMemories = cache(
-  async (user: AppUser, companyId: string) => {
+  async (user: AppUser, contractId: string) => {
     assertCan(user, 'managed_services.manage')
-    return listMemories(companyId)
+    return listMemories(contractId)
   }
 )
 
@@ -80,9 +80,9 @@ export const fetchMemoryClients = cache(async (user: AppUser) => {
 })
 
 export const fetchContractSetup = cache(
-  async (user: AppUser, companyId: string) => {
+  async (user: AppUser, contractId: string) => {
     assertCan(user, 'managed_services.manage')
-    return getContractSetup(companyId)
+    return getContractSetup(contractId)
   }
 )
 
@@ -91,9 +91,9 @@ export const fetchContractCandidates = cache(async (user: AppUser) => {
   return listContractCandidates()
 })
 
-export const fetchCompanyProjects = cache(
-  async (user: AppUser, companyId: string) => {
+export const fetchContractProjectOptions = cache(
+  async (user: AppUser, contractId: string) => {
     assertCan(user, 'managed_services.manage')
-    return listCompanyProjects(companyId)
+    return listContractProjectOptions(contractId)
   }
 )

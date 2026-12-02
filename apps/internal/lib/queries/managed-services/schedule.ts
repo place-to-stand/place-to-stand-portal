@@ -13,7 +13,7 @@ import type { MsRunKind } from '@/lib/managed-services/types'
 
 export const SCHEDULE_FIELDS = {
   id: managedServiceSchedules.id,
-  companyId: managedServiceSchedules.companyId,
+  contractId: managedServiceSchedules.configId,
   kinds: managedServiceSchedules.kinds,
   cadence: managedServiceSchedules.cadence,
   nextRunAt: managedServiceSchedules.nextRunAt,
@@ -24,27 +24,27 @@ export const SCHEDULE_FIELDS = {
 
 export const toSchedule = (r: {
   id: string
-  companyId: string
+  contractId: string
   kinds: string[]
   cadence: MsCadence
   nextRunAt: string
   skips: string[]
   forced: string[]
   overlap: MsOverlap | null
-}): MsSchedule & { companyId: string } => ({
+}): MsSchedule & { contractId: string } => ({
   ...r,
   kinds: r.kinds as MsRunKind[],
 })
 
 /** These clients' schedules, oldest first. */
-export async function listSchedules(companyIds: string[]) {
-  if (!companyIds.length) return []
+export async function listSchedules(contractIds: string[]) {
+  if (!contractIds.length) return []
   const rows = await db
     .select(SCHEDULE_FIELDS)
     .from(managedServiceSchedules)
     .where(
       and(
-        inArray(managedServiceSchedules.companyId, companyIds),
+        inArray(managedServiceSchedules.configId, contractIds),
         isNull(managedServiceSchedules.deletedAt)
       )
     )
@@ -52,10 +52,10 @@ export async function listSchedules(companyIds: string[]) {
   return rows.map(toSchedule)
 }
 
-const mine = (companyId: string, scheduleId: string) =>
+const mine = (contractId: string, scheduleId: string) =>
   and(
     eq(managedServiceSchedules.id, scheduleId),
-    eq(managedServiceSchedules.companyId, companyId),
+    eq(managedServiceSchedules.configId, contractId),
     isNull(managedServiceSchedules.deletedAt)
   )
 
@@ -65,7 +65,7 @@ const mine = (companyId: string, scheduleId: string) =>
  * Returns the schedule's id, or null when the client or schedule is gone.
  */
 export async function saveSchedule(
-  companyId: string,
+  contractId: string,
   input: {
     id?: string
     cadence: MsCadence
@@ -82,7 +82,7 @@ export async function saveSchedule(
     .from(managedServiceConfigs)
     .where(
       and(
-        eq(managedServiceConfigs.companyId, companyId),
+        eq(managedServiceConfigs.id, contractId),
         isNull(managedServiceConfigs.deletedAt)
       )
     )
@@ -101,30 +101,30 @@ export async function saveSchedule(
       ? await tx
           .update(managedServiceSchedules)
           .set(values)
-          .where(mine(companyId, input.id))
+          .where(mine(contractId, input.id))
           .returning({ id: managedServiceSchedules.id })
       : await tx
           .insert(managedServiceSchedules)
-          .values({ ...values, companyId, createdBy: userId })
+          .values({ ...values, configId: contractId, createdBy: userId })
           .returning({ id: managedServiceSchedules.id })
     if (!row) return null
     for (const other of others) {
       await tx
         .update(managedServiceSchedules)
         .set({ overlap: other.overlap, updatedAt: values.updatedAt })
-        .where(mine(companyId, other.id))
+        .where(mine(contractId, other.id))
     }
     return row.id
   })
 }
 
 /** Stops a schedule: none of its upcoming runs happen. */
-export async function deleteSchedule(companyId: string, scheduleId: string) {
+export async function deleteSchedule(contractId: string, scheduleId: string) {
   const now = new Date().toISOString()
   const [row] = await db
     .update(managedServiceSchedules)
     .set({ deletedAt: now, updatedAt: now })
-    .where(mine(companyId, scheduleId))
+    .where(mine(contractId, scheduleId))
     .returning({ id: managedServiceSchedules.id })
   return Boolean(row)
 }
@@ -147,7 +147,7 @@ function isUpcomingSlot(
  * carries on), `forced` runs it although the overlap rule would skip it.
  */
 export async function markScheduledSlot(
-  companyId: string,
+  contractId: string,
   scheduleId: string,
   slot: string,
   list: 'skips' | 'forced',
@@ -157,7 +157,7 @@ export async function markScheduledSlot(
     const [s] = await tx
       .select(SCHEDULE_FIELDS)
       .from(managedServiceSchedules)
-      .where(mine(companyId, scheduleId))
+      .where(mine(contractId, scheduleId))
       .for('update')
     const at = new Date(slot).getTime()
     if (!s || Number.isNaN(at) || !isUpcomingSlot(s, at)) return false

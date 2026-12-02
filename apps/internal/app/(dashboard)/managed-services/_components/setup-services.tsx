@@ -24,6 +24,8 @@ import {
 import {
   msNeededServices,
   msServiceState,
+  msTokenDue,
+  msTokenReplaceBy,
   type MsContractSetup,
   type MsReviewPolicy,
   type MsServiceState,
@@ -59,6 +61,19 @@ function StateBadge({ state }: { state: MsServiceState }) {
   }
 }
 
+/** A token near or past its replace-by date (tokens live 90 days). */
+function ReplaceBadge({ savedAt }: { savedAt: string }) {
+  const due = msTokenDue(savedAt)
+  if (due === 'ok') return null
+  return due === 'due' ? (
+    <Badge variant='destructive'>Replace now</Badge>
+  ) : (
+    <Badge variant='outline' className={BADGE_TINTS.amber}>
+      Replace soon
+    </Badge>
+  )
+}
+
 const POLICY_LABELS: Record<MsReviewPolicy, string> = {
   required: 'Required: an unapproved merge is a finding',
   not_required: 'Not required: solo workflow',
@@ -75,7 +90,7 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
   const test = (service: MsService) =>
     startTransition(async () => {
       const result = await testServiceConnection({
-        companyId: setup.companyId,
+        contractId: setup.contractId,
         service,
       })
       const failed = result.error ?? result.testError
@@ -93,7 +108,7 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
   const setPolicy = (policy: string) =>
     startTransition(async () => {
       const result = await saveReviewPolicy({
-        companyId: setup.companyId,
+        contractId: setup.contractId,
         policy,
       })
       if (result.error) {
@@ -118,11 +133,14 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
                 <div className='flex items-center gap-2'>
                   <span className='text-sm font-medium'>{meta.label}</span>
                   <StateBadge state={state} />
+                  {connection ? (
+                    <ReplaceBadge savedAt={connection.tokenSavedAt} />
+                  ) : null}
                 </div>
                 <p className='text-muted-foreground text-xs'>
                   {meta.monitors}
                   {connection
-                    ? ` · Token …${connection.tokenHint}, saved ${formatCalendarDate(connection.tokenSavedAt, MS_TIMESTAMP_STYLE)}`
+                    ? ` · Token …${connection.tokenHint}, saved ${formatCalendarDate(connection.tokenSavedAt, MS_TIMESTAMP_STYLE)} · Replace by ${formatCalendarDate(msTokenReplaceBy(connection.tokenSavedAt))}`
                     : ''}
                 </p>
                 {connection?.testError ? (
@@ -176,7 +194,7 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
       </div>
       {editing ? (
         <ServiceTokenDialog
-          companyId={setup.companyId}
+          contractId={setup.contractId}
           service={editing}
           replacing={byService.has(editing)}
           open

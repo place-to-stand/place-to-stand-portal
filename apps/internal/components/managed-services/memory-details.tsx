@@ -20,7 +20,7 @@ export function MemoryDetails({ memory }: { memory: MsMemoryDetail }) {
         <SheetSection>
           <p className='text-sm whitespace-pre-wrap'>{memory.body}</p>
           <dl className={MS_KV_GRID}>
-            <MsKv label='Client' value={memory.companyName} />
+            <MsKv label='Contract' value={memory.contractName} />
             <MsKv label='Kind' value={MS_MEMORY_KIND_LABELS[memory.kind]} />
             <MsKv label='Added by' value={memory.createdBy} />
             <MsKv label='Added' value={formatCalendarDate(memory.createdAt)} />

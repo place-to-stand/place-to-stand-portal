@@ -12,9 +12,9 @@ export const metadata: Metadata = { title: 'Schedule | Managed services' }
 /** A client's schedules and their next runs, across every schedule. */
 export default async function ManagedClientSchedulePage({
   params,
-}: PageProps<'/managed-services/[companySlug]/schedule'>) {
-  const { companySlug } = await params
-  const { client, tabs, breadcrumbs } = await loadClientPage(companySlug)
+}: PageProps<'/managed-services/[contractSlug]/schedule'>) {
+  const { contractSlug } = await params
+  const { client, tabs, breadcrumbs } = await loadClientPage(contractSlug)
   const runs = client.upcoming.filter(
     r => r.state === 'scheduled' || r.state === 'duplicate'
   )
@@ -27,14 +27,14 @@ export default async function ManagedClientSchedulePage({
       count={{ label: 'upcoming runs', total: runs.length }}
       primaryAction={
         <NewScheduleButton
-          companyId={client.companyId}
+          contractId={client.contractId}
           schedules={client.schedules}
         />
       }
     >
       <PagePanel className='space-y-4'>
         <ScheduleView
-          companyId={client.companyId}
+          contractId={client.contractId}
           schedules={client.schedules}
           undecided={client.undecided}
           upcoming={client.upcoming}

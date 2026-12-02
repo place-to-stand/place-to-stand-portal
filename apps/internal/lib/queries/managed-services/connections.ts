@@ -20,15 +20,15 @@ import {
  * and how their last test went; the tokens themselves are in Vault.
  */
 
-const live = (companyId: string) =>
+const live = (contractId: string) =>
   and(
-    eq(managedServiceConfigs.companyId, companyId),
+    eq(managedServiceConfigs.id, contractId),
     isNull(managedServiceConfigs.deletedAt),
     isNull(managedServiceConnections.deletedAt)
   )
 
 export async function listConnections(
-  companyId: string
+  contractId: string
 ): Promise<MsConnection[]> {
   return db
     .select({
@@ -43,13 +43,13 @@ export async function listConnections(
       managedServiceConfigs,
       eq(managedServiceConfigs.id, managedServiceConnections.configId)
     )
-    .where(live(companyId))
+    .where(live(contractId))
     .orderBy(asc(managedServiceConnections.service))
 }
 
 /** Stores (or replaces) a service's token; its test result starts over. */
 export async function saveConnectionToken(
-  companyId: string,
+  contractId: string,
   service: MsService,
   token: string,
   userId: string
@@ -59,7 +59,7 @@ export async function saveConnectionToken(
     .from(managedServiceConfigs)
     .where(
       and(
-        eq(managedServiceConfigs.companyId, companyId),
+        eq(managedServiceConfigs.id, contractId),
         isNull(managedServiceConfigs.deletedAt)
       )
     )
@@ -115,7 +115,7 @@ export async function saveConnectionToken(
 
 /** Records a test: null error means it passed. */
 export async function recordConnectionTest(
-  companyId: string,
+  contractId: string,
   service: MsService,
   error: string | null
 ) {
@@ -125,7 +125,7 @@ export async function recordConnectionTest(
     .from(managedServiceConfigs)
     .where(
       and(
-        eq(managedServiceConfigs.companyId, companyId),
+        eq(managedServiceConfigs.id, contractId),
         isNull(managedServiceConfigs.deletedAt)
       )
     )
@@ -143,7 +143,7 @@ export async function recordConnectionTest(
 }
 
 /** The contract's tokens, by service. Server-side only: test or seal them. */
-export async function readContractTokens(companyId: string) {
+export async function readContractTokens(contractId: string) {
   const rows = await db
     .select({
       service: managedServiceConnections.service,
@@ -154,7 +154,7 @@ export async function readContractTokens(companyId: string) {
       managedServiceConfigs,
       eq(managedServiceConfigs.id, managedServiceConnections.configId)
     )
-    .where(live(companyId))
+    .where(live(contractId))
   const secrets = await readVaultSecrets(rows.map(r => r.vaultSecretId))
   const tokens: Partial<Record<MsService, string>> = {}
   for (const r of rows) {
