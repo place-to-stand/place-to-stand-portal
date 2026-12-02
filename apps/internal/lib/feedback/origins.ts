@@ -68,6 +68,16 @@ export function isFeedbackOriginAllowed(
  * Parses the websites an admin typed (one per line, or separated by commas)
  * into a clean list, or the entries that aren't websites.
  */
+/** The websites in typed text that parse, deduplicated; the rest dropped. */
+export function validFeedbackOrigins(input: string): string[] {
+  const origins: string[] = []
+  for (const entry of input.split(/[\n,]+/)) {
+    const origin = normalizeOrigin(entry)
+    if (origin && !origins.includes(origin)) origins.push(origin)
+  }
+  return origins
+}
+
 export function parseFeedbackOriginsInput(
   input: string
 ): { ok: true; origins: string[] } | { ok: false; invalid: string[] } {

@@ -9,7 +9,7 @@ import type { ParsedSort } from '@/lib/pagination/sort'
 import type { ProjectSortField } from './sort'
 
 /** A project row as these queries select it (`projectFields`): every column
- * but the feedback settings, which only the Feedback tab reads. */
+ * but the feedback settings, which only the project sheet's Feedback section reads. */
 export type SelectProject = Omit<
   typeof projects.$inferSelect,
   'feedbackEnabled' | 'feedbackOrigins' | 'feedbackForPortal'

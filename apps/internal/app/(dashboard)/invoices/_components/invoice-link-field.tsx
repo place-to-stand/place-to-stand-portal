@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useId, useState } from 'react'
+import { useId } from 'react'
 import { Check, Copy, ExternalLink, SquareArrowOutUpRight } from 'lucide-react'
 
 import { Input } from '@placetostand/ui/input'
 import { Label } from '@placetostand/ui/label'
 import { RowActionButton } from '@placetostand/ui/row-action-button'
+import { useCopyTick } from '@/lib/clipboard/use-copy-tick'
 import { invoicePreviewHref, invoiceShareHref } from '@/lib/invoices/links'
 
 /**
@@ -24,22 +25,11 @@ export function InvoiceLinkField({
 }) {
   // Ids per sheet: two sheets of a kind can be open in the stack.
   const invoiceClientLinkId = useId()
-  const [copied, setCopied] = useState(false)
   const url = shareToken
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}${invoiceShareHref(shareToken)}`
     : null
 
-  const handleCopy = useCallback(() => {
-    if (!url) return
-    navigator.clipboard.writeText(url).then(
-      () => {
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-      },
-      // Refused (permissions, insecure page): show no "Copied" tick.
-      () => setCopied(false)
-    )
-  }, [url])
+  const { copied, copy: handleCopy } = useCopyTick(url)
 
   return (
     <div className='space-y-2'>

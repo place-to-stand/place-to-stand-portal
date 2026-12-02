@@ -48,6 +48,8 @@ import { creatableProjectTypes } from '@/lib/auth/capabilities'
 
 import { SHEET_SIDE_COLUMN_CLASSES } from '@/components/ui/sheet'
 import { GitHubReposSection, type PendingRepo } from './github-repos-section'
+import { roleCan } from '@/lib/auth/capabilities'
+import { ProjectFeedbackSection } from './project-feedback-section'
 import { ProjectMembersField } from './project-members-field'
 import {
   IntegrationLinksSection,
@@ -639,6 +641,14 @@ export function ProjectSheetForm(props: ProjectSheetFormProps) {
                 onPendingLinksChange={setPendingLinks}
                 onRemovedLinkIdsChange={setRemovedLinkIds}
               />
+
+              {role && roleCan(role, 'feedback.manage') ? (
+                <ProjectFeedbackSection
+                  form={form}
+                  projectId={projectId}
+                  disabled={fieldState.owner.disabled}
+                />
+              ) : null}
             </div>
           </div>
         ) : null}

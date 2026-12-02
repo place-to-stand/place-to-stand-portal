@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { ensureClientCompany } from '@/lib/companies/billing/ensure-client-company'
 import { eq } from 'drizzle-orm'
 
@@ -10,12 +11,17 @@ import { projectCreatedEvent, projectUpdatedEvent } from '@/lib/activity/events'
 import { trackSettingsServerInteraction } from '@/lib/posthog/server'
 import { db, uniqueViolation, type DbTx } from '@/lib/db'
 import { projects } from '@/lib/db/schema'
+import type { ProjectFeedbackSettings } from '@/lib/queries/feedback-settings'
 import {
   assertValidProjectMemberIds,
   InvalidProjectMemberError,
   logProjectMembersChanged,
   writeProjectMembers,
 } from '@/lib/projects/members'
+import {
+  logProjectFeedbackChanges,
+  writeProjectFeedbackChanges,
+} from '@/lib/projects/sheet/project-feedback-changes'
 import { diffProjectFields } from '@/lib/projects/sheet/project-field-changes'
 import {
   logProjectLinkChanges,
@@ -25,7 +31,6 @@ import {
   type WrittenLinkChanges,
 } from '@/lib/projects/sheet/project-link-changes'
 import {
-  generateUniqueProjectSlug,
   projectSchema,
   projectSlugExists,
   PROJECT_SAVED_ELSEWHERE,
@@ -42,16 +47,23 @@ import {
 } from '@/lib/sheets/save-conflict/server'
 
 import {
+  insertProject,
+  loadProjectFields,
+  PORTAL_FEEDBACK_INDEX,
+  PORTAL_FEEDBACK_TAKEN,
+  PROJECT_SLUG_INDEX,
+  feedbackToSave,
+} from './save-project-rows'
+import {
   revalidateProjectDetailRoutes,
   revalidateProjectSettings,
 } from './shared'
 
-const INSERT_RETRY_LIMIT = 3
-const PROJECT_SLUG_INDEX = 'idx_projects_slug'
-
 type RelatedWrites = {
   members: { added: string[]; removed: string[] }
   links: WrittenLinkChanges
+  /** The feedback settings saved, when they changed. */
+  feedback: ProjectFeedbackSettings | null
 }
 
 /**
@@ -69,7 +81,11 @@ export async function saveProject(
 
   if (!parsed.success) {
     const { fieldErrors, formErrors } = parsed.error.flatten()
-    const message = formErrors[0] ?? 'Please correct the highlighted fields.'
+    const message =
+      formErrors[0] ??
+      // The Feedback section checks the same rules before it sends.
+      fieldErrors.feedback?.[0] ??
+      'Please correct the highlighted fields.'
 
     return { error: message, fieldErrors }
   }
@@ -98,6 +114,7 @@ export async function saveProject(
   const memberIds = canManage ? parsed.data.memberIds : undefined
   const repoLinks = canManage ? parsed.data.repoLinks : undefined
   const integrationLinks = canManage ? parsed.data.integrationLinks : undefined
+  const feedback = feedbackToSave(user, parsed.data)
 
   if (memberIds !== undefined) {
     try {
@@ -135,6 +152,8 @@ export async function saveProject(
     startsOn: startsOn ?? null,
     endsOn: endsOn ?? null,
     ownerId: ownerId ?? null,
+    // Only an internal project takes the portal's feedback, sent or not.
+    ...(projectType === 'INTERNAL' ? {} : { feedbackForPortal: false }),
   }
 
   const result = await trackSettingsServerInteraction<ProjectActionResult>(
@@ -169,7 +188,14 @@ export async function saveProject(
       }
 
       const writeRelated = (tx: DbTx, projectId: string) =>
-        writeRelatedRows(tx, projectId, user.id, memberIds, links.prepared)
+        writeRelatedRows(
+          tx,
+          projectId,
+          user.id,
+          memberIds,
+          links.prepared,
+          feedback
+        )
 
       if (!id) {
         const created = await insertProject(
@@ -191,7 +217,10 @@ export async function saveProject(
           targetCompanyId: companyId,
           metadata: event.metadata,
         })
-        await logRelatedChanges(user, created.projectId, created.related)
+        await logRelatedChanges(user, created.projectId, created.related, {
+          name: trimmedName,
+          companyId,
+        })
         return { projectId: created.projectId }
       }
 
@@ -236,6 +265,9 @@ export async function saveProject(
         if (uniqueViolation(error) === PROJECT_SLUG_INDEX) {
           return { error: 'Another project already uses this slug.' }
         }
+        if (uniqueViolation(error) === PORTAL_FEEDBACK_INDEX) {
+          return { error: PORTAL_FEEDBACK_TAKEN }
+        }
         console.error('Failed to update project', error)
         return { error: 'Unable to update project.' }
       }
@@ -262,7 +294,10 @@ export async function saveProject(
           metadata: event.metadata,
         })
       }
-      await logRelatedChanges(user, id, related)
+      await logRelatedChanges(user, id, related, {
+        name: trimmedName,
+        companyId,
+      })
       return { projectId: id, updatedAt: savedVersion ?? undefined }
     }
   )
@@ -270,26 +305,11 @@ export async function saveProject(
   if (!result.error) {
     await revalidateProjectSettings()
     await revalidateProjectDetailRoutes()
+    // The layout reads which project takes the portal's own feedback.
+    if (feedback) revalidatePath('/', 'layout')
   }
 
   return result
-}
-
-async function loadProjectFields(id: string) {
-  const [row] = await db
-    .select({
-      name: projects.name,
-      status: projects.status,
-      type: projects.type,
-      startsOn: projects.startsOn,
-      endsOn: projects.endsOn,
-      slug: projects.slug,
-      ownerId: projects.ownerId,
-    })
-    .from(projects)
-    .where(eq(projects.id, id))
-    .limit(1)
-  return row ?? null
 }
 
 /** Members (when the sheet sent them) and link changes, in the save's tx. */
@@ -298,7 +318,8 @@ async function writeRelatedRows(
   projectId: string,
   actorId: string,
   memberIds: string[] | undefined,
-  prepared: PreparedLinkChanges
+  prepared: PreparedLinkChanges,
+  feedback: ProjectFeedbackSettings | undefined
 ): Promise<RelatedWrites> {
   // An omitted member list leaves the current members untouched.
   const members =
@@ -306,44 +327,20 @@ async function writeRelatedRows(
       ? { added: [], removed: [] }
       : await writeProjectMembers(tx, { actorId, projectId, memberIds })
   const links = await writeProjectLinkChanges(tx, projectId, prepared, actorId)
-  return { members, links }
-}
-
-/**
- * Inserts the project and its related rows in one transaction. A slug taken
- * between picking it and inserting rolls the whole transaction back and
- * retries with a fresh slug.
- */
-async function insertProject(
-  values: Omit<typeof projects.$inferInsert, 'slug'>,
-  baseSlug: string,
-  writeRelated: (tx: DbTx, projectId: string) => Promise<RelatedWrites>
-): Promise<{ projectId: string; related: RelatedWrites } | { error: string }> {
-  for (let attempt = 0; attempt < INSERT_RETRY_LIMIT; attempt += 1) {
-    const slug = await generateUniqueProjectSlug(baseSlug)
-    try {
-      return await db.transaction(async tx => {
-        const [inserted] = await tx
-          .insert(projects)
-          .values({ ...values, slug })
-          .returning({ id: projects.id })
-        const related = await writeRelated(tx, inserted.id)
-        return { projectId: inserted.id, related }
-      })
-    } catch (error) {
-      if (uniqueViolation(error) === PROJECT_SLUG_INDEX) continue
-      console.error('Failed to create project', error)
-      return { error: 'Unable to create project.' }
-    }
+  return {
+    members,
+    links,
+    feedback: await writeProjectFeedbackChanges(tx, projectId, feedback),
   }
-  return { error: 'Could not generate a unique slug. Please try again.' }
 }
 
 async function logRelatedChanges(
   actor: Pick<AppUser, 'id' | 'role'>,
   projectId: string,
-  related: RelatedWrites
+  related: RelatedWrites,
+  project: { name: string; companyId: string | null }
 ) {
   await logProjectMembersChanged({ actor, projectId, ...related.members })
   await logProjectLinkChanges(actor, projectId, related.links)
+  await logProjectFeedbackChanges(actor, projectId, related.feedback, project)
 }

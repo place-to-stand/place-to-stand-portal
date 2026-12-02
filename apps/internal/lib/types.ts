@@ -81,8 +81,8 @@ export type DbClientMember = {
   deleted_at: string | null
 }
 
-// The feedback settings are read and saved only by a project's Feedback tab
-// (lib/queries/feedback.ts), so project rows elsewhere don't carry them.
+// The feedback settings are read and saved only by the project sheet's
+// Feedback section (lib/queries/feedback-settings.ts), so project rows elsewhere don't carry them.
 export type DbProject = Omit<
   SnakeRow<typeof projects>,
   'feedback_enabled' | 'feedback_origins' | 'feedback_for_portal'

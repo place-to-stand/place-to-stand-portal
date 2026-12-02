@@ -2,7 +2,7 @@ import 'server-only'
 
 import { and, eq, isNull, ne, sql } from 'drizzle-orm'
 
-import { db } from '@/lib/db'
+import { db, type DbTx } from '@/lib/db'
 import { projectIntegrationLinks, projects } from '@/lib/db/schema'
 
 /** The one row the intake reads: is this project taking feedback, from where. */
@@ -41,7 +41,7 @@ export async function getFeedbackIntakeProject(projectId: string) {
   }
 }
 
-/** A project's feedback settings, for its Feedback tab. */
+/** A project's feedback settings, for the project sheet. */
 export async function getProjectFeedbackSettings(projectId: string) {
   const project = await getFeedbackIntakeProject(projectId)
   if (!project) return null
@@ -55,46 +55,50 @@ export async function getProjectFeedbackSettings(projectId: string) {
   }
 }
 
-export async function updateProjectFeedbackSettings(
+export type ProjectFeedbackSettings = {
+  enabled: boolean
+  origins: string[]
+  forPortal: boolean
+}
+
+/**
+ * Writes a project's feedback settings inside the project sheet's save
+ * transaction. Taking the portal's own feedback frees the project that had
+ * it, so only one ever does. Returns the settings it replaced, or null when
+ * the project is gone.
+ */
+export async function writeProjectFeedbackSettings(
+  tx: DbTx,
   projectId: string,
-  {
-    enabled,
-    origins,
-    forPortal,
-  }: { enabled: boolean; origins: string[]; forPortal: boolean }
-): Promise<{ id: string; name: string; companyId: string | null } | null> {
-  return db.transaction(async tx => {
-    const [live] = await tx
-      .select({ id: projects.id })
-      .from(projects)
-      .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
-      .for('update')
-    if (!live) return null
-    // One project takes the portal's feedback: picking this one frees the last.
-    if (forPortal) {
-      await tx
-        .update(projects)
-        .set({ feedbackForPortal: false, updatedAt: sql`now()` })
-        .where(
-          and(eq(projects.feedbackForPortal, true), ne(projects.id, projectId))
-        )
-    }
-    const rows = await tx
+  { enabled, origins, forPortal }: ProjectFeedbackSettings
+): Promise<ProjectFeedbackSettings | null> {
+  const [before] = await tx
+    .select({
+      enabled: projects.feedbackEnabled,
+      origins: projects.feedbackOrigins,
+      forPortal: projects.feedbackForPortal,
+    })
+    .from(projects)
+    .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
+    .for('update')
+  if (!before) return null
+  if (forPortal && !before.forPortal) {
+    await tx
       .update(projects)
-      .set({
-        feedbackEnabled: enabled,
-        feedbackOrigins: origins,
-        feedbackForPortal: forPortal,
-        updatedAt: sql`now()`,
-      })
-      .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
-      .returning({
-        id: projects.id,
-        name: projects.name,
-        companyId: projects.companyId,
-      })
-    return rows[0] ?? null
-  })
+      .set({ feedbackForPortal: false, updatedAt: sql`now()` })
+      .where(
+        and(eq(projects.feedbackForPortal, true), ne(projects.id, projectId))
+      )
+  }
+  await tx
+    .update(projects)
+    .set({
+      feedbackEnabled: enabled,
+      feedbackOrigins: origins,
+      feedbackForPortal: forPortal,
+    })
+    .where(eq(projects.id, projectId))
+  return before
 }
 
 /** The project the portal's own Send feedback files into, when one is on. */

@@ -198,6 +198,14 @@ export function useProjectSheetState({
         if (!message) return
         form.setError(field, { type: 'server', message })
       })
+      // The server checks the Feedback section as one field.
+      const feedbackMessage = fieldErrors.feedback?.[0]
+      if (feedbackMessage) {
+        form.setError('feedback.origins', {
+          type: 'server',
+          message: feedbackMessage,
+        })
+      }
     },
     [form]
   )
@@ -254,8 +262,17 @@ export function useProjectSheetState({
 
         // One server call saves the row, members and every link change in
         // one transaction: nothing is written unless all of it is.
+        const base = createProjectSavePayload({ values, project })
         const payload: ProjectSavePayload = {
-          ...createProjectSavePayload({ values, project }),
+          ...base,
+          // Only a changed Feedback section is sent, so a save never writes
+          // back settings someone else changed since the sheet loaded them.
+          feedback: feedbackChanged(
+            values.feedback,
+            form.formState.defaultValues?.feedback
+          )
+            ? base.feedback
+            : undefined,
           expectedUpdatedAt: project ? saveConflict.expected() : undefined,
           repoLinks: {
             add: pendingRepos.map(repo => ({
@@ -329,6 +346,13 @@ export function useProjectSheetState({
                 queryKey: ['projectIntegrationLinks', targetProjectId],
               }),
               queryClient.invalidateQueries({ queryKey: ['projectMembers'] }),
+              // All projects: taking the portal's feedback frees another.
+              queryClient.invalidateQueries({
+                queryKey: ['projectFeedbackSettings'],
+              }),
+              queryClient.invalidateQueries({
+                queryKey: ['portalFeedbackProject'],
+              }),
             ])
           }
 
@@ -356,6 +380,14 @@ export function useProjectSheetState({
             slug: payload.slug ?? '',
             ownerId: payload.ownerId ?? '',
             memberIds: payload.memberIds,
+            // Shown as saved: cleaned up, one website per line.
+            feedback: payload.feedback
+              ? {
+                  enabled: payload.feedback.enabled,
+                  forPortal: payload.feedback.forPortal,
+                  origins: payload.feedback.origins.join('\n'),
+                }
+              : undefined,
           })
 
           if (mode === 'stay') {
@@ -520,4 +552,20 @@ export function useProjectSheetState({
     handleReposDirtyChange,
     handleRequestDelete,
   }
+}
+
+type FeedbackFormValues = ProjectSheetFormValues['feedback']
+
+/** Whether the Feedback section differs from what the sheet loaded. */
+function feedbackChanged(
+  value: FeedbackFormValues,
+  loaded: Partial<NonNullable<FeedbackFormValues>> | undefined
+) {
+  if (!value) return false
+  return (
+    !loaded ||
+    value.enabled !== loaded.enabled ||
+    value.forPortal !== loaded.forPortal ||
+    value.origins !== loaded.origins
+  )
 }

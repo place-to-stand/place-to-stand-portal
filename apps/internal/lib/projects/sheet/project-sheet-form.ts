@@ -6,6 +6,10 @@ import {
   PROJECT_STATUS_VALUES,
   type ProjectStatusValue,
 } from '@/lib/constants'
+import {
+  feedbackSettingsOrigins,
+  feedbackSettingsSchema,
+} from '@/lib/feedback/settings-form'
 import type { ClientPickerRow, DbProject, ProjectTypeValue } from '@/lib/types'
 import type { IntegrationProvider } from '@/lib/types/integrations'
 
@@ -69,6 +73,11 @@ export const projectSheetFormSchema = z
     ownerId: z.string().uuid().or(z.literal('')).optional(),
     /** Undefined until the members field has loaded the current list. */
     memberIds: z.array(z.string().uuid()).optional(),
+    /**
+     * The Feedback section (admins). Undefined until it has loaded the saved
+     * settings; a save then leaves them untouched.
+     */
+    feedback: feedbackSettingsSchema.optional(),
   })
   .superRefine((data, ctx) => {
     if (data.startsOn && data.endsOn) {
@@ -153,6 +162,7 @@ export const buildProjectFormDefaults = (
   slug: project?.slug ?? '',
   ownerId: project?.owner_id ?? '',
   memberIds: undefined,
+  feedback: undefined,
 })
 
 export type ProjectSavePayload = {
@@ -166,6 +176,8 @@ export type ProjectSavePayload = {
   slug: string | null
   ownerId: string | null
   memberIds?: string[]
+  /** Saved with the project, in the same transaction. Omitted = unchanged. */
+  feedback?: { enabled: boolean; origins: string[]; forPortal: boolean }
   /** Edit: the version the sheet loaded; a newer save refuses this one. */
   expectedUpdatedAt?: string
   /** Saved with the project, in the same transaction (`saveProject`). */
@@ -209,6 +221,13 @@ export const createProjectSavePayload = ({
     slug: values.slug?.trim() ? values.slug.trim() : null,
     ownerId: trimmedOwnerId ? trimmedOwnerId : null,
     memberIds: values.memberIds,
+    feedback: values.feedback
+      ? {
+          enabled: values.feedback.enabled,
+          origins: feedbackSettingsOrigins(values.feedback.origins),
+          forPortal: values.feedback.forPortal,
+        }
+      : undefined,
   }
 }
 
