@@ -146,4 +146,4 @@ Comprehensive pre-deployment verification to ensure safe, successful releases.
 - Monitor error rates in Sentry
 - Watch PostHog for user behavior changes
 - Keep rollback option ready for 24 hours
-- Update changelog per AGENTS.md guidelines
+- Check What's new (`apps/internal/CHANGELOG.md`) lists what people now use differently, and nothing else
