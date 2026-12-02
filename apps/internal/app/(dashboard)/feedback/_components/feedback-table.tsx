@@ -19,6 +19,7 @@ import { useStartRefresh } from '@/components/layout/list-refresh'
 import { DeepLinkNotFoundNotice } from '@/components/table/deep-link-not-found'
 import { PaginationControls } from '@/components/ui/pagination-controls'
 import { toastLink, useToast } from '@/components/ui/use-toast'
+import { feedbackHeadline } from '@/lib/feedback/task-draft'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
 import {
   BulkActionBar,
@@ -242,6 +243,10 @@ export function FeedbackTable({
                               ids: [report.id],
                               restoredLink: 'feedback',
                               title: 'Report archived',
+                              description:
+                                feedbackHeadline(report.message) || undefined,
+                              name:
+                                feedbackHeadline(report.message) || undefined,
                               link: toastLink('feedback', report.id, {
                                 archived: true,
                               }),

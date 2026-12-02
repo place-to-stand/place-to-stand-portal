@@ -283,8 +283,10 @@ export async function upsertFormSubmission(
         // is stored yet).
         acknowledgedAt: sql`
           CASE
-            -- A Lead stays a Lead: its acknowledgement names who made it.
+            -- A Lead stays a Lead, and spam someone marked stays theirs:
+            -- the acknowledgement names who made the call.
             WHEN ${formSubmissions.leadId} IS NOT NULL
+              OR ${formSubmissions.spamReason} = 'marked'
               THEN ${formSubmissions.acknowledgedAt}
             WHEN excluded.status > ${formSubmissions.status}
               OR excluded.feedback_at > COALESCE(${formSubmissions.feedbackAt}, '-infinity'::timestamptz)
@@ -295,8 +297,10 @@ export async function upsertFormSubmission(
         `,
         acknowledgedBy: sql`
           CASE
-            -- A Lead stays a Lead: its acknowledgement names who made it.
+            -- A Lead stays a Lead, and spam someone marked stays theirs:
+            -- the acknowledgement names who made the call.
             WHEN ${formSubmissions.leadId} IS NOT NULL
+              OR ${formSubmissions.spamReason} = 'marked'
               THEN ${formSubmissions.acknowledgedBy}
             WHEN excluded.status > ${formSubmissions.status}
               OR excluded.feedback_at > COALESCE(${formSubmissions.feedbackAt}, '-infinity'::timestamptz)
@@ -774,9 +778,11 @@ export async function getFormSubmissionHandlers(
             contactEmail: contacts.email,
             status: leads.status,
             deletedAt: leads.deletedAt,
+            assigneeName: personNameSql,
           })
           .from(leads)
           .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .leftJoin(users, eq(users.id, leads.assigneeId))
           .where(inArray(leads.id, leadIds))
       : [],
   ])
@@ -791,6 +797,7 @@ export async function getFormSubmissionHandlers(
           id: row.id,
           contactName: row.contactName?.trim() || row.contactEmail || 'Lead',
           status: row.status,
+          assigneeName: row.assigneeName,
           archived: row.deletedAt !== null,
         },
       ])

@@ -87,7 +87,7 @@ export function ToastCard({
         {link ? <div className='mt-1.5'>{link}</div> : null}
       </div>
       {action ? (
-        <div className='-my-1 flex h-[1lh] shrink-0 items-center'>
+        <div className='flex h-[1lh] shrink-0 items-center'>
           <Button
             type='button'
             variant='outline'

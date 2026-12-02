@@ -1,0 +1,1 @@
+CREATE INDEX "idx_form_submissions_lead_id" ON "form_submissions" USING btree ("lead_id" uuid_ops) WHERE (lead_id IS NOT NULL);

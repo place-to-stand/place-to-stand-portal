@@ -47,6 +47,8 @@ export type SubmissionLeadSummary = {
   id: string
   contactName: string
   status: Lead['status']
+  /** Who the lead is assigned to, if anyone. */
+  assigneeName: string | null
   archived: boolean
 }
 

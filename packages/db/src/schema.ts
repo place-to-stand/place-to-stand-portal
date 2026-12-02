@@ -2416,6 +2416,10 @@ export const formSubmissions = pgTable(
     index('idx_form_submissions_contact_email')
       .using('btree', table.contactEmail.asc().nullsLast().op('text_ops'))
       .where(sql`(deleted_at IS NULL AND contact_email IS NOT NULL)`),
+    // A lead's submissions, archived ones too; also serves ON DELETE SET NULL.
+    index('idx_form_submissions_lead_id')
+      .using('btree', table.leadId.asc().nullsLast().op('uuid_ops'))
+      .where(sql`(lead_id IS NOT NULL)`),
   ]
 )
 

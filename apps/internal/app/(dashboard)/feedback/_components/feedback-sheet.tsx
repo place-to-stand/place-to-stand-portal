@@ -182,6 +182,8 @@ export function FeedbackSheet({
                         ids: [shown.id],
                         restoredLink: 'feedback',
                         title: 'Report archived',
+                        description: headline || undefined,
+                        name: headline || undefined,
                         link: toastLink('feedback', shown.id, {
                           archived: true,
                         }),
