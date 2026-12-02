@@ -88,8 +88,7 @@ export type DbProject = Omit<
   'feedback_enabled' | 'feedback_origins' | 'feedback_for_portal'
 >
 
-// `accepted_at` is retired: nothing reads it, and a later migration drops it.
-export type DbTask = Omit<SnakeRow<typeof tasks>, 'accepted_at'>
+export type DbTask = SnakeRow<typeof tasks>
 
 export type DbUser = {
   id: string
