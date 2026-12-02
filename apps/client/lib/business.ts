@@ -3,10 +3,16 @@ import 'server-only'
 import { cache } from 'react'
 import { connection } from 'next/server'
 
-import { readBusinessIdentity, type BusinessIdentity } from '@pts/db/business'
+import {
+  businessImagePaths,
+  readBusinessIdentity,
+  type BusinessIdentity,
+} from '@pts/db/business'
 import { emailBrandFor } from '@pts/email'
 import { invoiceIssuerFor } from '@pts/pdf'
 import { setCompanyTimeZone } from '@placetostand/ui/dates'
+
+import { emailLogoFor, invoiceLogoFor } from '@pts/db/business-images'
 
 import { db } from '@/lib/db'
 import { getEnv } from '@/lib/env.server'
@@ -47,19 +53,33 @@ export async function getBusinessOrNull(): Promise<BusinessIdentity | null> {
  */
 export function brandPropsFor(identity: BusinessIdentity) {
   const origin = getEnv().INTERNAL_PORTAL_URL.replace(/\/+$/, '')
-  const version = identity.updatedAt
-    ? `?v=${encodeURIComponent(identity.updatedAt)}`
-    : ''
   return {
     name: identity.name,
-    logoSrc: identity.hasLogo
-      ? `${origin}/api/public/business/logo${version}`
-      : null,
-    iconSrc: identity.hasIcon
-      ? `${origin}/api/public/business/icon${version}`
-      : null,
+    ...businessImagePaths(identity.images, identity.updatedAt, origin),
   }
 }
 
-// One shape for every app, built in @pts/email and @pts/pdf.
-export { emailBrandFor, invoiceIssuerFor }
+/**
+ * The email brand, with the uploaded logo (dark-mode version first) when it
+ * is a PNG or JPEG. A logo that can't be read leaves the name: mail still goes.
+ */
+export async function emailBrandForBusiness(identity: BusinessIdentity) {
+  let logo = null
+  try {
+    logo = await emailLogoFor(db, identity, getEnv().INTERNAL_PORTAL_URL)
+  } catch (error) {
+    console.error('Business logo could not be read for email.', error)
+  }
+  return emailBrandFor({ ...identity, logo })
+}
+
+/** The invoice PDF issuer, with the uploaded logo (light-mode version first). */
+export async function invoiceIssuerForBusiness(identity: BusinessIdentity) {
+  let logo = null
+  try {
+    logo = await invoiceLogoFor(db, identity)
+  } catch (error) {
+    console.error('Business logo could not be read for the PDF.', error)
+  }
+  return invoiceIssuerFor({ ...identity, logo })
+}

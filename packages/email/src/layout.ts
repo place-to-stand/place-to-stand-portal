@@ -23,13 +23,22 @@ export type EmailBrand = {
   siteLabel: string | null
   /** The postal address on one line, under the site line; null for none. */
   addressLine: string | null
+  /**
+   * The uploaded logo for the dark masthead (Settings → Business, dark-mode
+   * version first), a public PNG or JPEG URL with its pixel size. It replaces
+   * mark and name. Null prints the name.
+   */
+  logo?: EmailLogo | null
 }
+
+export type EmailLogo = { url: string; width: number; height: number }
 
 export const DEFAULT_EMAIL_BRAND: EmailBrand = {
   name: 'Place To Stand',
   siteUrl: null,
   siteLabel: null,
   addressLine: null,
+  logo: null,
 }
 
 /** The email brand for a business (Settings → Business). */
@@ -39,6 +48,7 @@ export function emailBrandFor(business: {
   websiteLabel: string | null
   /** Printed lines of the postal address (Settings → Business). */
   addressLines?: readonly string[]
+  logo?: EmailLogo | null
 }): EmailBrand {
   const addressLine = (business.addressLines ?? []).join(', ')
   return {
@@ -46,6 +56,7 @@ export function emailBrandFor(business: {
     siteUrl: business.website,
     siteLabel: business.websiteLabel,
     addressLine: addressLine || null,
+    logo: business.logo ?? null,
   }
 }
 
@@ -300,11 +311,25 @@ const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" width="
                   </tr>
                 </table>`
 
+/** The masthead logo: 28px tall, at most 200px wide. */
+const LOGO_HEIGHT = 28
+const LOGO_MAX_WIDTH = 200
+
 /**
- * Mark and wordmark. The blueprint mark is Place To Stand's own, so another
- * business's mail shows its name alone.
+ * Mark and wordmark, or the uploaded logo. The blueprint mark is Place To
+ * Stand's own, so another business's mail shows its name alone.
  */
 function renderLogo(brand: EmailBrand): string {
+  if (brand.logo) {
+    // Width and height as attributes too: Outlook ignores CSS sizes on images.
+    const scale = Math.min(
+      LOGO_HEIGHT / brand.logo.height,
+      LOGO_MAX_WIDTH / brand.logo.width
+    )
+    const width = Math.max(1, Math.round(brand.logo.width * scale))
+    const height = Math.max(1, Math.round(brand.logo.height * scale))
+    return `<img src="${escapeHtml(brand.logo.url)}" alt="${escapeHtml(brand.name)}" width="${width}" height="${height}" style="display:block;width:${width}px;height:${height}px;border:0;outline:none;text-decoration:none;font-family:${F.head};font-size:18px;font-weight:700;color:${C.mastheadText};" />`
+  }
   const isDefault = brand.name === DEFAULT_EMAIL_BRAND.name
   const mark = isDefault
     ? `<td width="20" style="width:20px;padding:0 10px 0 0;vertical-align:middle;line-height:0;font-size:0;">${MARK}</td>`

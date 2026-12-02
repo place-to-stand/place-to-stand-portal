@@ -15,6 +15,7 @@ export {
   renderRichEmail,
   type EmailAction,
   type EmailBrand,
+  type EmailLogo,
   type EmailLayoutArgs,
   type RichEmailLayoutArgs,
   type RenderedEmail,

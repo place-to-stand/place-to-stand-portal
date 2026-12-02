@@ -5,7 +5,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Search } from 'lucide-react'
 
-import { BrandLogo, BrandLogoMark } from '@pts/portal-ui/brand'
+import {
+  BrandLogo,
+  BrandLogoMark,
+  type ThemedImage,
+} from '@pts/portal-ui/brand'
 
 import { cn } from '@/lib/utils'
 import type { AppUser } from '@/lib/auth/session'
@@ -43,8 +47,8 @@ const isDev = process.env.NODE_ENV === 'development'
 
 export type SidebarBrand = {
   name: string
-  logoSrc: string | null
-  iconSrc: string | null
+  logo: ThemedImage | null
+  icon: ThemedImage | null
 }
 
 type Props = {
@@ -99,7 +103,7 @@ export function Sidebar({ user, badges, brand }: Props) {
             <BrandLogoMark
               size={20}
               name={brand.name}
-              iconSrc={brand.iconSrc}
+              icon={brand.icon}
               className='mx-auto hidden group-data-[collapsible=icon]:flex'
             />
           </Link>

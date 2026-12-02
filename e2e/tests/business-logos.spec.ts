@@ -1,0 +1,252 @@
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Browser,
+  type Page,
+} from '@playwright/test'
+
+import { expectHealthy } from './helpers'
+
+/**
+ * Settings → Business takes a light-mode and a dark-mode logo and icon. Each
+ * version shows on its own ground: the app follows the theme, sign-in and
+ * email use the dark one, the invoice PDF the light one, and the icon is the
+ * browser tab icon. Puts the page back to no images afterwards.
+ */
+test.skip(!process.env.E2E_WRITES, 'set E2E_WRITES=1 on a throwaway database')
+test.describe.configure({ mode: 'serial' })
+
+const portal = process.env.E2E_PORTAL_URL ?? 'http://localhost:3011'
+
+/** A solid PNG of the given size and colour, drawn by the browser. */
+async function png(
+  browser: Browser,
+  width: number,
+  height: number,
+  colour: string
+) {
+  const page = await browser.newPage({ viewport: { width, height } })
+  await page.setContent(
+    `<body style="margin:0"><div style="width:${width}px;height:${height}px;background:${colour}"></div></body>`
+  )
+  const buffer = await page.locator('div').screenshot()
+  await page.close()
+  return { name: 'image.png', mimeType: 'image/png', buffer }
+}
+
+/** File inputs in slot order: logo, logo dark, icon, icon dark. */
+const slot = (page: Page, index: number) =>
+  page.locator('input[type="file"]').nth(index)
+
+/**
+ * Whether the sample invoice PDF embeds an image. Polled: each server bundle
+ * keeps the business for up to a minute after a save (identity.ts).
+ */
+const pdfHasImage = (request: APIRequestContext) => async () =>
+  /\/Subtype\s*\/Image/.test(
+    Buffer.from(
+      await (
+        await request.get('/api/templates/pdf/invoice?variant=paid')
+      ).body()
+    ).toString('latin1')
+  )
+
+async function save(page: Page) {
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+}
+
+async function setTheme(page: Page, theme: 'light' | 'dark') {
+  await page.evaluate(value => localStorage.setItem('theme', value), theme)
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(
+    theme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/
+  )
+}
+
+const sidebarLogo = (page: Page, kind: string) =>
+  page.locator(
+    `[data-sidebar="header"] img[src*="/api/public/business/${kind}?"]`
+  )
+
+let iconBytes: Buffer
+
+test('uploads light and dark logos and icons', async ({ page, browser }) => {
+  const light = await png(browser, 400, 100, '#d33')
+  const dark = await png(browser, 400, 100, '#3d3')
+  const icon = await png(browser, 64, 64, '#33d')
+  const iconDark = await png(browser, 64, 64, '#dd3')
+  iconBytes = icon.buffer
+
+  await page.goto('/settings/business')
+  // The file inputs only react once the form has hydrated.
+  await page.waitForLoadState('networkidle')
+  await expectHealthy(page)
+  for (const label of [
+    'Logo, light mode',
+    'Logo, dark mode',
+    'Icon, light mode',
+    'Icon, dark mode',
+  ]) {
+    await expect(page.locator('label').filter({ hasText: label })).toBeVisible()
+  }
+  await slot(page, 0).setInputFiles(light)
+  await slot(page, 1).setInputFiles(dark)
+  await slot(page, 2).setInputFiles(icon)
+  await slot(page, 3).setInputFiles(iconDark)
+  await save(page)
+
+  await page.reload()
+  // Each slot shows its own image.
+  await expect(page.getByAltText('Logo, light mode preview')).toHaveAttribute(
+    'src',
+    /\/api\/public\/business\/logo\?v=/
+  )
+  await expect(page.getByAltText('Logo, dark mode preview')).toHaveAttribute(
+    'src',
+    /\/api\/public\/business\/logo-dark\?v=/
+  )
+  await expect(page.getByAltText('Icon, light mode preview')).toBeVisible()
+  await expect(page.getByAltText('Icon, dark mode preview')).toHaveAttribute(
+    'src',
+    /\/api\/public\/business\/icon-dark\?v=/
+  )
+})
+
+test('the sidebar logo follows the theme', async ({ page }) => {
+  await page.goto('/my/home')
+  await setTheme(page, 'light')
+  await expect(sidebarLogo(page, 'logo')).toBeVisible()
+  await expect(sidebarLogo(page, 'logo-dark')).toBeHidden()
+
+  // The collapsed-sidebar icon stays hidden in both themes: only the logo.
+  await expect(sidebarLogo(page, 'icon')).toBeHidden()
+  await expect(sidebarLogo(page, 'icon-dark')).toBeHidden()
+
+  await setTheme(page, 'dark')
+  await expect(sidebarLogo(page, 'logo-dark')).toBeVisible()
+  await expect(sidebarLogo(page, 'logo')).toBeHidden()
+  await expect(sidebarLogo(page, 'icon')).toBeHidden()
+  await expect(sidebarLogo(page, 'icon-dark')).toBeHidden()
+  await setTheme(page, 'light')
+})
+
+test('each image is served; an unknown one is not', async ({ request }) => {
+  for (const kind of ['logo', 'logo-dark', 'icon', 'icon-dark']) {
+    const response = await request.get(`/api/public/business/${kind}`)
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toBe('image/png')
+  }
+  expect((await request.get('/api/public/business/other')).status()).toBe(404)
+})
+
+test('the tab and home-screen icons are the uploaded icon', async ({
+  request,
+}) => {
+  for (const path of ['/icon', '/apple-icon', `${portal}/icon`]) {
+    const response = await request.get(path)
+    expect(response.status()).toBe(200)
+    expect(Buffer.from(await response.body()).equals(iconBytes)).toBe(true)
+  }
+})
+
+test('sign-in shows the dark-mode logo in both portals', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ storageState: undefined })
+  const page = await context.newPage()
+  for (const url of ['/sign-in', `${portal}/sign-in`]) {
+    await page.goto(url)
+    await expectHealthy(page)
+    const logo = page.locator('img[src*="/api/public/business/logo-dark?"]')
+    await expect(logo).toBeVisible()
+    await expect(
+      page.locator('img[src*="/api/public/business/logo?"]')
+    ).toHaveCount(0)
+  }
+  await context.close()
+})
+
+test('the client portal header shows the uploaded logo', async ({ page }) => {
+  await page.goto(`${portal}/`)
+  await expectHealthy(page)
+  await expect(
+    page
+      .locator(
+        'header img[src^="http://localhost:3003/api/public/business/logo?"]'
+      )
+      .first()
+  ).toBeVisible()
+})
+
+test('emails carry the dark-mode logo and the PDF embeds the light one', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/reference/templates/emails')
+  await expectHealthy(page)
+  const html = await page.content()
+  expect(html).toContain('/api/public/business/logo-dark?v=')
+
+  await expect
+    .poll(pdfHasImage(request), { timeout: 75_000, intervals: [2_000] })
+    .toBe(true)
+})
+
+test.setTimeout(120_000)
+
+test('without a dark-mode logo, sign-in shows the name, not the light one', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/settings/business')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Edit logo, dark mode' }).click()
+  await page.getByRole('menuitem', { name: 'Remove' }).click()
+  await save(page)
+
+  // In the app, dark mode falls back to the light-mode logo.
+  await page.goto('/my/home')
+  await setTheme(page, 'dark')
+  await expect(sidebarLogo(page, 'logo')).toBeVisible()
+  await setTheme(page, 'light')
+
+  // Sign-in is always dark: a light-mode logo could vanish there.
+  const context = await browser.newContext({ storageState: undefined })
+  const signIn = await context.newPage()
+  await expect
+    .poll(
+      async () => {
+        await signIn.goto('/sign-in')
+        return signIn.locator('img[src*="/api/public/business/logo"]').count()
+      },
+      { timeout: 75_000, intervals: [2_000] }
+    )
+    .toBe(0)
+  await context.close()
+})
+
+test('removing every image puts the name back', async ({ page, request }) => {
+  await page.goto('/settings/business')
+  await page.waitForLoadState('networkidle')
+  for (const label of [
+    'logo, light mode',
+    'icon, light mode',
+    'icon, dark mode',
+  ]) {
+    await page.getByRole('button', { name: `Edit ${label}` }).click()
+    await page.getByRole('menuitem', { name: 'Remove' }).click()
+  }
+  await save(page)
+  await page.goto('/my/home')
+  await expect(page.locator('[data-sidebar="header"] img')).toHaveCount(0)
+  for (const kind of ['logo', 'logo-dark', 'icon', 'icon-dark']) {
+    const response = await request.get(`/api/public/business/${kind}`)
+    expect(response.status()).toBe(404)
+  }
+
+  await expect
+    .poll(pdfHasImage(request), { timeout: 75_000, intervals: [2_000] })
+    .toBe(false)
+})

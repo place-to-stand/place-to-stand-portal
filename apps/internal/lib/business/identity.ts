@@ -3,15 +3,20 @@ import 'server-only'
 import { cache } from 'react'
 import { connection } from 'next/server'
 
-import { readBusinessIdentity, type BusinessIdentity } from '@pts/db/business'
+import {
+  businessImagePaths,
+  readBusinessIdentity,
+  type BusinessIdentity,
+} from '@pts/db/business'
 import { emailBrandFor, formatSender } from '@pts/email'
 import { invoiceIssuerFor, issuerFromLines } from '@pts/pdf'
 import { setCompanyTimeZone } from '@placetostand/ui/dates'
 
+import { emailLogoFor, invoiceLogoFor } from '@pts/db/business-images'
+
+import { appOrigin } from '@/lib/app-origin'
 import { db } from '@/lib/db'
 import { serverEnv } from '@/lib/env.server'
-
-import { businessImageSrc } from './images'
 
 /**
  * The install's business (Settings → Business), for everything the portal
@@ -66,7 +71,7 @@ export async function getEmailSender() {
     from: fromAddressFor(identity),
     replyTo: replyToFor(identity),
     inboxEmail: identity.inboxEmail,
-    brand: emailBrandFor(identity),
+    brand: await emailBrandForBusiness(identity),
   }
 }
 
@@ -74,8 +79,7 @@ export async function getEmailSender() {
 export function brandPropsFor(identity: BusinessIdentity) {
   return {
     name: identity.name,
-    logoSrc: businessImageSrc('logo', identity.hasLogo, identity.updatedAt),
-    iconSrc: businessImageSrc('icon', identity.hasIcon, identity.updatedAt),
+    ...businessImagePaths(identity.images, identity.updatedAt),
   }
 }
 
@@ -95,5 +99,30 @@ export async function getBusinessIdentityOrDefaults(): Promise<BusinessIdentity 
   }
 }
 
+/**
+ * The email brand, with the uploaded logo (dark-mode version first) when it
+ * is a PNG or JPEG. A logo that can't be read leaves the name: mail still goes.
+ */
+export async function emailBrandForBusiness(identity: BusinessIdentity) {
+  let logo = null
+  try {
+    logo = await emailLogoFor(db, identity, appOrigin())
+  } catch (error) {
+    console.error('Business logo could not be read for email.', error)
+  }
+  return emailBrandFor({ ...identity, logo })
+}
+
+/** The invoice PDF issuer, with the uploaded logo (light-mode version first). */
+export async function invoiceIssuerForBusiness(identity: BusinessIdentity) {
+  let logo = null
+  try {
+    logo = await invoiceLogoFor(db, identity)
+  } catch (error) {
+    console.error('Business logo could not be read for the PDF.', error)
+  }
+  return invoiceIssuerFor({ ...identity, logo })
+}
+
 // One shape for every app, built in @pts/email and @pts/pdf.
-export { emailBrandFor, invoiceIssuerFor, issuerFromLines }
+export { invoiceIssuerFor, issuerFromLines }

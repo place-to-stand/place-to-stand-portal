@@ -13,6 +13,8 @@ here, unless its description says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Settings:** Business takes a light-mode and a dark-mode version of the logo and the icon. Each shows where it fits: the app follows your theme, sign-in and email headers use the dark one, invoice PDFs the light one, and the icon becomes the browser tab icon.
+
 - **Send feedback:** the thank-you after sending is just the thanks; the "Open in Feedback" link is gone.
 - **Companies:** the Origination and Closer photos sit in the middle of the row, level with the other columns, instead of a little high.
 - **Toasts:** the Undo button lines up with the toast's title, and archiving a feedback report names the report in the toast instead of a bare "Open feedback".

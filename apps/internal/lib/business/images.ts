@@ -1,6 +1,7 @@
 /**
- * Logo and icon uploads (Settings → Business), kept as data URLs on the one
- * business_settings row. Small and few, so no storage bucket to set up.
+ * Logo and icon uploads (Settings → Business), each in a light-mode and a
+ * dark-mode version, kept as data URLs on the one business_settings row.
+ * Small and few, so no storage bucket to set up.
  */
 
 /** PNG, JPEG, WebP and SVG; GIF and others are refused. */
@@ -47,15 +48,4 @@ export function validateImageDataUrl(value: string): string | null {
     return 'Images must be 256 KB or smaller.'
   }
   return null
-}
-
-/** The public URL of an uploaded image, versioned by the last save. */
-export function businessImageSrc(
-  kind: 'logo' | 'icon',
-  present: boolean,
-  version: string | null
-): string | null {
-  if (!present) return null
-  const v = version ? `?v=${encodeURIComponent(version)}` : ''
-  return `/api/public/business/${kind}${v}`
 }
