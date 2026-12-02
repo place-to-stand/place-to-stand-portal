@@ -19,20 +19,29 @@ test.describe.configure({ mode: 'serial' })
 
 const portal = process.env.E2E_PORTAL_URL ?? 'http://localhost:3011'
 
-/** A solid PNG of the given size and colour, drawn by the browser. */
-async function png(
-  browser: Browser,
-  width: number,
-  height: number,
-  colour: string
-) {
-  const page = await browser.newPage({ viewport: { width, height } })
-  await page.setContent(
-    `<body style="margin:0"><div style="width:${width}px;height:${height}px;background:${colour}"></div></body>`
-  )
-  const buffer = await page.locator('div').screenshot()
+/**
+ * A PNG of random pixels just under the 256 KB limit, so four of them in one
+ * save test the action's body size limit.
+ */
+async function bigPng(browser: Browser, side: number) {
+  const page = await browser.newPage()
+  const base64 = await page.evaluate(size => {
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const context = canvas.getContext('2d')!
+    const pixels = context.createImageData(size, size)
+    for (let i = 0; i < pixels.data.length; i++) {
+      pixels.data[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256)
+    }
+    context.putImageData(pixels, 0, 0)
+    return canvas.toDataURL('image/png').split(',')[1]
+  }, side)
   await page.close()
-  return { name: 'image.png', mimeType: 'image/png', buffer }
+  const buffer = Buffer.from(base64, 'base64')
+  expect(buffer.length).toBeGreaterThan(200 * 1024)
+  expect(buffer.length).toBeLessThan(256 * 1024)
+  return { name: 'big.png', mimeType: 'image/png', buffer }
 }
 
 /** File inputs in slot order: logo, logo dark, icon, icon dark. */
@@ -73,10 +82,11 @@ const sidebarLogo = (page: Page, kind: string) =>
 let iconBytes: Buffer
 
 test('uploads light and dark logos and icons', async ({ page, browser }) => {
-  const light = await png(browser, 400, 100, '#d33')
-  const dark = await png(browser, 400, 100, '#3d3')
-  const icon = await png(browser, 64, 64, '#33d')
-  const iconDark = await png(browser, 64, 64, '#dd3')
+  // Four near-limit files in one save (about 1.3 MB as base64).
+  const light = await bigPng(browser, 270)
+  const dark = await bigPng(browser, 270)
+  const icon = await bigPng(browser, 270)
+  const iconDark = await bigPng(browser, 270)
   iconBytes = icon.buffer
 
   await page.goto('/settings/business')

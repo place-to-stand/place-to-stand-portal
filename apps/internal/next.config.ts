@@ -49,6 +49,9 @@ const nextConfig: NextConfig = {
   experimental: {
     // Dev only: prunes unreachable work from .next/dev's persistent cache.
     turbopackGc: true,
+    // Settings → Business saves up to four 256 KB images in one action,
+    // about 1.4 MB as base64: over the 1 MB default.
+    serverActions: { bodySizeLimit: '2mb' },
   },
   async headers() {
     return [

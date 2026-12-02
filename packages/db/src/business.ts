@@ -250,12 +250,7 @@ export async function readBusinessIdentity(
     bookingUrl: blank(row.bookingUrl),
     timeZone:
       timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE,
-    images: {
-      logo: row.logoType,
-      'logo-dark': row.logoDarkType,
-      icon: row.iconType,
-      'icon-dark': row.iconDarkType,
-    },
+    images: await readImageTypes(db),
     confirmedAt: row.confirmedAt,
     updatedAt: row.updatedAt,
   }
@@ -278,15 +273,34 @@ function selectRow(db: DbClient) {
       sendingEmail: businessSettings.sendingEmail,
       bookingUrl: businessSettings.bookingUrl,
       timeZone: businessSettings.timeZone,
-      logoType: imageType(businessSettings.logoDataUrl),
-      logoDarkType: imageType(businessSettings.logoDarkDataUrl),
-      iconType: imageType(businessSettings.iconDataUrl),
-      iconDarkType: imageType(businessSettings.iconDarkDataUrl),
       confirmedAt: businessSettings.confirmedAt,
       updatedAt: businessSettings.updatedAt,
     })
     .from(businessSettings)
     .limit(1)
+}
+
+/**
+ * Which images are uploaded, in their own query: a database without a newer
+ * image column (a release before its migration) loses only the images, not
+ * the whole business.
+ */
+async function readImageTypes(db: DbClient): Promise<BusinessImages> {
+  try {
+    const [row] = await db
+      .select({
+        logo: imageType(businessSettings.logoDataUrl),
+        'logo-dark': imageType(businessSettings.logoDarkDataUrl),
+        icon: imageType(businessSettings.iconDataUrl),
+        'icon-dark': imageType(businessSettings.iconDarkDataUrl),
+      })
+      .from(businessSettings)
+      .limit(1)
+    return row ?? NO_IMAGES
+  } catch (error) {
+    if (isMissingRelation(error)) return NO_IMAGES
+    throw error
+  }
 }
 
 /** The content type from a stored data URL, without reading the image. */

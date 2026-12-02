@@ -139,7 +139,13 @@ export function BusinessSettingsForm({
   const isPending = form.formState.isSubmitting
 
   const onSave = async (values: TextOutput) => {
-    const result = await saveBusinessSettings({ ...values, images })
+    let result: Awaited<ReturnType<typeof saveBusinessSettings>>
+    try {
+      result = await saveBusinessSettings({ ...values, images })
+    } catch {
+      // The request itself failed (offline, or refused before the action ran).
+      result = { ok: false, error: 'The save did not go through. Try again.' }
+    }
     if (!result.ok) {
       for (const [name, message] of Object.entries(result.fieldErrors ?? {})) {
         form.setError(name as keyof TextInput, { message })
