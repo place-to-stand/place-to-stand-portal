@@ -67,14 +67,11 @@ const vercelAdapter: IntegrationProviderAdapter = {
 const supabaseAdapter: IntegrationProviderAdapter = {
   async validateToken(token) {
     const profile = await fetchSupabaseProfile(token)
-    const fullName = [profile.firstName, profile.lastName]
-      .filter(Boolean)
-      .join(' ')
     return {
       providerAccountId: profile.id,
       providerEmail: profile.primaryEmail,
-      displayName: fullName || profile.primaryEmail || profile.id,
-      metadata: { name: fullName || null },
+      displayName: profile.username || profile.primaryEmail || profile.id,
+      metadata: { name: profile.username },
     }
   },
 
