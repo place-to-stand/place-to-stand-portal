@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Monthly close:** Open a payee in Payouts to send to see their payroll hours by client, like origination and closer.
 - **Managed services:** contracts can now cover our own internal projects, and Connect shows how to make each token and its permissions, with a replace-by date every 90 days.
 - **Settings:** Business takes a light-mode and a dark-mode logo and icon (SVG preferred). The app follows your theme; sign-in and emails use the dark one, invoices the light one.
 - **Send feedback:** the panel is bigger, and the screenshot shows full width so you can read it before opening it.
