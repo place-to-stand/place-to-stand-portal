@@ -77,6 +77,9 @@ test('the real CHANGELOG.md parses, newest week first, every week has lines', ()
   for (const line of body.split(/\r?\n/)) {
     if (line.trim() === '' || line.startsWith('## ')) continue
     assert.match(line, /^- \*\*[^*]+:\*\* \S/, `not one item line: ${line}`)
+    // What's new lists changes to how people use the portal, one short
+    // line each: a long line is usually several changes, or how it looks.
+    assert.ok(line.length <= 200, `over 200 characters: ${line}`)
   }
   assert.ok(weeks.length > 0)
   for (const week of weeks) {
