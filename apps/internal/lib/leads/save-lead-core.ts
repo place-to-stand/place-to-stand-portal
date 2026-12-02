@@ -10,7 +10,7 @@ import {
 import { logActivity } from '@/lib/activity/logger'
 import { assertCrmAccess } from '@/lib/auth/permissions'
 import type { AppUser } from '@/lib/auth/session'
-import { db } from '@/lib/db'
+import { db, type DbTx } from '@/lib/db'
 import { leads } from '@/lib/db/schema'
 import {
   leadCompany,
@@ -92,7 +92,14 @@ export type SaveLeadResult = {
 export async function saveLeadForActor(
   actor: AppUser,
   input: SaveLeadInput,
-  source: ActivitySourceValue
+  source: ActivitySourceValue,
+  options: {
+    /**
+     * Runs in the save's transaction once the lead is written. Returning an
+     * error message refuses the save and rolls everything back.
+     */
+    afterWrite?: (tx: DbTx, leadId: string) => Promise<string | null>
+  } = {}
 ): Promise<SaveLeadResult> {
   assertCrmAccess(actor)
 
@@ -142,6 +149,10 @@ export async function saveLeadForActor(
       // A refusal after a write (a company made, then a missing person) must
       // undo that write too.
       if (!saved.success) throw new SaveRefused(saved)
+      if (options.afterWrite && saved.leadId) {
+        const refused = await options.afterWrite(tx, saved.leadId)
+        if (refused) throw new SaveRefused({ success: false, error: refused })
+      }
       const updatedAt = saved.leadId
         ? await readSavedVersion(tx, leads, saved.leadId)
         : null

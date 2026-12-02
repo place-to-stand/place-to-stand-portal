@@ -59,6 +59,8 @@ export type LeadConversionSummary = {
     name: string
     slug: string | null
     status: string
+    doneTasks: number
+    totalTasks: number
   }>
 }
 

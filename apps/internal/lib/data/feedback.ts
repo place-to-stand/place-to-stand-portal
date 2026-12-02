@@ -11,6 +11,7 @@ import {
   countNewFeedbackReports,
   getFeedbackReportById,
   listFeedbackReports,
+  listFeedbackReportsForTask,
   type FeedbackFilters,
 } from '@/lib/queries/feedback'
 import {
@@ -91,3 +92,11 @@ export const fetchProjectFeedbackSettings = cache(
  */
 // permission: portal.sign_in — every staff member can report a portal problem
 export const fetchPortalFeedbackProjectId = cache(getPortalFeedbackProjectId)
+
+/** The feedback reports a task was made from (Feedback admins only). */
+export const fetchTaskFeedbackReports = cache(
+  async (user: AppUser, taskId: string) => {
+    assertCan(user, 'feedback.manage')
+    return listFeedbackReportsForTask(taskId)
+  }
+)

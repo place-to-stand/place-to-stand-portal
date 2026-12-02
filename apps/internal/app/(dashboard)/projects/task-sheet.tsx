@@ -4,6 +4,7 @@ import { filesFromClipboard } from '@/lib/projects/task-sheet/clipboard-files'
 import { SaveConflictDialog } from '@/components/sheets/save-conflict-dialog'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import { EntityList } from '@/components/sheets/entity-list'
+import { TaskFeedbackSection } from './_components/task-sheet/task-feedback-section'
 import {
   useCallback,
   useId,
@@ -516,6 +517,13 @@ export function TaskSheet(props: TaskSheetProps) {
                   attachmentsDisabledReason={attachmentsDisabledReason}
                   isDragActive={!dropDisabled && isDragActive}
                 />
+                {props.task && roleCan(role, 'feedback.manage') ? (
+                  <TaskFeedbackSection
+                    className='px-6'
+                    taskId={props.task.id}
+                    enabled={props.open}
+                  />
+                ) : null}
                 {/* Time is only tracked against client work — internal and
                     personal projects have no billing target for it. */}
                 {isAdmin && props.task && taskProject?.type === 'CLIENT' ? (

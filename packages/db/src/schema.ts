@@ -2331,6 +2331,12 @@ export const formSubmissions = pgTable(
     acknowledgedBy: uuid('acknowledged_by').references(() => users.id, {
       onDelete: 'set null',
     }),
+    // The lead made from this submission (Turn into lead). Set with
+    // `acknowledged_*`, which then name who made it. A submission is a Lead
+    // while this is set, and never counts as new again.
+    leadId: uuid('lead_id').references(() => leads.id, {
+      onDelete: 'set null',
+    }),
 
     // Tombstone: a row PII-stripped rather than DELETEd, so its unique
     // session_key stays occupied and a late intake beacon conflicts with it

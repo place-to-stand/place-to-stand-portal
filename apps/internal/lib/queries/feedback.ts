@@ -148,6 +148,7 @@ const recordColumns = {
   spamReason: feedbackReports.spamReason,
   taskId: feedbackReports.taskId,
   taskTitle: tasks.title,
+  taskStatus: tasks.status,
   taskArchived: sql<boolean>`${tasks.deletedAt} is not null`,
   handledAt: feedbackReports.handledAt,
   handledById: handler.id,
@@ -283,4 +284,19 @@ export async function updateFeedbackReport(
     )
     .returning({ id: feedbackReports.id })
   return rows.length > 0
+}
+
+/** The reports a task was made from, for its record cards. */
+export async function listFeedbackReportsForTask(taskId: string) {
+  return db
+    .select({
+      id: feedbackReports.id,
+      message: feedbackReports.message,
+      type: feedbackReports.type,
+      createdAt: feedbackReports.createdAt,
+      archived: sql<boolean>`${feedbackReports.deletedAt} is not null`,
+    })
+    .from(feedbackReports)
+    .where(eq(feedbackReports.taskId, taskId))
+    .orderBy(desc(feedbackReports.createdAt))
 }

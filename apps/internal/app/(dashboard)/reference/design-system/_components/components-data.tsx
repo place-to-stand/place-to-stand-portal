@@ -21,6 +21,10 @@ import {
   LeadRecordRow,
   ProjectRecordRow,
 } from '@/components/sheets/entity-record-rows'
+import {
+  FeedbackRecordRow,
+  TaskRecordRow,
+} from '@/components/sheets/work-record-rows'
 import { PrimaryContactToggle } from '@/components/sheets/primary-contact-toggle'
 import {
   RecordRowField,
@@ -224,6 +228,23 @@ export function ComponentsRecordRows() {
               id: 'design-hour-block',
               name: 'Prepaid hours',
               hours: 40,
+            }}
+            openable={false}
+          />
+          <TaskRecordRow
+            task={{
+              id: 'design-task',
+              title: 'Checkout button does nothing on Safari',
+              status: 'IN_PROGRESS',
+              projectName: 'Online store',
+            }}
+            openable={false}
+          />
+          <FeedbackRecordRow
+            report={{
+              id: 'design-feedback',
+              message: 'Checkout button does nothing on Safari',
+              description: 'Bug · 2 hours ago',
             }}
             openable={false}
           />
