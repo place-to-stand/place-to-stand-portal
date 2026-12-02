@@ -35,7 +35,7 @@ export async function GET(
     return notFound()
   }
 
-  return new NextResponse(new Uint8Array(body), {
+  return new NextResponse(body.slice(), {
     headers: {
       'Content-Type': contentType,
       'Cache-Control': 'public, max-age=31536000, immutable',
