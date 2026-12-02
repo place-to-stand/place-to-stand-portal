@@ -205,16 +205,6 @@
       "count": 1
     }
   },
-  "app/(dashboard)/projects/actions/accept-done-tasks.ts": {
-    "typescript/no-deprecated": {
-      "count": 1
-    }
-  },
-  "app/(dashboard)/projects/actions/accept-task.ts": {
-    "typescript/no-deprecated": {
-      "count": 1
-    }
-  },
   "app/(dashboard)/projects/actions/change-task-due-date.ts": {
     "typescript/no-deprecated": {
       "count": 1
@@ -236,11 +226,6 @@
     },
     "typescript/no-deprecated": {
       "count": 4
-    }
-  },
-  "app/(dashboard)/projects/actions/unaccept-task.ts": {
-    "typescript/no-deprecated": {
-      "count": 1
     }
   },
   "app/(dashboard)/projects/task-card.tsx": {

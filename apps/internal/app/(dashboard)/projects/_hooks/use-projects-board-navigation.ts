@@ -8,11 +8,11 @@ import { getProjectClientSegment } from '@/lib/projects/board/board-utils'
 export type ProjectsBoardNavigation = {
   boardHref: string
   activityHref: string
-  reviewHref: string
+  archiveHref: string
   timeLogsHref: string
   feedbackReportsHref: string
   activityDisabled: boolean
-  reviewDisabled: boolean
+  archiveDisabled: boolean
   timeLogsDisabled: boolean
   feedbackReportsDisabled: boolean
 }
@@ -47,7 +47,7 @@ export function useProjectsBoardNavigation({
       activityHref: projectPathBase
         ? `${projectPathBase}/activity`
         : defaultHref,
-      reviewHref: projectPathBase ? `${projectPathBase}/review` : defaultHref,
+      archiveHref: projectPathBase ? `${projectPathBase}/archive` : defaultHref,
       timeLogsHref: projectPathBase
         ? `${projectPathBase}/time-logs`
         : defaultHref,
@@ -55,7 +55,7 @@ export function useProjectsBoardNavigation({
         ? `${projectPathBase}/feedback`
         : defaultHref,
       activityDisabled: !projectPathBase,
-      reviewDisabled: !projectPathBase,
+      archiveDisabled: !projectPathBase,
       timeLogsDisabled: !projectPathBase,
       feedbackReportsDisabled: !projectPathBase,
     }

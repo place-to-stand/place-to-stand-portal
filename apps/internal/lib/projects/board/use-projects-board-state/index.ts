@@ -99,15 +99,11 @@ export const useProjectsBoardState = ({
     currentUserId,
   })
 
-  const {
-    tasksByProject,
-    setTasksByProject,
-    archivedTasksByProject,
-    acceptedTasksByProject,
-  } = useBoardTaskCollections({
-    projects,
-    startTransition,
-  })
+  const { tasksByProject, setTasksByProject, archivedTasksByProject } =
+    useBoardTaskCollections({
+      projects,
+      startTransition,
+    })
 
   const activeProject = useMemo(() => {
     if (!selectedProjectId) {
@@ -133,17 +129,6 @@ export const useProjectsBoardState = ({
       activeProject.archivedTasks
     )
   }, [activeProject, archivedTasksByProject])
-
-  const activeProjectAcceptedTasks = useMemo(() => {
-    if (!activeProject) {
-      return [] as TaskWithRelations[]
-    }
-
-    return (
-      acceptedTasksByProject.get(activeProject.id) ??
-      activeProject.acceptedTasks
-    )
-  }, [acceptedTasksByProject, activeProject])
 
   const canManageTasks = activeProject !== null
 
@@ -172,8 +157,7 @@ export const useProjectsBoardState = ({
   }, [activeProject, admins])
 
   // The Done column mirrors the My Tasks board's rolling window: tasks
-  // completed before the cutoff are withheld from the column (and only the
-  // column — the Review tab and accept-all keep the full set). The whole task
+  // completed before the cutoff are withheld from the column. The whole task
   // graph is already client-side here, so "load previous two weeks" is a
   // local widen rather than the fetch My Tasks needs.
   const [doneWeeks, setDoneWeeks] = useState(DONE_WINDOW_WEEKS)
@@ -204,8 +188,7 @@ export const useProjectsBoardState = ({
     [activeProjectTasks]
   )
 
-  // Full unaccepted DONE list, for the Review tab: acceptance must see every
-  // task awaiting it, no matter how long ago it was completed.
+  // Every DONE task, unwindowed: the window below counts what it hides.
   const allDoneTasks = useMemo(
     () => fullTasksByColumn.get('DONE') ?? [],
     [fullTasksByColumn]
@@ -255,8 +238,7 @@ export const useProjectsBoardState = ({
   ])
 
   // Drag indexes come from the rendered (windowed) column, so rank math must
-  // run against that same list — this also excludes accepted DONE tasks,
-  // which the column never renders.
+  // run against that same list.
   // The filters narrow it the same way, so a card dropped between two shown
   // cards ranks between them.
   const filterColumnTasksForDnD = useCallback(
@@ -266,10 +248,8 @@ export const useProjectsBoardState = ({
         return searched
       }
 
-      return searched.filter(
-        task =>
-          !task.accepted_at &&
-          isCompletedWithinDoneWindow(task.completed_at, doneWindowStart)
+      return searched.filter(task =>
+        isCompletedWithinDoneWindow(task.completed_at, doneWindowStart)
       )
     },
     [doneWindowStart, isFiltered, matchesBoardSearch]
@@ -321,7 +301,6 @@ export const useProjectsBoardState = ({
     activeProject,
     activeProjectTasks,
     activeProjectArchivedTasks,
-    activeProjectAcceptedTasks,
     canManageTasks,
     memberDirectory,
     tasksByColumn,

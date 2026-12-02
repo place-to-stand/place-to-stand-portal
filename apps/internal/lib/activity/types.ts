@@ -66,8 +66,8 @@ export type ActivityTargetType = (typeof ACTIVITY_TARGET_TYPES)[number]
 /**
  * Every verb a writer may emit. Verbs are stored as text, so historical rows
  * for retired verbs (page views, the removed proposals feature, task/PR
- * suggestions) still render through the feed's string-based fallbacks; they
- * are not part of the writable vocabulary.
+ * suggestions, task acceptance) still render through the feed's string-based
+ * fallbacks; they are not part of the writable vocabulary.
  */
 export const ActivityVerbs = {
   // Tasks
@@ -75,9 +75,6 @@ export const ActivityVerbs = {
   TASK_UPDATED: 'TASK_UPDATED',
   TASK_STATUS_CHANGED: 'TASK_STATUS_CHANGED',
   TASK_ARCHIVED: 'TASK_ARCHIVED',
-  TASK_ACCEPTED: 'TASK_ACCEPTED',
-  TASK_ACCEPTANCE_REVERTED: 'TASK_ACCEPTANCE_REVERTED',
-  TASKS_ACCEPTED: 'TASKS_ACCEPTED',
   TASK_RESTORED: 'TASK_RESTORED',
   TASK_DELETED: 'TASK_DELETED',
   TASK_COMMENT_CREATED: 'TASK_COMMENT_CREATED',

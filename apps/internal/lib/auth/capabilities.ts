@@ -190,7 +190,7 @@ export const CAPABILITIES = {
   'projects.admin_tabs': {
     area: 'Projects & tasks',
     label: 'Project admin tabs',
-    description: 'Time logs, review, overview and planning.',
+    description: 'Time logs, archive, overview and planning.',
     roles: ADMIN_ONLY,
     surfaces: ['app'],
   },
@@ -312,6 +312,14 @@ export const CAPABILITIES = {
       'Invoices, hour blocks and time logs; Settings → Billing (products, tax rates, profit share).',
     roles: ADMIN_ONLY,
     surfaces: ['app', 'mcp', 'cli'],
+  },
+  'managed_services.manage': {
+    area: 'Projects & tasks',
+    label: 'Managed services',
+    description:
+      'Monitored clients, their runner reports, findings and memory.',
+    roles: ADMIN_ONLY,
+    surfaces: ['app'],
   },
   'reports.view': {
     area: 'Billing & reports',

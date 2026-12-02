@@ -1,6 +1,7 @@
 import { tasks } from '@/lib/db/schema'
 
-export type SelectTask = typeof tasks.$inferSelect
+// `accepted_at` is retired: nothing reads it, and a later migration drops it.
+export type SelectTask = Omit<typeof tasks.$inferSelect, 'acceptedAt'>
 
 export const taskFields = {
   id: tasks.id,
@@ -15,7 +16,6 @@ export const taskFields = {
   createdAt: tasks.createdAt,
   updatedAt: tasks.updatedAt,
   deletedAt: tasks.deletedAt,
-  acceptedAt: tasks.acceptedAt,
   completedAt: tasks.completedAt,
   rank: tasks.rank,
   githubIssueNumber: tasks.githubIssueNumber,

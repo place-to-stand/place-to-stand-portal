@@ -11,8 +11,7 @@ import type { ProjectStatusValue } from '@/lib/constants'
 
 import { BoardTabContent } from './board-tab-content'
 import { ActivityTabContent } from './activity-tab-content'
-import { ReviewTabContent } from './review-tab-content'
-import type { ReviewActionKind } from './review-tab/review-tab.types'
+import { ArchiveTabContent } from './archive-tab-content'
 import { ProjectsBoardTabsHeader } from './projects-board-tabs-header'
 import type { ProjectsBoardActiveProject } from './board-tab-content'
 import { TimeLogsTabContent } from './time-logs-tab-content'
@@ -27,14 +26,14 @@ export type ProjectActionControls = {
 } | null
 
 export type ProjectsBoardTabsProps = {
-  initialTab: 'board' | 'activity' | 'review' | 'timeLogs' | 'feedback'
+  initialTab: 'board' | 'activity' | 'archive' | 'timeLogs' | 'feedback'
   boardHref: string
   activityHref: string
-  reviewHref: string
+  archiveHref: string
   timeLogsHref: string
   feedbackReportsHref: string
   activityDisabled: boolean
-  reviewDisabled: boolean
+  archiveDisabled: boolean
   timeLogsDisabled: boolean
   feedbackReportsDisabled: boolean
   feedback: string | null
@@ -59,19 +58,10 @@ export type ProjectsBoardTabsProps = {
   /** The people the board's person filter offers. */
   boardPeople: DbUser[]
   currentUserId: string
-  doneTasks: TaskWithRelations[]
-  acceptedTasks: TaskWithRelations[]
   archivedTasks: TaskWithRelations[]
-  onAcceptAllDone: () => void
-  acceptAllDisabled: boolean
-  acceptAllDisabledReason: string | null
-  isAcceptingDone: boolean
-  onAcceptTask: (taskId: string) => void
-  onUnacceptTask: (taskId: string) => void
   onRestoreTask: (taskId: string) => void
-  reviewActionTaskId: string | null
-  reviewActionType: ReviewActionKind | null
-  isReviewActionPending: boolean
+  /** The archived task whose restore is saving, if any. */
+  restoringTaskId: string | null
   recentlyMovedTaskId: string | null
   /** The Time logs tab's list, rendered on the server for its route. */
   timeLogsList?: ReactNode
@@ -91,11 +81,11 @@ export function ProjectsBoardTabs(props: ProjectsBoardTabsProps) {
     initialTab,
     boardHref,
     activityHref,
-    reviewHref,
+    archiveHref,
     timeLogsHref,
     feedbackReportsHref,
     activityDisabled,
-    reviewDisabled,
+    archiveDisabled,
     timeLogsDisabled,
     feedbackReportsDisabled,
     feedback,
@@ -117,19 +107,9 @@ export function ProjectsBoardTabs(props: ProjectsBoardTabsProps) {
     onWidenDoneWindow,
     boardPeople,
     currentUserId,
-    doneTasks,
-    acceptedTasks,
     archivedTasks,
-    onAcceptAllDone,
-    acceptAllDisabled,
-    acceptAllDisabledReason,
-    isAcceptingDone,
-    onAcceptTask,
-    onUnacceptTask,
     onRestoreTask,
-    reviewActionTaskId,
-    reviewActionType,
-    isReviewActionPending,
+    restoringTaskId,
     recentlyMovedTaskId,
     timeLogsList,
     feedbackReportsList,
@@ -151,11 +131,11 @@ export function ProjectsBoardTabs(props: ProjectsBoardTabsProps) {
         initialTab={initialTab}
         boardHref={boardHref}
         activityHref={activityHref}
-        reviewHref={reviewHref}
+        archiveHref={archiveHref}
         timeLogsHref={timeLogsHref}
         feedbackReportsHref={feedbackReportsHref}
         activityDisabled={activityDisabled}
-        reviewDisabled={reviewDisabled}
+        archiveDisabled={archiveDisabled}
         timeLogsDisabled={timeLogsDisabled}
         feedbackReportsDisabled={feedbackReportsDisabled}
         tasksOnly={tasksOnly}
@@ -186,28 +166,6 @@ export function ProjectsBoardTabs(props: ProjectsBoardTabsProps) {
         boardPeople={boardPeople}
         currentUserId={currentUserId}
       />
-      <ReviewTabContent
-        isActive={initialTab === 'review'}
-        canManageTasks={canManageTasks}
-        activeProject={activeProject}
-        feedback={feedback}
-        doneTasks={doneTasks}
-        acceptedTasks={acceptedTasks}
-        archivedTasks={archivedTasks}
-        renderAssignees={renderAssignees}
-        onEditTask={onEditTask}
-        onAcceptTask={onAcceptTask}
-        onAcceptAllDone={onAcceptAllDone}
-        acceptAllDisabled={acceptAllDisabled}
-        acceptAllDisabledReason={acceptAllDisabledReason}
-        isAcceptingDone={isAcceptingDone}
-        activeSheetTaskId={activeSheetTaskId}
-        onUnacceptTask={onUnacceptTask}
-        onRestoreTask={onRestoreTask}
-        reviewActionTaskId={reviewActionTaskId}
-        reviewActionType={reviewActionType}
-        isReviewActionPending={isReviewActionPending}
-      />
       <TimeLogsTabContent
         key={activeProject?.id ?? 'no-project'}
         isActive={initialTab === 'timeLogs'}
@@ -220,6 +178,17 @@ export function ProjectsBoardTabs(props: ProjectsBoardTabsProps) {
         isActive={initialTab === 'feedback'}
         activeProject={activeProject}
         list={feedbackReportsList}
+      />
+      <ArchiveTabContent
+        isActive={initialTab === 'archive'}
+        canManageTasks={canManageTasks}
+        activeProject={activeProject}
+        feedback={feedback}
+        archivedTasks={archivedTasks}
+        renderAssignees={renderAssignees}
+        onEditTask={onEditTask}
+        onRestoreTask={onRestoreTask}
+        restoringTaskId={restoringTaskId}
       />
       <ActivityTabContent
         isActive={initialTab === 'activity'}

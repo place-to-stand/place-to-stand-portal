@@ -462,6 +462,160 @@
     "capability": "leads.manage"
   },
   {
+    "type": "page",
+    "name": "/managed-services/[companySlug]/findings",
+    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/findings/page.tsx",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "page",
+    "name": "/managed-services/[companySlug]/memory",
+    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/memory/page.tsx",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "page",
+    "name": "/managed-services/[companySlug]",
+    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/page.tsx",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "page",
+    "name": "/managed-services/[companySlug]/runs",
+    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/runs/page.tsx",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "page",
+    "name": "/managed-services/[companySlug]/schedule",
+    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/schedule/page.tsx",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "page",
+    "name": "/managed-services/[companySlug]/setup",
+    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/setup/page.tsx",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "action",
+    "name": "createManagedContract",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "saveContractProjects",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "savePosthogProjects",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "saveServiceToken",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "testServiceConnection",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "saveReviewPolicy",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "markContractBaseline",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "activateManagedContract",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "createMemory",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/create-memory.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "startManagedRun",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "saveManagedSchedule",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "deleteManagedSchedule",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "updateScheduledRun",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "syncManagedRuns",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "saveFindingDecision",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/save-finding-decision.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "page",
+    "name": "/managed-services",
+    "file": "apps/internal/app/(dashboard)/managed-services/page.tsx",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
     "type": "action",
     "name": "saveDashboardLayout",
     "file": "apps/internal/app/(dashboard)/my/home/_actions/save-dashboard-layout.ts",
@@ -554,17 +708,17 @@
   },
   {
     "type": "page",
+    "name": "/projects/[clientSlug]/[projectSlug]/archive",
+    "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/archive/page.tsx",
+    "kind": "capability",
+    "capability": "projects.admin_tabs"
+  },
+  {
+    "type": "page",
     "name": "/projects/[clientSlug]/[projectSlug]/feedback",
     "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/feedback/page.tsx",
     "kind": "capability",
     "capability": "feedback.manage"
-  },
-  {
-    "type": "page",
-    "name": "/projects/[clientSlug]/[projectSlug]/review",
-    "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/review/page.tsx",
-    "kind": "capability",
-    "capability": "projects.admin_tabs"
   },
   {
     "type": "page",
@@ -579,20 +733,6 @@
     "file": "apps/internal/app/(dashboard)/projects/[clientSlug]/[projectSlug]/time-logs/page.tsx",
     "kind": "capability",
     "capability": "projects.admin_tabs"
-  },
-  {
-    "type": "action",
-    "name": "acceptDoneTasks",
-    "file": "apps/internal/app/(dashboard)/projects/actions/accept-done-tasks.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "action",
-    "name": "acceptTask",
-    "file": "apps/internal/app/(dashboard)/projects/actions/accept-task.ts",
-    "kind": "admin",
-    "capability": null
   },
   {
     "type": "action",
@@ -661,13 +801,6 @@
     "type": "action",
     "name": "deployPlan",
     "file": "apps/internal/app/(dashboard)/projects/actions/trigger-worker.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "action",
-    "name": "unacceptTask",
-    "file": "apps/internal/app/(dashboard)/projects/actions/unaccept-task.ts",
     "kind": "admin",
     "capability": null
   },
@@ -1221,6 +1354,13 @@
     "type": "route",
     "name": "GET /api/cron/apply-role-terms",
     "file": "apps/internal/app/api/cron/apply-role-terms/route.ts",
+    "kind": "token",
+    "capability": null
+  },
+  {
+    "type": "route",
+    "name": "GET /api/cron/managed-services",
+    "file": "apps/internal/app/api/cron/managed-services/route.ts",
     "kind": "token",
     "capability": null
   },

@@ -45,6 +45,10 @@ const schema = z.object({
   AUDIT_INTAKE_TOKEN: z.string().min(1).optional(),
   CONTACT_INTAKE_TOKEN: z.string().min(1).optional(),
   CRON_SECRET: z.string().min(1).optional(),
+  // The managed-services runner (pts-managed-services): its deployment URL
+  // and the bearer secret its /api routes require (its RUN_SECRET).
+  MANAGED_SERVICES_RUNNER_URL: z.url().optional(),
+  MANAGED_SERVICES_RUN_SECRET: z.string().min(1).optional(),
   // How long activity_logs rows are kept before the weekly prune cron
   // deletes them. Defaults to two years.
   ACTIVITY_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(730),
@@ -89,6 +93,12 @@ export const serverEnv = schema.parse({
   AUDIT_INTAKE_TOKEN: emptyToUndefined(process.env.AUDIT_INTAKE_TOKEN),
   CONTACT_INTAKE_TOKEN: emptyToUndefined(process.env.CONTACT_INTAKE_TOKEN),
   CRON_SECRET: emptyToUndefined(process.env.CRON_SECRET),
+  MANAGED_SERVICES_RUNNER_URL: emptyToUndefined(
+    process.env.MANAGED_SERVICES_RUNNER_URL
+  ),
+  MANAGED_SERVICES_RUN_SECRET: emptyToUndefined(
+    process.env.MANAGED_SERVICES_RUN_SECRET
+  ),
   ACTIVITY_LOG_RETENTION_DAYS: emptyToUndefined(
     process.env.ACTIVITY_LOG_RETENTION_DAYS
   ),

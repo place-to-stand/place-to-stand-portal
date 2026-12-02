@@ -47,9 +47,14 @@ import { getProjectById } from '@/lib/queries/projects'
 import type { ProjectWithClient } from '@/lib/projects/sheet/project-sheet-form'
 
 import { NEW_SHEET_VALUE } from '../entities'
+import {
+  resolveFindingInit,
+  resolveMemoryInit,
+  resolveRunInit,
+} from './managed-services'
 import type { SheetInitEntity, SheetInitPayloads } from './payloads'
 
-type SheetInitResolver<E extends SheetInitEntity> = (
+export type SheetInitResolver<E extends SheetInitEntity> = (
   user: AppUser,
   /** Param value: a validated UUID, or `new` for create sheets. */
   id: string
@@ -280,7 +285,7 @@ const resolveTaskInit: SheetInitResolver<'task'> = async (user, id) => {
   if (!home) {
     throw new NotFoundError('Task not found')
   }
-  // Archived tasks open too: the Review tab stacks them over other sheets.
+  // Archived tasks open too: the Archive tab stacks them over other sheets.
   await ensureTaskWorkAccess(user, id, { includeArchived: true })
 
   // A lead task has no project to hydrate: load the task alone.
@@ -340,6 +345,9 @@ const RESOLVERS: {
   project: resolveProjectInit,
   lead: resolveLeadInit,
   company: resolveCompanyInit,
+  finding: resolveFindingInit,
+  run: resolveRunInit,
+  memory: resolveMemoryInit,
 }
 
 export const isSheetInitEntity = (value: string): value is SheetInitEntity =>

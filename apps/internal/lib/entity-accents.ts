@@ -9,14 +9,17 @@
  * Colours are theme tokens (`--entity-*` in packages/ui/src/styles/theme.css,
  * light and dark), grouped by job: sales warm, work blue, money green, admin
  * neutral. Every icon clears 3:1 on a card in both themes. Class strings are
- * written out literally (never interpolated) so Tailwind's scanner sees them.
+ * written out literally (never interpolated) so Tailwind's scanner sees them,
+ * in entity-accent-classes.ts (the only other file lint lets write them).
  */
 
 /* oxlint-disable no-restricted-imports -- the registry owns these icons */
 import {
+  Brain,
   Building2,
   Clock,
   ContactRound,
+  Flag,
   FolderKanban,
   Handshake,
   Hourglass,
@@ -24,11 +27,13 @@ import {
   LayoutTemplate,
   ListTodo,
   MessageSquareMore,
+  Radar,
   Receipt,
   type LucideIcon,
 } from 'lucide-react'
 /* oxlint-enable no-restricted-imports -- closes the registry-owned icon import above */
 
+import { ENTITY_ACCENT_CLASSES } from './entity-accent-classes'
 import type {
   AccentEntity,
   EntityAccent,
@@ -74,15 +79,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'Handshake',
     token: 'lead',
     example: 'Northwind redesign',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-lead/60',
-      card: 'border-entity-lead/35 hover:border-entity-lead/60 hover:bg-entity-lead/5 hover:shadow-md',
-      cardStatic: 'border-entity-lead/35',
-      icon: 'text-entity-lead',
-      tint: 'bg-entity-lead/10',
-      band: 'bg-entity-lead/5',
-      badge: 'border-transparent bg-entity-lead/15 text-entity-lead',
-    },
+    accent: ENTITY_ACCENT_CLASSES.lead,
   },
   company: {
     label: 'Company',
@@ -91,15 +88,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'Building2',
     token: 'company',
     example: 'Acme Industries',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-company/60',
-      card: 'border-entity-company/35 hover:border-entity-company/60 hover:bg-entity-company/5 hover:shadow-md',
-      cardStatic: 'border-entity-company/35',
-      icon: 'text-entity-company',
-      tint: 'bg-entity-company/10',
-      band: 'bg-entity-company/5',
-      badge: 'border-transparent bg-entity-company/15 text-entity-company',
-    },
+    accent: ENTITY_ACCENT_CLASSES.company,
   },
   contact: {
     label: 'Person',
@@ -108,15 +97,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'ContactRound',
     token: 'person',
     example: 'Ada Lovelace',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-person/60',
-      card: 'border-entity-person/35 hover:border-entity-person/60 hover:bg-entity-person/5 hover:shadow-md',
-      cardStatic: 'border-entity-person/35',
-      icon: 'text-entity-person',
-      tint: 'bg-entity-person/10',
-      band: 'bg-entity-person/5',
-      badge: 'border-transparent bg-entity-person/15 text-entity-person',
-    },
+    accent: ENTITY_ACCENT_CLASSES.contact,
   },
   user: {
     label: 'Sign-in',
@@ -127,15 +108,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     retiredIcon: 'UserRound',
     token: 'sign-in',
     example: 'ada@acme.com',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-sign-in/60',
-      card: 'border-entity-sign-in/35 hover:border-entity-sign-in/60 hover:bg-entity-sign-in/5 hover:shadow-md',
-      cardStatic: 'border-entity-sign-in/35',
-      icon: 'text-entity-person',
-      tint: 'bg-entity-sign-in/10',
-      band: 'bg-entity-sign-in/5',
-      badge: 'border-transparent bg-entity-sign-in/15 text-entity-sign-in',
-    },
+    accent: ENTITY_ACCENT_CLASSES.user,
   },
   project: {
     label: 'Project',
@@ -144,15 +117,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'FolderKanban',
     token: 'project',
     example: 'Website rebuild',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-project/60',
-      card: 'border-entity-project/35 hover:border-entity-project/60 hover:bg-entity-project/5 hover:shadow-md',
-      cardStatic: 'border-entity-project/35',
-      icon: 'text-entity-project',
-      tint: 'bg-entity-project/10',
-      band: 'bg-entity-project/5',
-      badge: 'border-transparent bg-entity-project/15 text-entity-project',
-    },
+    accent: ENTITY_ACCENT_CLASSES.project,
   },
   task: {
     label: 'Task',
@@ -161,15 +126,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'ListTodo',
     token: 'task',
     example: 'Ship pricing page',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-task/60',
-      card: 'border-entity-task/35 hover:border-entity-task/60 hover:bg-entity-task/5 hover:shadow-md',
-      cardStatic: 'border-entity-task/35',
-      icon: 'text-entity-task',
-      tint: 'bg-entity-task/10',
-      band: 'bg-entity-task/5',
-      badge: 'border-transparent bg-entity-task/15 text-entity-task',
-    },
+    accent: ENTITY_ACCENT_CLASSES.task,
   },
   timeLog: {
     label: 'Time log',
@@ -178,15 +135,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'Clock',
     token: 'time-log',
     example: '2.5 hrs on pricing page',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-time-log/60',
-      card: 'border-entity-time-log/35 hover:border-entity-time-log/60 hover:bg-entity-time-log/5 hover:shadow-md',
-      cardStatic: 'border-entity-time-log/35',
-      icon: 'text-entity-time-log',
-      tint: 'bg-entity-time-log/10',
-      band: 'bg-entity-time-log/5',
-      badge: 'border-transparent bg-entity-time-log/15 text-entity-time-log',
-    },
+    accent: ENTITY_ACCENT_CLASSES.timeLog,
   },
   feedback: {
     label: 'Feedback',
@@ -195,15 +144,34 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'MessageSquareMore',
     token: 'feedback',
     example: 'Bug: cart total is wrong',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-feedback/60',
-      card: 'border-entity-feedback/35 hover:border-entity-feedback/60 hover:bg-entity-feedback/5 hover:shadow-md',
-      cardStatic: 'border-entity-feedback/35',
-      icon: 'text-entity-feedback',
-      tint: 'bg-entity-feedback/10',
-      band: 'bg-entity-feedback/5',
-      badge: 'border-transparent bg-entity-feedback/15 text-entity-feedback',
-    },
+    accent: ENTITY_ACCENT_CLASSES.feedback,
+  },
+  run: {
+    label: 'Run',
+    group: 'work',
+    icon: Radar,
+    iconName: 'Radar',
+    token: 'run',
+    example: 'Full report, Nov 25',
+    accent: ENTITY_ACCENT_CLASSES.run,
+  },
+  finding: {
+    label: 'Finding',
+    group: 'work',
+    icon: Flag,
+    iconName: 'Flag',
+    token: 'finding',
+    example: 'RLS disabled on a table',
+    accent: ENTITY_ACCENT_CLASSES.finding,
+  },
+  memory: {
+    label: 'Memory',
+    group: 'work',
+    icon: Brain,
+    iconName: 'Brain',
+    token: 'memory',
+    example: 'projects.manage is admin-only',
+    accent: ENTITY_ACCENT_CLASSES.memory,
   },
   client: {
     label: 'Client',
@@ -214,15 +182,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     retiredIcon: 'Briefcase',
     token: 'client',
     example: 'Acme Industries',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-client/60',
-      card: 'border-entity-client/35 hover:border-entity-client/60 hover:bg-entity-client/5 hover:shadow-md',
-      cardStatic: 'border-entity-client/35',
-      icon: 'text-entity-company',
-      tint: 'bg-entity-client/10',
-      band: 'bg-entity-client/5',
-      badge: 'border-transparent bg-entity-client/15 text-entity-client',
-    },
+    accent: ENTITY_ACCENT_CLASSES.client,
   },
   invoice: {
     label: 'Invoice',
@@ -231,15 +191,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'Receipt',
     token: 'invoice',
     example: 'INV-0142',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-invoice/60',
-      card: 'border-entity-invoice/35 hover:border-entity-invoice/60 hover:bg-entity-invoice/5 hover:shadow-md',
-      cardStatic: 'border-entity-invoice/35',
-      icon: 'text-entity-invoice',
-      tint: 'bg-entity-invoice/10',
-      band: 'bg-entity-invoice/5',
-      badge: 'border-transparent bg-entity-invoice/15 text-entity-invoice',
-    },
+    accent: ENTITY_ACCENT_CLASSES.invoice,
   },
   hourBlock: {
     label: 'Hour block',
@@ -248,16 +200,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'Hourglass',
     token: 'hour-block',
     example: '40 hours, prepaid',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-hour-block/60',
-      card: 'border-entity-hour-block/35 hover:border-entity-hour-block/60 hover:bg-entity-hour-block/5 hover:shadow-md',
-      cardStatic: 'border-entity-hour-block/35',
-      icon: 'text-entity-hour-block',
-      tint: 'bg-entity-hour-block/10',
-      band: 'bg-entity-hour-block/5',
-      badge:
-        'border-transparent bg-entity-hour-block/15 text-entity-hour-block',
-    },
+    accent: ENTITY_ACCENT_CLASSES.hourBlock,
   },
   submission: {
     label: 'Submission',
@@ -266,16 +209,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'Inbox',
     token: 'submission',
     example: 'Contact form',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-submission/60',
-      card: 'border-entity-submission/35 hover:border-entity-submission/60 hover:bg-entity-submission/5 hover:shadow-md',
-      cardStatic: 'border-entity-submission/35',
-      icon: 'text-entity-submission',
-      tint: 'bg-entity-submission/10',
-      band: 'bg-entity-submission/5',
-      badge:
-        'border-transparent bg-entity-submission/15 text-entity-submission',
-    },
+    accent: ENTITY_ACCENT_CLASSES.submission,
   },
   template: {
     label: 'Template',
@@ -284,15 +218,7 @@ export const ENTITIES: Record<AccentEntity, EntityDefinition> = {
     iconName: 'LayoutTemplate',
     token: 'template',
     example: 'Invoice email',
-    accent: {
-      sheetHeader: 'border-b-2 border-b-entity-template/60',
-      card: 'border-entity-template/35 hover:border-entity-template/60 hover:bg-entity-template/5 hover:shadow-md',
-      cardStatic: 'border-entity-template/35',
-      icon: 'text-entity-template',
-      tint: 'bg-entity-template/10',
-      band: 'bg-entity-template/5',
-      badge: 'border-transparent bg-entity-template/15 text-entity-template',
-    },
+    accent: ENTITY_ACCENT_CLASSES.template,
   },
 }
 
