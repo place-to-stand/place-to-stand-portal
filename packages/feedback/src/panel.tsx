@@ -8,6 +8,7 @@ import { SegmentedControl } from '@placetostand/ui/segmented-control'
 import { Switch } from '@placetostand/ui/switch'
 import { Textarea } from '@placetostand/ui/textarea'
 
+import { PANEL_SHELL } from './panel-shell'
 import type { WidgetAction, WidgetState } from './state'
 import type { FeedbackType } from './types'
 
@@ -60,6 +61,7 @@ export function Panel({
   hidden,
   inert,
   thumbRef,
+  formRef,
   onCaptureScreen,
   onSend,
   onClose,
@@ -81,6 +83,8 @@ export function Panel({
   inert?: boolean
   /** The screenshot's thumbnail, which the editor grows out of. */
   thumbRef: Ref<HTMLButtonElement>
+  /** Measured as a report goes, so the thank-you can shrink from its height. */
+  formRef: Ref<HTMLFormElement>
   onCaptureScreen: () => void
   onSend: () => void
   onClose: () => void
@@ -93,7 +97,8 @@ export function Panel({
 
   return (
     <form
-      className='bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 fixed bottom-4 flex max-h-[calc(100dvh-2rem)] w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto rounded-xl border p-4 shadow-(--popover-shadow) transition-none duration-200 data-hidden:invisible data-[side=left]:left-4 data-[side=right]:right-4 max-sm:inset-x-0 max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]'
+      ref={formRef}
+      className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 transition-none duration-200 data-hidden:invisible`}
       data-side={side}
       data-hidden={hidden ? '' : undefined}
       inert={hidden || inert}
