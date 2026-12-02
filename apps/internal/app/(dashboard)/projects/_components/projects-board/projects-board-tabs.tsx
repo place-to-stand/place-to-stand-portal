@@ -187,7 +187,6 @@ export function ProjectsBoardTabs(props: ProjectsBoardTabsProps) {
         archivedTasks={archivedTasks}
         renderAssignees={renderAssignees}
         onEditTask={onEditTask}
-        activeSheetTaskId={activeSheetTaskId}
         onRestoreTask={onRestoreTask}
         restoringTaskId={restoringTaskId}
       />

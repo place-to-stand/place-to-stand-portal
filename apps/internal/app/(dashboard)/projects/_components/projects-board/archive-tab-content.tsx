@@ -9,6 +9,7 @@ import {
 import type { ProjectsBoardActiveProject } from './board-tab-content'
 import type { TaskWithRelations } from '@/lib/types'
 import type { RenderAssigneeFn } from '../../../../../lib/projects/board/board-selectors'
+import { PagePanel } from '@/components/layout/page-panel'
 import { ArchivedTasksSection } from './archive-tab/archived-tasks-section'
 
 type ArchiveTabContentProps = {
@@ -19,7 +20,6 @@ type ArchiveTabContentProps = {
   archivedTasks: TaskWithRelations[]
   renderAssignees: RenderAssigneeFn
   onEditTask: (task: TaskWithRelations) => void
-  activeSheetTaskId: string | null
   onRestoreTask: (taskId: string) => void
   restoringTaskId: string | null
 }
@@ -33,7 +33,6 @@ export function ArchiveTabContent(props: ArchiveTabContentProps) {
     archivedTasks,
     renderAssignees,
     onEditTask,
-    activeSheetTaskId,
     onRestoreTask,
     restoringTaskId,
   } = props
@@ -51,15 +50,16 @@ export function ArchiveTabContent(props: ArchiveTabContentProps) {
       {!activeProject ? (
         <ProjectsBoardEmpty message={NO_SELECTION_MESSAGE} />
       ) : (
-        <ArchivedTasksSection
-          tasks={archivedTasks}
-          canManageTasks={canManageTasks}
-          renderAssignees={renderAssignees}
-          onEditTask={onEditTask}
-          onRestoreTask={onRestoreTask}
-          activeSheetTaskId={activeSheetTaskId}
-          restoringTaskId={restoringTaskId}
-        />
+        <PagePanel className='space-y-4'>
+          <ArchivedTasksSection
+            tasks={archivedTasks}
+            canManageTasks={canManageTasks}
+            renderAssignees={renderAssignees}
+            onEditTask={onEditTask}
+            onRestoreTask={onRestoreTask}
+            restoringTaskId={restoringTaskId}
+          />
+        </PagePanel>
       )}
     </TabsContent>
   )
