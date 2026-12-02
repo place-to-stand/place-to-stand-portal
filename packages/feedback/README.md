@@ -64,3 +64,8 @@ and tokens as the portal. `npm run build:css` compiles `src/styles.css` (Tailwin
 plus the ui theme) into `src/generated/styles.ts`; `npm run lint` fails when it
 is stale. The site's styles don't reach the widget and the widget's don't reach
 the site.
+
+The compiled CSS holds the classes of the exact `@placetostand/ui` version it
+was built with, so the widget pins that version rather than a range: a newer
+ui could use classes the widget's CSS doesn't have. Each ui release re-releases
+the widget with the new version.

@@ -33,7 +33,7 @@
     "prepublishOnly": "node -e \"console.error('Publish from dist with npm run release (scripts/publish-packages.mjs), not from here.'); process.exit(1)\""
   },
   "dependencies": {
-    "@placetostand/ui": "^0.1.1",
+    "@placetostand/ui": "0.1.2",
     "lucide-react": "^1.70.0",
     "modern-screenshot": "4.7.0"
   },
