@@ -23,6 +23,7 @@ says `Changelog: none`.
 ## Week of November 30, 2026
 
 - **Sign in:** staff set up an authenticator app and enter its code when they sign in; clients can turn it on under Security. Admins reset a lost phone from the person's sheet.
+- **Monthly close:** Open a payee in Payouts to send to see their payroll hours by client, like origination and closer.
 - **Managed services:** decide a finding as Fixed in production (the next scan confirms it), Accepted risk (ignored until it expires, set per contract in Setup) or False positive.
 - **Managed services:** reports are In review, Reviewed or Archived; the latest report's grade updates as you decide findings, and lists the findings still to review.
 - **Managed services:** turn a finding into a task, and save a decision's reason as a memory. Memories can now be edited and archived.
