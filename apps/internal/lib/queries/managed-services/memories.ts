@@ -184,3 +184,43 @@ export async function insertMemory({
     })
   return row
 }
+
+/** Changes a live memory; its contract stays. False if it's gone. */
+export async function updateMemoryRow(
+  id: string,
+  values: {
+    kind: MsMemoryKind
+    title: string
+    scope: MsMemoryScope
+    findingId: string | null
+    body: string
+  }
+) {
+  const rows = await db
+    .update(managedServiceMemories)
+    .set({ ...values, updatedAt: new Date().toISOString() })
+    .where(
+      and(
+        eq(managedServiceMemories.id, id),
+        isNull(managedServiceMemories.deletedAt)
+      )
+    )
+    .returning({ id: managedServiceMemories.id })
+  return rows.length > 0
+}
+
+/** Archives a memory: scans stop getting it. */
+export async function archiveMemoryRow(id: string) {
+  const now = new Date().toISOString()
+  const rows = await db
+    .update(managedServiceMemories)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(managedServiceMemories.id, id),
+        isNull(managedServiceMemories.deletedAt)
+      )
+    )
+    .returning({ id: managedServiceMemories.id })
+  return rows.length > 0
+}

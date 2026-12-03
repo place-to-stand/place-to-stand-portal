@@ -12,6 +12,7 @@ import {
   scheduleSlotSchema,
   type ScheduleFormValues,
 } from '@/lib/managed-services/schedule-form'
+import { getRunnerRunViewable } from '@/lib/managed-services/runner'
 import { msScheduleOverlaps } from '@/lib/managed-services/schedule-plan'
 import type { MsRunKind } from '@/lib/managed-services/types'
 import {
@@ -186,4 +187,17 @@ export async function syncManagedRuns(
     revalidatePath('/managed-services', 'layout')
   }
   return result
+}
+
+/** Whether a run's Vercel Workflows page still has its data, to link it. */
+export async function checkWorkflowRunLink(input: {
+  workflowRunId: string
+}): Promise<{ viewable: boolean }> {
+  const user = await requireUser()
+  assertCan(user, 'managed_services.manage')
+  const parsed = z
+    .object({ workflowRunId: z.string().regex(/^wrun_[A-Za-z0-9]{1,64}$/) })
+    .safeParse(input)
+  if (!parsed.success) return { viewable: false }
+  return { viewable: await getRunnerRunViewable(parsed.data.workflowRunId) }
 }

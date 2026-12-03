@@ -186,6 +186,7 @@ export const findingDetail = (f: MsFindingDetail) => ({
     decidedBy: f.decidedBy,
     decidedAt: iso(f.decidedAt),
   },
+  taskId: f.task?.id ?? null,
   history: f.history.map(h => ({
     runId: h.runId,
     runKind: h.runKind,

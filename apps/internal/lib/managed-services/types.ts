@@ -4,6 +4,7 @@
  */
 
 import type { MsAreaSummary } from './areas'
+import type { MsReportState } from './report-state'
 
 export type MsRating = 'GREEN' | 'YELLOW' | 'RED'
 export type MsJob = 'status' | 'log_trace' | 'security_scan'
@@ -14,6 +15,10 @@ export type MsFindingStatus =
   | 'RESOLVED'
   | 'ACCEPTED_RISK'
   | 'FALSE_POSITIVE'
+  /** Flagged, never confirmed, and later runs stopped raising it. */
+  | 'NOT_REPRODUCED'
+  /** Being fixed; runs resolve it once they stop finding it. */
+  | 'FIXED_IN_PRODUCTION'
 /** What one run said about a finding: confirmed, flagged (unconfirmed) or dismissed. */
 export type MsOccurrenceKind = 'FINDING' | 'FLAGGED' | 'DISMISSED'
 
@@ -43,9 +48,13 @@ export type MsClientRow = {
   /** Null while the contract is being set up (its schedules don't run). */
   activatedAt: string | null
   apps: MsApp[]
-  /** The latest full report: its overall rating and one KPI per area. */
+  /**
+   * The latest completed full report: its live grade (overall and per
+   * area, from findings' current statuses) and its review state.
+   */
   latestReport: {
     id: string
+    state: 'IN_REVIEW' | 'REVIEWED'
     rating: MsRating | null
     startedAt: string
     costUsd: string | null
@@ -55,6 +64,8 @@ export type MsClientRow = {
   } | null
   openFindings: number
   openFlagged: number
+  /** Findings marked Fixed in production, waiting for a scan to confirm. */
+  fixesPending: number
 }
 
 export type MsRunJob = {
@@ -62,6 +73,8 @@ export type MsRunJob = {
   ok: boolean
   rating?: string
   error?: string
+  /** Services the job couldn't reach, e.g. ["Supabase"] (rated Yellow). */
+  unreachable?: string[]
 }
 
 /** A running job's progress, as the runner reports it. */
@@ -88,8 +101,10 @@ export type MsRunRow = {
   completedAt: string | null
   costUsd: string | null
   jobs: MsRunJob[]
-  /** Its areas' results (full reports). */
+  /** Its areas' results (full reports); live on the latest report. */
   areas: MsAreaSummary[]
+  /** A full report's review state; null for single-job runs. */
+  state: MsReportState | null
   items: number
   newItems: number
   /** While running: the latest progress, and how long such runs take. */
@@ -115,6 +130,8 @@ export type MsFindingRow = {
 export type MsFindingDetail = MsFindingRow & {
   contractName: string
   contractSlug: string
+  /** The contract's accepted-risk expiry, in days. */
+  acceptedRiskDays: number
   evidence: string
   suggestedFix: string | null
   missedRuns: number
@@ -125,6 +142,18 @@ export type MsFindingDetail = MsFindingRow & {
   /** Who last set the status, and when. */
   decidedBy: string | null
   decidedAt: string | null
+  /** The task made from it (Turn into task), if any. */
+  task: {
+    id: string
+    title: string
+    status: string
+    projectName: string | null
+  } | null
+  /** Memories written about this finding (live), newest first. */
+  memories: { id: string; title: string; kind: MsMemoryKind }[]
+  /** The contract's projects, for the task, and the one the finding is about. */
+  projects: { id: string; name: string }[]
+  suggestedProjectId: string | null
   history: {
     runId: string
     runKind: MsRunKind
@@ -180,6 +209,26 @@ export type MsRunDetail = {
     severity: string
     title: string
     isNew: boolean
+    /** The finding's current status (for the live grade). */
+    status: MsFindingStatus
+  }[]
+  /** A full report's review state; null for single-job runs. */
+  state: MsReportState | null
+  /** The latest report: graded live from findings' current statuses. */
+  live: boolean
+  /** Each area's grade: live on the latest report, else as it ran. */
+  areas: MsAreaSummary[]
+  /**
+   * The latest report's review queue: every open, undecided finding on the
+   * contract, including ones this run didn't report. Empty otherwise.
+   */
+  review: {
+    id: string
+    title: string
+    job: MsJob
+    severity: string
+    latestKind: MsOccurrenceKind
+    inRun: boolean
   }[]
 }
 

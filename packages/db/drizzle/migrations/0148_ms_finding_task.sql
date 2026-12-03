@@ -1,0 +1,2 @@
+ALTER TABLE "managed_service_findings" ADD COLUMN "task_id" uuid;--> statement-breakpoint
+ALTER TABLE "managed_service_findings" ADD CONSTRAINT "managed_service_findings_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "public"."tasks"("id") ON DELETE set null ON UPDATE no action;

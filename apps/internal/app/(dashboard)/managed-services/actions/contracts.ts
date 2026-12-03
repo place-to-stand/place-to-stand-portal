@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { assertCan } from '@/lib/auth/permissions'
 import { requireUser } from '@/lib/auth/session'
+import { MS_ACCEPTED_RISK_DAYS_MAX } from '@/lib/managed-services/constants'
 import { testServiceToken } from '@/lib/managed-services/service-tests'
 import { MS_SERVICE_VALUES } from '@/lib/managed-services/services'
 import {
@@ -19,6 +20,7 @@ import {
   saveConnectionToken,
   setContractProjects,
   setPosthogProjects,
+  setAcceptedRiskDays,
   setReviewPolicy,
 } from '@/lib/queries/managed-services'
 
@@ -192,6 +194,27 @@ export async function saveReviewPolicy(input: {
     .safeParse(input)
   if (!parsed.success) return { error: 'Pick a review policy.' }
   await setReviewPolicy(parsed.data.contractId, parsed.data.policy)
+  done()
+  return {}
+}
+
+export async function saveAcceptedRiskDays(input: {
+  contractId: string
+  days: number
+}): Promise<Result> {
+  await guard()
+  const parsed = z
+    .object({
+      contractId,
+      days: z.number().int().min(1).max(MS_ACCEPTED_RISK_DAYS_MAX),
+    })
+    .safeParse(input)
+  if (!parsed.success) {
+    return {
+      error: `Enter a number of days from 1 to ${MS_ACCEPTED_RISK_DAYS_MAX}.`,
+    }
+  }
+  await setAcceptedRiskDays(parsed.data.contractId, parsed.data.days)
   done()
   return {}
 }

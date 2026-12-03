@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { MsMemoryKind } from './types'
+import type { MsMemoryDetail, MsMemoryKind } from './types'
 
 /** The memory sheet's form, checked the same way in the sheet and on the server. */
 
@@ -52,13 +52,25 @@ export const MEMORY_FORM_FIELDS = [
 ] as const satisfies readonly (keyof MemoryFormValues)[]
 
 export const buildMemoryFormDefaults = (
-  contractId: string | undefined
-): MemoryFormValues => ({
-  contractId: contractId ?? '',
-  kind: 'DECISION',
-  title: '',
-  body: '',
-  repo: '',
-  path: '',
-  findingId: '',
-})
+  contractId: string | undefined,
+  memory?: MsMemoryDetail | null
+): MemoryFormValues =>
+  memory
+    ? {
+        contractId: memory.contractId,
+        kind: memory.kind,
+        title: memory.title,
+        body: memory.body,
+        repo: memory.scope.repo ?? '',
+        path: memory.scope.path ?? '',
+        findingId: memory.finding?.id ?? '',
+      }
+    : {
+        contractId: contractId ?? '',
+        kind: 'DECISION',
+        title: '',
+        body: '',
+        repo: '',
+        path: '',
+        findingId: '',
+      }

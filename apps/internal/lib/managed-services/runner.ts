@@ -61,6 +61,25 @@ export type RunnerClient = {
   client: string
   profile?: Record<string, unknown>
   sealed?: string
+  /** What earlier runs and the team decided (see runner-request.ts). */
+  history?: RunnerHistory
+}
+
+/**
+ * Sent with each run: the keys a person accepted or marked a false positive
+ * (the runner leaves them out of ratings; its models only see a count), the
+ * contract's memories (context for its models) and the last scan's verdicts
+ * (reused when nothing they read changed).
+ */
+export type RunnerHistory = {
+  decided: { key: string; status: 'ACCEPTED_RISK' | 'FALSE_POSITIVE' }[]
+  memories: {
+    kind: string
+    title: string
+    body: string
+    scope: Record<string, string>
+  }[]
+  verdicts: unknown[]
 }
 
 /** Starts a run; returns the runner's workflow run id. */
@@ -99,6 +118,8 @@ export type RunnerItem = {
   suggested_fix?: string | null
   verified?: string | null
   related_keys?: string[]
+  /** Grouped scan findings: every file behind it. */
+  files?: string[]
 }
 
 export type RunnerOutput = {
@@ -116,6 +137,7 @@ export type RunnerOutput = {
     report_markdown: string
     findings: RunnerItem[]
     leads?: RunnerItem[]
+    unreachable?: string[]
   }
   // Full report.
   overall_rating?: string
@@ -126,12 +148,37 @@ export type RunnerOutput = {
   connections?: { keys: string[]; why: string }[]
   followups?: { request: string; why: string; outcome: string }[]
   followupsRejected?: { request: string; reason: string }[]
-  jobs?: { job: string; ok: boolean; error?: string; rating?: string }[]
+  jobs?: {
+    job: string
+    ok: boolean
+    error?: string
+    rating?: string
+    /** Services the job couldn't reach (the scan rates Yellow for it). */
+    unreachable?: string[]
+  }[]
   scanHeadShas?: Record<string, string> | null
+  /** The scan's deep-dive verdicts, for the next run's history. */
+  verdicts?: unknown[] | null
 }
 
 export async function getRunnerRun(workflowRunId: string) {
   return (await call(
     `/api/runs/${encodeURIComponent(workflowRunId)}`
   )) as RunnerRun
+}
+
+/**
+ * Whether a run's page in the Vercel dashboard still has its data: false
+ * once retention deleted it, or when the runner can't tell (including a
+ * runner deployed before it could answer).
+ */
+export async function getRunnerRunViewable(workflowRunId: string) {
+  try {
+    const body = await call(
+      `/api/runs/${encodeURIComponent(workflowRunId)}/viewable`
+    )
+    return body.viewable === true
+  } catch {
+    return false
+  }
 }

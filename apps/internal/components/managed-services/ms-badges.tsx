@@ -10,6 +10,11 @@ import {
   msSeverityLabel,
   msSeverityTint,
 } from '@/lib/managed-services/constants'
+import {
+  MS_REPORT_STATE_LABELS,
+  MS_REPORT_STATE_TINTS,
+  type MsReportState,
+} from '@/lib/managed-services/report-state'
 import type {
   MsFindingStatus,
   MsOccurrenceKind,
@@ -30,6 +35,14 @@ export function MsFindingStatusBadge({ status }: { status: MsFindingStatus }) {
   return (
     <Badge variant='outline' className={MS_FINDING_STATUS_TINTS[status]}>
       {MS_FINDING_STATUS_LABELS[status]}
+    </Badge>
+  )
+}
+
+export function MsReportStateBadge({ state }: { state: MsReportState }) {
+  return (
+    <Badge variant='outline' className={MS_REPORT_STATE_TINTS[state]}>
+      {MS_REPORT_STATE_LABELS[state]}
     </Badge>
   )
 }

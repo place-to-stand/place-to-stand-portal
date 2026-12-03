@@ -1,13 +1,14 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+import { ExternalLink } from 'lucide-react'
+
 import { formatCalendarDate } from '@placetostand/ui/dates'
-import { EmptyState } from '@placetostand/ui/empty-state'
 import { formatCurrency } from '@placetostand/ui/numbers'
 import { Separator } from '@placetostand/ui/separator'
 
-import { FindingRecordRow } from '@/components/managed-services/ms-record-rows'
+import { checkWorkflowRunLink } from '@/app/(dashboard)/managed-services/actions/runs'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
-import { SheetRecordList } from '@/components/sheets/sheet-record-row'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import {
   SHEET_SIDE_COLUMN_CLASSES,
@@ -17,16 +18,44 @@ import {
 import {
   MS_RUN_KIND_LABELS,
   MS_TIMESTAMP_STYLE,
-  msSeverityRank,
+  msWorkflowRunUrl,
 } from '@/lib/managed-services/constants'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
-import { MsOccurrenceBadge, MsRatingBadge } from './ms-badges'
+import { MsRatingBadge, MsReportStateBadge } from './ms-badges'
 import { MS_KV_GRID, MsKv, msDuration } from './ms-parts'
 import { RunReport } from './run-report'
 
-const OCCURRENCE_ORDER = { FINDING: 0, FLAGGED: 1, DISMISSED: 2 } as const
+/**
+ * The run's Vercel Workflows page, once the runner confirms it still has
+ * its data; null until then, and for good once retention deleted it.
+ */
+function useWorkflowRunUrl(
+  workflowRunId: string | null,
+  completedAt: string | null
+) {
+  const url = workflowRunId
+    ? msWorkflowRunUrl(workflowRunId, completedAt)
+    : null
+  const [checked, setChecked] = useState<{
+    id: string
+    viewable: boolean
+  } | null>(null)
+  useEffect(() => {
+    if (!workflowRunId || !url) return
+    let live = true
+    checkWorkflowRunLink({ workflowRunId })
+      .then(
+        r => live && setChecked({ id: workflowRunId, viewable: r.viewable })
+      )
+      .catch(() => live && setChecked({ id: workflowRunId, viewable: false }))
+    return () => {
+      live = false
+    }
+  }, [workflowRunId, url])
+  return checked?.id === workflowRunId && checked.viewable ? url : null
+}
 
 /**
  * A run, read-only: the report on the left (verdict, what needs attention,
@@ -41,15 +70,11 @@ export function RunSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const items = [...run.items].sort(
-    (a, b) =>
-      OCCURRENCE_ORDER[a.kind] - OCCURRENCE_ORDER[b.kind] ||
-      msSeverityRank(a.severity) - msSeverityRank(b.severity)
-  )
   const roles = Object.entries(run.costByRole).sort(
     (a, b) => b[1].usd - a[1].usd
   )
   const models = Object.entries(run.models).filter(([, m]) => m)
+  const workflowUrl = useWorkflowRunUrl(run.workflowRunId, run.completedAt)
   const title = `${MS_RUN_KIND_LABELS[run.kind]}, ${formatCalendarDate(run.startedAt, MS_TIMESTAMP_STYLE)}`
 
   return (
@@ -63,7 +88,9 @@ export function RunSheet({
           entity='run'
           title={title}
           badges={
-            run.kind !== 'full_report' && run.rating ? (
+            run.state ? (
+              <MsReportStateBadge state={run.state} />
+            ) : run.rating ? (
               <MsRatingBadge rating={run.rating} />
             ) : null
           }
@@ -82,8 +109,7 @@ export function RunSheet({
           >
             <div className='flex flex-col gap-6 px-6 pt-6 pb-8'>
               <SheetSection>
-                <dl className={MS_KV_GRID}>
-                  <MsKv label='Contract' value={run.contractName} />
+                <dl className='grid grid-cols-3 gap-x-4 gap-y-3'>
                   <MsKv
                     label='Took'
                     value={msDuration(run.startedAt, run.completedAt)}
@@ -94,84 +120,75 @@ export function RunSheet({
                       run.costUsd === null ? null : formatCurrency(run.costUsd)
                     }
                   />
-                  <MsKv label='Status' value={run.status.toLowerCase()} />
                   <MsKv
                     label='Started'
                     value={
                       run.trigger === 'SCHEDULED' ? 'On schedule' : 'Manually'
                     }
                   />
-                  <MsKv
-                    wide
-                    label='Workflow run'
-                    value={
-                      run.workflowRunId ? (
-                        <code className='text-xs'>{run.workflowRunId}</code>
-                      ) : null
-                    }
-                  />
                 </dl>
               </SheetSection>
 
-              {models.length ? (
-                <>
-                  <Separator />
-                  <SheetSection title='Models'>
-                    <dl className={MS_KV_GRID}>
-                      {models.map(([role, model]) => (
-                        <MsKv
-                          key={role}
-                          label={role}
-                          value={<code className='text-xs'>{model}</code>}
-                        />
-                      ))}
-                    </dl>
-                  </SheetSection>
-                </>
-              ) : null}
-
-              {roles.length ? (
-                <>
-                  <Separator />
-                  <SheetSection title='Cost by role'>
-                    <dl className={MS_KV_GRID}>
-                      {roles.map(([role, c]) => (
-                        <MsKv
-                          key={role}
-                          label={`${role} (${c.requests})`}
-                          value={formatCurrency(c.usd)}
-                        />
-                      ))}
-                    </dl>
-                  </SheetSection>
-                </>
-              ) : null}
-
               <Separator />
-              <SheetSection title={`Findings (${items.length})`} list>
-                {items.length ? (
-                  <SheetRecordList>
-                    {items.map(i => (
-                      <FindingRecordRow
-                        key={i.findingId}
-                        finding={{
-                          id: i.findingId,
-                          title: i.title,
-                          job: i.job,
-                          severity: i.severity,
-                        }}
-                        note={`${MS_RUN_KIND_LABELS[i.job]}${i.isNew ? ' · New in this run' : ''}`}
-                        badge={
-                          i.kind === 'FINDING' ? undefined : (
-                            <MsOccurrenceBadge kind={i.kind} />
+              <SheetSection title='Run details'>
+                <div className='flex flex-col gap-6'>
+                  <dl className={MS_KV_GRID}>
+                    <MsKv
+                      wide
+                      label='Workflow run'
+                      value={
+                        run.workflowRunId ? (
+                          workflowUrl ? (
+                            <a
+                              href={workflowUrl}
+                              target='_blank'
+                              rel='noopener noreferrer'
+                              className='inline-flex items-center gap-1 underline-offset-4 hover:underline'
+                            >
+                              <code className='text-xs'>
+                                {run.workflowRunId}
+                              </code>
+                              <ExternalLink className='size-3.5' aria-hidden />
+                            </a>
+                          ) : (
+                            <code className='text-xs'>{run.workflowRunId}</code>
                           )
-                        }
-                      />
-                    ))}
-                  </SheetRecordList>
-                ) : (
-                  <EmptyState message='This run reported nothing.' />
-                )}
+                        ) : null
+                      }
+                    />
+                  </dl>
+                  {models.length ? (
+                    <>
+                      <SheetSection title='Models'>
+                        <dl className={MS_KV_GRID}>
+                          {models.map(([role, model]) => (
+                            <MsKv
+                              key={role}
+                              label={role}
+                              value={<code className='text-xs'>{model}</code>}
+                            />
+                          ))}
+                        </dl>
+                      </SheetSection>
+                    </>
+                  ) : null}
+
+                  {roles.length ? (
+                    <>
+                      <SheetSection title='Cost by role'>
+                        <dl className={MS_KV_GRID}>
+                          {roles.map(([role, c]) => (
+                            <MsKv
+                              key={role}
+                              label={`${role} (${c.requests})`}
+                              value={formatCurrency(c.usd)}
+                            />
+                          ))}
+                        </dl>
+                      </SheetSection>
+                    </>
+                  ) : null}
+                </div>
               </SheetSection>
             </div>
           </div>
