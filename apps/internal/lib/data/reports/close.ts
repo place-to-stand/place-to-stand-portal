@@ -50,6 +50,18 @@ const payrollRowSchema = z.object({
   updatedAt: z.string(),
   totalHours: z.number(),
   amount: z.number(),
+  // Closes saved before the per-client breakdown have none; they show the
+  // person's payroll as one line.
+  clients: z
+    .array(
+      z.object({
+        companyId: z.string().nullable(),
+        clientName: z.string(),
+        hours: z.number(),
+        amount: z.number(),
+      })
+    )
+    .default([]),
 })
 
 const billingClientDetailSchema = z.object({

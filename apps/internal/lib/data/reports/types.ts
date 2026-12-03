@@ -27,6 +27,15 @@ export type MonthCursor = {
 type OriginatorKind = 'user' | 'contact'
 
 // Payroll
+/** One person's hours on one client, from their time logs. */
+export type PayrollClientDetail = {
+  /** Null only for a CLIENT project with no company. */
+  companyId: string | null
+  clientName: string
+  hours: number
+  amount: number
+}
+
 export type PayrollRow = {
   userId: string
   fullName: string | null
@@ -35,6 +44,11 @@ export type PayrollRow = {
   updatedAt: string
   totalHours: number
   amount: number
+  /**
+   * Hours by client, most first. Empty in closes saved before the breakdown
+   * existed.
+   */
+  clients: PayrollClientDetail[]
 }
 
 export type PayrollData = {
