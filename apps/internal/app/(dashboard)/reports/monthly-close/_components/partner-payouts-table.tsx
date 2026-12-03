@@ -31,9 +31,9 @@ type PartnerPayoutsTableProps = {
 const MONEY_HEAD = 'text-muted-foreground w-28 text-right text-xs font-medium'
 const MONEY_CELL = 'text-right tabular-nums'
 // Breakdown lines are sub-lines of a payee's row, not list rows: they sit
-// tight (24px) and alternate a faint tint so each label reads across to its
+// tight (32px) and alternate a faint tint so each label reads across to its
 // amount on a wide screen.
-const DETAIL_CELL = 'h-6 py-0'
+const DETAIL_CELL = 'h-6 py-1'
 
 function Amount({ value }: { value: number }) {
   if (value === 0) {
@@ -170,7 +170,7 @@ export function PartnerPayoutsTable({
                           className={cn(
                             'text-muted-foreground text-sm',
                             index % 2 === 0
-                              ? 'bg-muted/60 hover:bg-muted/60'
+                              ? 'bg-muted/45 hover:bg-muted/45'
                               : 'bg-muted/30 hover:bg-muted/30',
                             index < row.details.length - 1 && 'border-b-0'
                           )}
