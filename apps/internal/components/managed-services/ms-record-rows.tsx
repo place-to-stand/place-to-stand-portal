@@ -12,7 +12,12 @@ import {
   MS_RUN_KIND_LABELS,
   MS_TIMESTAMP_STYLE,
 } from '@/lib/managed-services/constants'
-import type { MsJob, MsRunKind } from '@/lib/managed-services/types'
+import { MS_MEMORY_KIND_LABELS } from '@/lib/managed-services/memory-form'
+import type {
+  MsJob,
+  MsMemoryKind,
+  MsRunKind,
+} from '@/lib/managed-services/types'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 
 /** Managed-services preview rows, built like the ones in entity-record-rows. */
@@ -67,6 +72,25 @@ export function FindingRecordRow({
       onOpen={() => open('finding', finding.id)}
       openLabel={`Open finding ${finding.title}`}
       badge={badge ?? <MsSeverityBadge severity={finding.severity} />}
+      className={className}
+    />
+  )
+}
+
+export function MemoryRecordRow({
+  memory,
+  className,
+}: Pick<RowExtras, 'className'> & {
+  memory: { id: string; title: string; kind: MsMemoryKind }
+}) {
+  const { open } = useSheetParams()
+  return (
+    <SheetRecordRow
+      icon={ENTITY_ICONS.memory}
+      title={memory.title}
+      description={MS_MEMORY_KIND_LABELS[memory.kind]}
+      onOpen={() => open('memory', memory.id)}
+      openLabel={`Open memory ${memory.title}`}
       className={className}
     />
   )

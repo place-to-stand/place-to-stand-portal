@@ -23,6 +23,9 @@ says `Changelog: none`.
 ## Week of November 30, 2026
 
 - **Sign in:** staff set up an authenticator app and enter its code when they sign in; clients can turn it on under Security. Admins reset a lost phone from the person's sheet.
+- **Managed services:** decide a finding as Fixed in production (the next scan confirms it), Accepted risk (ignored until it expires, set per contract in Setup) or False positive.
+- **Managed services:** reports are In review, Reviewed or Archived; the latest report's grade updates as you decide findings, and lists the findings still to review.
+- **Managed services:** turn a finding into a task, and save a decision's reason as a memory. Memories can now be edited and archived.
 - **Managed services:** agents connected to the portal (Claude, ChatGPT) can read contracts, runs, reports and findings, with links back to each, to turn them into tasks.
 - **Managed services:** contracts can now cover our own internal projects, and Connect shows how to make each token and its permissions, with a replace-by date every 90 days.
 - **Settings:** Business takes a light-mode and a dark-mode logo and icon (SVG preferred). The app follows your theme; sign-in and emails use the dark one, invoices the light one.

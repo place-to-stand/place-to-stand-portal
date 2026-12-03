@@ -554,6 +554,13 @@
   },
   {
     "type": "action",
+    "name": "saveAcceptedRiskDays",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
     "name": "markContractBaseline",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
     "kind": "capability",
@@ -610,8 +617,43 @@
   },
   {
     "type": "action",
+    "name": "checkWorkflowRunLink",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
     "name": "saveFindingDecision",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/save-finding-decision.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "turnFindingIntoTask",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/turn-finding-into-task.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "updateMemory",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/update-memory.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "archiveMemory",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/update-memory.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "verifyFindingNow",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/verify-finding.ts",
     "kind": "admin",
     "capability": null
   },

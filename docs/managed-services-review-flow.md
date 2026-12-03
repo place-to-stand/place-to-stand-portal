@@ -1,0 +1,105 @@
+# Managed services: report review flow
+
+Built on `feat/ms-carry-forward` (uncommitted). Migration `0149_ms_review_flow`.
+
+Note: the live grade uses every Open and Fixed in production finding on the contract, not only the latest report's. Scans can be incremental and don't report unchanged files again, so the latest report alone under-grades.
+
+## Problem
+
+- A decision on a finding only changes reports from the next run on. Accepting every red finding leaves the contract red until another run, so the landing page can't show which contracts are red right now.
+- Marking something Resolved is a claim, not a fact. Nothing shows that a fix is in progress but not yet confirmed in production.
+- The findings list is the only place to work, and it's daunting: every finding ever seen, in one list.
+
+## Decisions
+
+1. **Reports have a state.** Only full reports have one; single-job runs stay as they are.
+
+   | State     | Meaning                                                               |
+   | --------- | --------------------------------------------------------------------- |
+   | Running   | The run is in progress.                                               |
+   | In review | The latest report, with open findings that have no decision yet.      |
+   | Reviewed  | The latest report, with every open finding decided or in remediation. |
+   | Archived  | A newer report exists. Grade and findings frozen as a record.         |
+
+   (Failed stays as it is.)
+
+2. **The latest report's grade is live.** It's recalculated from findings' current statuses, so a decision changes it immediately. Archived reports keep the grade they had.
+
+3. **Two kinds of decision.**
+
+   | Kind        | Statuses                           | Who closes it                                          | In the grade?                     |
+   | ----------- | ---------------------------------- | ------------------------------------------------------ | --------------------------------- |
+   | Judged      | Accepted risk, False positive      | A person, final                                        | No, from the moment it's decided  |
+   | Remediation | Fixed in production, then Resolved | A person sets Fixed in production; a run sets Resolved | Yes, until a run confirms the fix |
+   - New status **Fixed in production**: being fixed, not yet confirmed.
+   - **Resolved** is normally set by a run that covers the finding's job and no longer finds it: verified in production. A person can't choose it.
+   - The contract shows remediation at a glance, e.g. "Red, 2 fixes pending".
+
+4. **The review queue is every open, undecided finding on the contract**, not just the latest report's. A finding the latest run didn't see is marked "Not in latest report", so nothing falls through.
+
+5. **Flagged (unconfirmed) items count** toward Reviewed, the same as confirmed findings. Triage and memories should make them rarer over time.
+
+6. **Verify now.** A button on a finding in Fixed in production that runs only the job that found it (scan, status or log trace), not a full report.
+
+## How it works
+
+### Report state (derived, not stored)
+
+- Running / Failed: from the run's status.
+- Archived: a newer completed full report exists for the contract.
+- In review / Reviewed: the latest report; In review while the contract has any open finding with status Open.
+
+### Live grade
+
+- Per area (Code, Intrusion, Health), as `msAreaSummaries` (`lib/managed-services/areas.ts`) does today, but skipping findings whose current status is Accepted risk, False positive, Not reproduced or Resolved. Fixed in production still counts.
+- Code currently also takes the runner's own scan and status job ratings. For the live grade, rate those jobs from their findings with the runner's rules (`rateFindings` in the runner's `src/scan/report.ts`, `rateJob` in `src/jobs/job-findings.ts`).
+- Applies to the latest report only. Archived reports use the stored grade.
+
+### Remediation
+
+- Fixed in production: chosen by a person in the finding sheet. A PR link is optional; a note is optional.
+- Resolved by runs: on ingest, a Fixed in production finding not found by the next scan of its job becomes Resolved, with the note "Confirmed fixed: the next scan didn't find it."
+- Seen again while Fixed in production: stays Fixed in production, with a note that the fix isn't live yet.
+- Verify now: starts a run of that one job for the contract. Uses the existing single-job run path.
+
+### Review queue
+
+- The latest report shows its review queue: open, undecided findings, newest first, with "Not in latest report" where it applies.
+- The Findings tab stays as the full history and search.
+
+## Changes
+
+**Database**
+
+- Add `FIXED_IN_PRODUCTION` to `managed_service_finding_status`. Additive migration.
+
+**Portal**
+
+- Report state helper (pure, tested) and badge on the Reports list and run sheet.
+- Live grade: a variant of `msAreaSummaries` that takes finding statuses; used on the landing page and the latest report.
+- Finding sheet: decision options are Open, Fixed in production, Accepted risk, False positive. Resolved and Not reproduced appear only when a scan set them.
+- Ingest (`run-ingest.ts`, `finding-carry.ts`): Fixed in production becomes Resolved when a covering run doesn't find it.
+- Review queue on the latest report.
+- Landing page: live grade, "N fixes pending", "N to review".
+- Verify now button and action.
+
+**Runner**
+
+- None required. Fixed in production isn't sent as decided, so runs keep checking it.
+
+## Settled
+
+- Only scans set Resolved. Fixed in production is the person's action.
+- "Supabase couldn't be reached" is a fact about a run, not a memory. Show it only when it happens ("Code: yellow, Supabase couldn't be reached"). Check whether the run's stored result already says so; if not, the runner adds it.
+- Resolved means fixed. Existing Resolved findings stay as they are.
+- Fixed in production becomes Resolved after the next scan of its job doesn't find it.
+
+## Out of scope
+
+- Client weekly or monthly report.
+- Memory MCP route and agent-proposed memories.
+
+## Later changes
+
+- Accepted risk expiry is per contract (`managed_service_configs.accepted_risk_days`, default 90), set in Setup → Findings.
+- Reports page: State filter, and a ? on the State column explaining each state.
