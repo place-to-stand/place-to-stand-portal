@@ -25,7 +25,7 @@ const ProjectIcon = ENTITY_ICONS.project
  */
 export function ManagedClientCard({ client }: { client: MsClientRow }) {
   const report = client.latestReport
-  const open = client.openFindings + client.openFlagged
+  const toReview = client.openFindings + client.openFlagged
 
   return (
     <Link
@@ -71,7 +71,7 @@ export function ManagedClientCard({ client }: { client: MsClientRow }) {
                 className='bg-muted/40 flex min-w-0 flex-col gap-1 rounded-md px-2 py-1.5'
                 title={
                   result.ok
-                    ? `${findings} ${findings === 1 ? 'finding' : 'findings'}, ${flagged} flagged`
+                    ? `${findings} ${findings === 1 ? 'finding' : 'findings'}, ${flagged} flagged${result.unreachable.length ? `. ${result.unreachable.join(', ')} couldn’t be reached` : ''}`
                     : undefined
                 }
               >
@@ -105,7 +105,18 @@ export function ManagedClientCard({ client }: { client: MsClientRow }) {
           className='tabular-nums'
           title={`${client.openFindings} confirmed, ${client.openFlagged} flagged`}
         >
-          {open} open {open === 1 ? 'finding' : 'findings'}
+          {toReview || client.fixesPending
+            ? [
+                toReview ? `${toReview} to review` : null,
+                client.fixesPending
+                  ? `${client.fixesPending} ${client.fixesPending === 1 ? 'fix' : 'fixes'} pending`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : report
+              ? 'Reviewed'
+              : 'No findings'}
         </span>
         <span>
           {!client.activatedAt

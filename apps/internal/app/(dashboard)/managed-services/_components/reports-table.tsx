@@ -9,13 +9,18 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableHead,
   TableHeader,
   TableRow,
 } from '@placetostand/ui/table'
 
-import { MsRatingBadge } from '@/components/managed-services/ms-badges'
+import {
+  MsRatingBadge,
+  MsReportStateBadge,
+} from '@/components/managed-services/ms-badges'
 import { EmptyValue } from '@/components/table/empty-value'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
 import { useListParams } from '@/hooks/use-list-params'
@@ -28,6 +33,12 @@ import {
   MS_RATING_VALUES,
   MS_TIMESTAMP_STYLE,
 } from '@/lib/managed-services/constants'
+import {
+  MS_REPORT_STATE_LABELS,
+  MS_REPORT_STATE_TINTS,
+  MS_REPORT_STATE_VALUES,
+  type MsReportState,
+} from '@/lib/managed-services/report-state'
 import type { MsRunRow } from '@/lib/managed-services/types'
 import { parseSortParam } from '@/lib/pagination/sort'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
@@ -37,6 +48,8 @@ import {
 } from '@/lib/table/clickable-row'
 import { sortRows } from '@/lib/table/sort-rows'
 import { RunProgressLine } from '@/components/managed-services/run-progress'
+
+import { ReportStateHelp } from './report-state-help'
 
 const SORT_FIELDS = [
   'date',
@@ -59,6 +72,9 @@ const isSortValue = (v: string) => {
   )
 }
 
+const isReportState = (v: string): v is MsReportState =>
+  (MS_REPORT_STATE_VALUES as readonly string[]).includes(v)
+
 /**
  * One client's reports (full-report runs), with each area's rating rather
  * than an overall one; a row opens the report in the run sheet.
@@ -74,17 +90,26 @@ export function ReportsTable({
   const { update, getParam, hasActiveFilters, reset } = useListParams({
     basePath,
     resetKeys: [],
-    filters: { q: {} },
+    filters: { state: { isValid: isReportState }, q: {} },
   })
 
+  // The reports listed (all of them, not just the filtered ones).
+  const costs = reports.flatMap(r =>
+    r.costUsd === null ? [] : [Number(r.costUsd)]
+  )
+  const totalCost = costs.reduce((a, b) => a + b, 0)
   const q = getParam('q')?.trim().toLowerCase() || undefined
+  const rawState = getParam('state')
+  const state = rawState && isReportState(rawState) ? rawState : undefined
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
   const sort = parseSortParam(sortParam, SORT_FIELDS, DEFAULT_SORT)
 
   const rows = useMemo(() => {
     const filtered = reports.filter(
-      r => !q || (r.reason ?? '').toLowerCase().includes(q)
+      r =>
+        (!state || r.state === state) &&
+        (!q || (r.reason ?? '').toLowerCase().includes(q))
     )
     return sortRows(
       filtered,
@@ -110,7 +135,7 @@ export function ReportsTable({
       },
       sort.direction
     )
-  }, [q, reports, sort.direction, sort.field])
+  }, [q, reports, sort.direction, sort.field, state])
 
   const sortHead = (
     field: (typeof SORT_FIELDS)[number],
@@ -140,10 +165,29 @@ export function ReportsTable({
             placeholder='Search reports…'
           />
         }
-        activeFilterCount={0}
+        activeFilterCount={state ? 1 : 0}
         showReset={hasActiveFilters}
         onReset={reset}
-      />
+        aside={
+          costs.length ? (
+            <span className='text-muted-foreground text-sm tabular-nums'>
+              Total Cost: {formatCurrency(totalCost)} - Avg Cost / Report:{' '}
+              {formatCurrency(totalCost / costs.length)}
+            </span>
+          ) : null
+        }
+      >
+        <FilterSelect
+          value={state}
+          onChange={value => update({ state: value })}
+          placeholder='All states'
+          options={MS_REPORT_STATE_VALUES.map(value => ({
+            value,
+            label: MS_REPORT_STATE_LABELS[value],
+            badgeClassName: MS_REPORT_STATE_TINTS[value],
+          }))}
+        />
+      </FilterBar>
       <div className='overflow-hidden rounded-lg border'>
         <Table
           density='compact'
@@ -153,13 +197,19 @@ export function ReportsTable({
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              {sortHead('date', 'Date', 'w-[16%]')}
-              {sortHead('summary', 'Summary', '')}
+              {sortHead('date', 'Date', 'w-[14%]')}
+              <TableHead className='w-[10%]'>
+                <span className='inline-flex items-center gap-1.5'>
+                  State
+                  <ReportStateHelp />
+                </span>
+              </TableHead>
               {MS_AREA_VALUES.map(area => (
                 <Fragment key={area}>
                   {sortHead(area, MS_AREA_LABELS[area], 'w-[11%]')}
                 </Fragment>
               ))}
+              {sortHead('summary', 'Summary', '')}
               {sortHead('items', 'Findings', 'w-[9%]', 'right')}
               {sortHead('new', 'New', 'w-[6%]', 'right')}
               {sortHead('cost', 'Cost', 'w-[8%]', 'right')}
@@ -175,6 +225,21 @@ export function ReportsTable({
                 <TableCell className='font-medium'>
                   {formatCalendarDate(r.startedAt, MS_TIMESTAMP_STYLE)}
                 </TableCell>
+                <TableCell label='State'>
+                  {r.state ? <MsReportStateBadge state={r.state} /> : null}
+                </TableCell>
+                {MS_AREA_VALUES.map(area => {
+                  const rating = areaRating(r, area)
+                  return (
+                    <TableCell key={area} label={MS_AREA_LABELS[area]}>
+                      {rating ? (
+                        <MsRatingBadge rating={rating} />
+                      ) : (
+                        <EmptyValue />
+                      )}
+                    </TableCell>
+                  )
+                })}
                 <TableCell
                   className='text-muted-foreground truncate'
                   title={r.reason ?? undefined}
@@ -191,18 +256,6 @@ export function ReportsTable({
                     (r.reason ?? <EmptyValue />)
                   )}
                 </TableCell>
-                {MS_AREA_VALUES.map(area => {
-                  const rating = areaRating(r, area)
-                  return (
-                    <TableCell key={area} label={MS_AREA_LABELS[area]}>
-                      {rating ? (
-                        <MsRatingBadge rating={rating} />
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
-                  )
-                })}
                 <TableCell className='text-right tabular-nums' label='Findings'>
                   {r.items}
                 </TableCell>
@@ -220,7 +273,7 @@ export function ReportsTable({
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5 + MS_AREA_VALUES.length} className='p-4'>
+                <TableCell colSpan={6 + MS_AREA_VALUES.length} className='p-4'>
                   <EmptyState
                     message={
                       reports.length === 0

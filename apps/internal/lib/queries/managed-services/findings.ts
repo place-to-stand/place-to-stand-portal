@@ -1,23 +1,28 @@
 import 'server-only'
 
-import { desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 
 import { db, type DbTx } from '@/lib/db'
 import {
   managedServiceConfigs,
   managedServiceFindings,
+  managedServiceMemories,
   managedServiceRunFindings,
   managedServiceRuns,
+  tasks,
   users,
 } from '@/lib/db/schema'
+import { findingProjectId } from '@/lib/managed-services/finding-task'
 import type {
   MsFindingDetail,
   MsFindingRow,
   MsFindingStatus,
   MsJob,
+  MsMemoryKind,
   MsRunKind,
 } from '@/lib/managed-services/types'
 
+import { listAppsForContracts } from './clients'
 import { findingRowFields } from './finding-fields'
 
 export async function listFindings(
@@ -38,6 +43,7 @@ export async function getFindingDetail(
       ...findingRowFields(),
       contractName: managedServiceConfigs.name,
       contractSlug: managedServiceConfigs.slug,
+      acceptedRiskDays: managedServiceConfigs.acceptedRiskDays,
       evidence: managedServiceFindings.evidence,
       suggestedFix: managedServiceFindings.suggestedFix,
       missedRuns: managedServiceFindings.missedRuns,
@@ -46,6 +52,11 @@ export async function getFindingDetail(
       decisionPrUrl: managedServiceFindings.decisionPrUrl,
       decidedBy: users.email,
       decidedAt: managedServiceFindings.decidedAt,
+      contractId: managedServiceFindings.configId,
+      taskId: tasks.id,
+      taskTitle: tasks.title,
+      taskStatus: tasks.status,
+      taskProjectId: tasks.projectId,
     })
     .from(managedServiceFindings)
     .innerJoin(
@@ -53,8 +64,21 @@ export async function getFindingDetail(
       eq(managedServiceConfigs.id, managedServiceFindings.configId)
     )
     .leftJoin(users, eq(users.id, managedServiceFindings.decidedBy))
+    .leftJoin(
+      tasks,
+      and(eq(tasks.id, managedServiceFindings.taskId), isNull(tasks.deletedAt))
+    )
     .where(eq(managedServiceFindings.id, id))
   if (!row) return null
+  const {
+    contractId,
+    taskId,
+    taskTitle,
+    taskStatus,
+    taskProjectId,
+    ...finding
+  } = row
+  const apps = (await listAppsForContracts([contractId])).map(a => a.app)
 
   const history = await db
     .select({
@@ -73,11 +97,38 @@ export async function getFindingDetail(
     )
     .where(eq(managedServiceRunFindings.findingId, id))
     .orderBy(desc(managedServiceRuns.startedAt))
+  const memories = await db
+    .select({
+      id: managedServiceMemories.id,
+      title: managedServiceMemories.title,
+      kind: managedServiceMemories.kind,
+    })
+    .from(managedServiceMemories)
+    .where(
+      and(
+        eq(managedServiceMemories.findingId, id),
+        isNull(managedServiceMemories.deletedAt)
+      )
+    )
+    .orderBy(desc(managedServiceMemories.createdAt))
 
   return {
-    ...row,
+    ...finding,
     job: row.job as MsJob,
     contractSlug: row.contractSlug,
+    task:
+      taskId && taskTitle
+        ? {
+            id: taskId,
+            title: taskTitle,
+            status: String(taskStatus),
+            projectName:
+              apps.find(a => a.projectId === taskProjectId)?.name ?? null,
+          }
+        : null,
+    projects: apps.map(a => ({ id: a.projectId, name: a.name })),
+    suggestedProjectId: findingProjectId(apps, row.key),
+    memories: memories.map(m => ({ ...m, kind: m.kind as MsMemoryKind })),
     history: history.map(h => ({ ...h, runKind: h.runKind as MsRunKind })),
   }
 }
@@ -97,7 +148,17 @@ export async function updateFindingDecision(
     .update(managedServiceFindings)
     .set({
       ...values,
-      decidedAt: values.decidedBy ? sql`now()` : null,
+      // Dated when the status changes, so editing the note or PR doesn't
+      // restart an accepted risk's expiry.
+      decidedAt: values.decidedBy
+        ? sql`case when ${managedServiceFindings.status} = ${values.status} and ${managedServiceFindings.decidedAt} is not null then ${managedServiceFindings.decidedAt} else now() end`
+        : null,
+      // Verifying a fix counts runs from when it was marked fixed.
+      ...(values.status === 'FIXED_IN_PRODUCTION'
+        ? {
+            missedRuns: sql`case when ${managedServiceFindings.status} = 'FIXED_IN_PRODUCTION' then ${managedServiceFindings.missedRuns} else 0 end`,
+          }
+        : {}),
       updatedAt: sql`now()`,
     })
     .where(eq(managedServiceFindings.id, id))

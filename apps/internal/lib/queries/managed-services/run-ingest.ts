@@ -1,9 +1,10 @@
 import 'server-only'
 
-import { and, eq, inArray, notInArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
 
 import type { DbTx } from '@/lib/db'
 import {
+  managedServiceConfigs,
   managedServiceFindings,
   managedServiceRunFindings,
   managedServiceRuns,
@@ -11,6 +12,10 @@ import {
 import { isMsArea, msRating } from '@/lib/managed-services/areas'
 import type { RunnerItem, RunnerRun } from '@/lib/managed-services/runner'
 import type { MsOccurrenceKind } from '@/lib/managed-services/types'
+
+import { reopenNote, reopenReason } from '@/lib/managed-services/finding-reopen'
+
+import { closeGoneFindings } from './finding-carry'
 
 type Item = RunnerItem & { job: string; kind: MsOccurrenceKind }
 
@@ -61,12 +66,35 @@ function itemsOf(kind: string, r: RunnerRun): Item[] {
   return items
 }
 
+const filesOf = (f: Item) =>
+  Array.isArray(f.files)
+    ? f.files.filter((x): x is string => typeof x === 'string').slice(0, 200)
+    : null
+
+/** The kind of a finding's latest occurrence before this run. */
+async function previousKind(tx: DbTx, findingId: string) {
+  const [row] = await tx
+    .select({ kind: managedServiceRunFindings.kind })
+    .from(managedServiceRunFindings)
+    .innerJoin(
+      managedServiceRuns,
+      eq(managedServiceRuns.id, managedServiceRunFindings.runId)
+    )
+    .where(eq(managedServiceRunFindings.findingId, findingId))
+    .orderBy(desc(managedServiceRuns.startedAt))
+    .limit(1)
+  return row?.kind ?? null
+}
+
 /**
  * Records a finished runner run against its portal row. Findings are
- * deduplicated by key; a finding seen again resets its missed count (and
- * reopens if it was resolved). Only people close findings: a run never
- * resolves one, and a dismissal is recorded as history only. Machine updates
- * keep `updated_at`, so they don't look like edits to someone's open sheet.
+ * deduplicated by key; a finding seen again resets its missed count, and
+ * reopens when it was closed or what was decided about it changed (see
+ * finding-carry.ts). Findings that stopped appearing close by themselves
+ * when they're computed in code or were only ever flagged; confirmed scan
+ * findings wait for a person. A dismissal is recorded as history only.
+ * Machine updates keep `updated_at` unless they change the status, so they
+ * don't look like edits to someone's open sheet.
  */
 export async function ingestRunnerRun(
   tx: DbTx,
@@ -95,13 +123,23 @@ export async function ingestRunnerRun(
 
   const res = o.result
   const jobs = full
-    ? (o.jobs ?? []).map(({ job, ok, error, rating }) => ({
+    ? (o.jobs ?? []).map(({ job, ok, error, rating, unreachable }) => ({
         job,
         ok,
         error,
         rating,
+        ...(unreachable?.length ? { unreachable } : {}),
       }))
-    : [{ job: run.kind, ok: true, rating: res!.rating }]
+    : [
+        {
+          job: run.kind,
+          ok: true,
+          rating: res!.rating,
+          ...(res!.unreachable?.length
+            ? { unreachable: res!.unreachable }
+            : {}),
+        },
+      ]
   const markdown = (full ? o.report_markdown : res!.report_markdown) ?? null
   await tx
     .update(managedServiceRuns)
@@ -127,6 +165,7 @@ export async function ingestRunnerRun(
         coordinatorModel: o.coordinatorModel ?? null,
       },
       headShas: o.scanHeadShas ?? o.headShas ?? null,
+      verdicts: Array.isArray(o.verdicts) ? o.verdicts : null,
       costUsd: o.costUsd === undefined ? null : String(o.costUsd),
       costDetail: r.cost ?? null,
       updatedAt: now,
@@ -134,6 +173,10 @@ export async function ingestRunnerRun(
     .where(eq(managedServiceRuns.id, run.id))
 
   const seen = new Set<string>()
+  const [contract] = await tx
+    .select({ riskDays: managedServiceConfigs.acceptedRiskDays })
+    .from(managedServiceConfigs)
+    .where(eq(managedServiceConfigs.id, run.contractId))
   for (const f of itemsOf(run.kind, r)) {
     if (seen.has(f.key)) continue
     seen.add(f.key)
@@ -141,6 +184,10 @@ export async function ingestRunnerRun(
       .select({
         id: managedServiceFindings.id,
         status: managedServiceFindings.status,
+        severity: managedServiceFindings.severity,
+        files: managedServiceFindings.files,
+        decidedAt: managedServiceFindings.decidedAt,
+        decisionNote: managedServiceFindings.decisionNote,
       })
       .from(managedServiceFindings)
       .where(
@@ -164,12 +211,19 @@ export async function ingestRunnerRun(
           title: f.title,
           evidence: f.evidence,
           suggestedFix: f.suggested_fix ?? null,
+          files: filesOf(f),
           firstSeenRunId: run.id,
           lastSeenRunId: run.id,
         })
         .returning({ id: managedServiceFindings.id })
     } else if (f.kind !== 'DISMISSED') {
-      const reopen = existing.status === 'RESOLVED'
+      const why = reopenReason(
+        existing,
+        { severity: f.severity, files: f.files, kind: f.kind },
+        await previousKind(tx, existing.id),
+        new Date(now),
+        contract?.riskDays
+      )
       await tx
         .update(managedServiceFindings)
         .set({
@@ -178,9 +232,18 @@ export async function ingestRunnerRun(
           title: f.title,
           evidence: f.evidence,
           suggestedFix: f.suggested_fix ?? null,
+          files: filesOf(f),
           lastSeenRunId: run.id,
           missedRuns: 0,
-          ...(reopen ? { status: 'OPEN' as const, updatedAt: now } : {}),
+          ...(why
+            ? {
+                status: 'OPEN' as const,
+                decisionNote: reopenNote(why, existing.decisionNote),
+                decidedBy: null,
+                decidedAt: now,
+                updatedAt: now,
+              }
+            : {}),
         })
         .where(eq(managedServiceFindings.id, findingId))
     }
@@ -199,7 +262,8 @@ export async function ingestRunnerRun(
       .onConflictDoNothing()
   }
 
-  // Open findings of the jobs this run covered that it didn't report.
+  // Open and fixed-in-production findings of the jobs this run covered that it
+  // didn't report.
   const covered = jobs.filter(j => j.ok).map(j => j.job)
   if (!covered.length) return
   await tx
@@ -209,10 +273,11 @@ export async function ingestRunnerRun(
       and(
         eq(managedServiceFindings.configId, run.contractId),
         inArray(managedServiceFindings.job, covered),
-        eq(managedServiceFindings.status, 'OPEN'),
+        inArray(managedServiceFindings.status, ['OPEN', 'FIXED_IN_PRODUCTION']),
         seen.size
           ? notInArray(managedServiceFindings.key, [...seen])
           : undefined
       )
     )
+  await closeGoneFindings(tx, run.contractId, covered, now)
 }

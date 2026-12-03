@@ -11,6 +11,7 @@ import {
 import { NewScheduleButton } from '../../_components/new-schedule-button'
 import { RunReportDialog } from '../../_components/run-report-dialog'
 import { SetupChecklist } from '../../_components/setup-checklist'
+import { SetupFindings } from '../../_components/setup-findings'
 import { SetupProjects } from '../../_components/setup-projects'
 import { SetupServices } from '../../_components/setup-services'
 import { loadClientPage } from '../../_lib/client-page'
@@ -56,6 +57,7 @@ export default async function ManagedClientSetupPage({
           projectOptions={projectOptions}
         />
         <SetupServices setup={setup} />
+        <SetupFindings setup={setup} />
       </PagePanel>
     </PageShell>
   )

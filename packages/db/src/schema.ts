@@ -2666,7 +2666,17 @@ export const managedServiceRating = pgEnum('managed_service_rating', [
 ])
 export const managedServiceFindingStatus = pgEnum(
   'managed_service_finding_status',
-  ['OPEN', 'RESOLVED', 'ACCEPTED_RISK', 'FALSE_POSITIVE']
+  // NOT_REPRODUCED: a flagged (unconfirmed) item later runs stopped raising.
+  // FIXED_IN_PRODUCTION: a person says it's fixed; the next scan that
+  // doesn't find it resolves it.
+  [
+    'OPEN',
+    'RESOLVED',
+    'ACCEPTED_RISK',
+    'FALSE_POSITIVE',
+    'NOT_REPRODUCED',
+    'FIXED_IN_PRODUCTION',
+  ]
 )
 export const managedServiceOccurrenceKind = pgEnum(
   'managed_service_occurrence_kind',
@@ -2732,6 +2742,8 @@ export const managedServiceConfigs = pgTable(
     reviewPolicy: jsonb('review_policy').default({}).notNull(),
     // Log patterns the client has said are expected.
     knownNoise: jsonb('known_noise').default([]).notNull(),
+    // How long an accepted risk stays accepted before it reopens for review.
+    acceptedRiskDays: integer('accepted_risk_days').default(90).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`now()`)
       .notNull(),
@@ -2949,6 +2961,9 @@ export const managedServiceRuns = pgTable(
     models: jsonb().default({}).notNull(),
     // { "owner/repo": sha } scanned, so the next scan can be incremental.
     headShas: jsonb('head_shas'),
+    // The scan's deep-dive verdicts with a fingerprint of what each read, sent
+    // back with the next run so unchanged flags aren't judged again.
+    verdicts: jsonb(),
     costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
     costDetail: jsonb('cost_detail'),
     // While running: the runner's latest per-job progress.
@@ -3022,6 +3037,9 @@ export const managedServiceFindings = pgTable(
     title: text().notNull(),
     evidence: text().notNull(),
     suggestedFix: text('suggested_fix'),
+    // Grouped scan findings: every file behind it, as last reported. A
+    // decided finding reopens when a file is added.
+    files: text().array(),
     status: managedServiceFindingStatus().default('OPEN').notNull(),
     firstSeenRunId: uuid('first_seen_run_id'),
     lastSeenRunId: uuid('last_seen_run_id'),
@@ -3034,6 +3052,8 @@ export const managedServiceFindings = pgTable(
     decisionPrUrl: text('decision_pr_url'),
     decidedBy: uuid('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' }),
+    // The task made from this finding (Turn into task), at most one.
+    taskId: uuid('task_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`now()`)
       .notNull(),
@@ -3065,6 +3085,11 @@ export const managedServiceFindings = pgTable(
       columns: [table.lastSeenRunId],
       foreignColumns: [managedServiceRuns.id],
       name: 'managed_service_findings_last_seen_run_id_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.taskId],
+      foreignColumns: [tasks.id],
+      name: 'managed_service_findings_task_id_fkey',
     }).onDelete('set null'),
     foreignKey({
       columns: [table.decidedBy],
