@@ -28,6 +28,8 @@ export type MsContractSetup = {
   activatedAt: string | null
   baselineRunId: string | null
   reviewPolicy: MsReviewPolicy
+  /** Days an accepted risk stays accepted before it needs review again. */
+  acceptedRiskDays: number
   apps: MsApp[]
   connections: MsConnection[]
   schedules: number

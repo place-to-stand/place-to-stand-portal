@@ -22,6 +22,7 @@ export {
   markBaseline,
   setContractProjects,
   setPosthogProjects,
+  setAcceptedRiskDays,
   setReviewPolicy,
 } from './contracts'
 export { createContract } from './contract-create'
@@ -34,6 +35,8 @@ export {
   findingBelongsTo,
   getMemoryDetail,
   insertMemory,
+  archiveMemoryRow,
+  updateMemoryRow,
   isMonitoredContract,
   listMemories,
   listMemoryClients,

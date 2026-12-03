@@ -1,11 +1,17 @@
 import 'server-only'
 
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
-import { managedServiceConfigs } from '@/lib/db/schema'
+import {
+  managedServiceConfigs,
+  managedServiceFindings,
+  managedServiceMemories,
+  managedServiceRuns,
+} from '@/lib/db/schema'
+import { msRiskReviewBy } from '@/lib/managed-services/constants'
 import { sealTokens } from '@/lib/managed-services/seal'
-import type { RunnerClient } from '@/lib/managed-services/runner'
+import type { RunnerClient, RunnerHistory } from '@/lib/managed-services/runner'
 import type { MsApp } from '@/lib/managed-services/types'
 
 import { listAppsForContracts } from './clients'
@@ -68,6 +74,94 @@ function profileOf(
   }
 }
 
+const MAX_MEMORIES = 200
+
+/**
+ * What earlier runs and the team decided, for the runner: the keys a person
+ * accepted (until the acceptance is due for review) or marked a false
+ * positive, the memories, and the last scan's deep-dive verdicts.
+ */
+export async function runnerHistoryOf(
+  contractId: string,
+  now = new Date()
+): Promise<RunnerHistory> {
+  const [decidedRows, memoryRows, [lastVerdicts]] = await Promise.all([
+    db
+      .select({
+        key: managedServiceFindings.key,
+        status: managedServiceFindings.status,
+        decidedAt: managedServiceFindings.decidedAt,
+      })
+      .from(managedServiceFindings)
+      .where(
+        and(
+          eq(managedServiceFindings.configId, contractId),
+          inArray(managedServiceFindings.status, [
+            'ACCEPTED_RISK',
+            'FALSE_POSITIVE',
+          ])
+        )
+      ),
+    db
+      .select({
+        kind: managedServiceMemories.kind,
+        title: managedServiceMemories.title,
+        body: managedServiceMemories.body,
+        scope: managedServiceMemories.scope,
+      })
+      .from(managedServiceMemories)
+      .where(
+        and(
+          eq(managedServiceMemories.configId, contractId),
+          isNull(managedServiceMemories.deletedAt)
+        )
+      )
+      .orderBy(desc(managedServiceMemories.updatedAt))
+      .limit(MAX_MEMORIES),
+    db
+      .select({ verdicts: managedServiceRuns.verdicts })
+      .from(managedServiceRuns)
+      .where(
+        and(
+          eq(managedServiceRuns.configId, contractId),
+          eq(managedServiceRuns.status, 'COMPLETED'),
+          isNotNull(managedServiceRuns.verdicts)
+        )
+      )
+      .orderBy(desc(managedServiceRuns.startedAt))
+      .limit(1),
+  ])
+  const [contract] = await db
+    .select({ riskDays: managedServiceConfigs.acceptedRiskDays })
+    .from(managedServiceConfigs)
+    .where(eq(managedServiceConfigs.id, contractId))
+  const riskDays = contract?.riskDays
+  // An accepted risk past its review date counts again until re-decided.
+  const decided: RunnerHistory['decided'] = []
+  for (const r of decidedRows) {
+    if (r.status === 'FALSE_POSITIVE')
+      decided.push({ key: r.key, status: r.status })
+    else if (
+      r.status === 'ACCEPTED_RISK' &&
+      r.decidedAt &&
+      msRiskReviewBy(r.decidedAt, riskDays) > now
+    )
+      decided.push({ key: r.key, status: r.status })
+  }
+  return {
+    decided,
+    memories: memoryRows.map(m => ({
+      kind: m.kind,
+      title: m.title,
+      body: m.body,
+      scope: (m.scope ?? {}) as Record<string, string>,
+    })),
+    verdicts: Array.isArray(lastVerdicts?.verdicts)
+      ? (lastVerdicts.verdicts as unknown[])
+      : [],
+  }
+}
+
 /**
  * What the runner needs to run a client: its key, and for a contract with
  * connected services its profile and sealed tokens. A contract without any
@@ -92,12 +186,18 @@ export async function runnerClientOf(
       )
     )
   if (!config?.runnerKey) return null
-  const tokens = await readContractTokens(contractId)
-  if (!Object.keys(tokens).length) return { client: config.runnerKey }
+  const [tokens, history] = await Promise.all([
+    readContractTokens(contractId),
+    runnerHistoryOf(contractId),
+  ])
+  if (!Object.keys(tokens).length) {
+    return { client: config.runnerKey, history }
+  }
   const apps = (await listAppsForContracts([contractId])).map(a => a.app)
   return {
     client: config.runnerKey,
     profile: profileOf(config.name, apps, config),
     sealed: sealTokens(tokens),
+    history,
   }
 }

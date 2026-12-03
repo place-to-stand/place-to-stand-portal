@@ -1,0 +1,2 @@
+ALTER TYPE "public"."managed_service_finding_status" ADD VALUE 'FIXED_IN_PRODUCTION';--> statement-breakpoint
+ALTER TABLE "managed_service_configs" ADD COLUMN "accepted_risk_days" integer DEFAULT 90 NOT NULL;

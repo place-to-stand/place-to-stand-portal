@@ -14,7 +14,8 @@ import {
   projectIntegrationLinks,
   projects,
 } from '@/lib/db/schema'
-import { msAreaSummaries } from '@/lib/managed-services/areas'
+import { msAreaSummaries, msRating } from '@/lib/managed-services/areas'
+import { MS_RATING_VALUES } from '@/lib/managed-services/constants'
 import {
   msNextRun,
   msPlanRuns,
@@ -22,8 +23,9 @@ import {
 } from '@/lib/managed-services/schedule-plan'
 import type { MsApp, MsClientRow, MsRunJob } from '@/lib/managed-services/types'
 
-import { listAreaItems } from './area-items'
+import { listLiveAreaItems } from './area-items'
 import { findingLatestKind } from './finding-fields'
+import { listReviewCounts } from './review-counts'
 import { listSchedules } from './schedule'
 
 export async function listAppsForContracts(contractIds: string[]) {
@@ -142,7 +144,8 @@ export async function listManagedClients(): Promise<MsClientRow[]> {
       .where(
         and(
           inArray(managedServiceRuns.configId, ids),
-          eq(managedServiceRuns.kind, 'full_report')
+          eq(managedServiceRuns.kind, 'full_report'),
+          eq(managedServiceRuns.status, 'COMPLETED')
         )
       )
       .orderBy(managedServiceRuns.configId, desc(managedServiceRuns.startedAt)),
@@ -162,7 +165,35 @@ export async function listManagedClients(): Promise<MsClientRow[]> {
     listSchedules(ids),
   ])
 
-  const areaItems = await listAreaItems(latest.map(l => l.id))
+  const [liveItems, counts] = await Promise.all([
+    listLiveAreaItems(ids),
+    listReviewCounts(ids),
+  ])
+
+  const latestReportOf = (report: (typeof latest)[number]) => {
+    const areas = msAreaSummaries(
+      report.jobs as MsRunJob[],
+      liveItems.get(report.contractId) ?? [],
+      { live: true }
+    )
+    const rated = areas.flatMap(a => (a.rating ? [a.rating] : []))
+    return {
+      id: report.id,
+      state: counts.get(report.contractId)!.toReview
+        ? ('IN_REVIEW' as const)
+        : ('REVIEWED' as const),
+      // Live: the worst area, so decisions show at once.
+      rating:
+        MS_RATING_VALUES.find(v => rated.includes(v)) ??
+        msRating(report.rating),
+      startedAt: report.startedAt,
+      costUsd: report.costUsd,
+      areas,
+      attention: report.attention as NonNullable<
+        MsClientRow['latestReport']
+      >['attention'],
+    }
+  }
 
   return rows.map(r => {
     const report = latest.find(l => l.contractId === r.contractId)
@@ -180,23 +211,10 @@ export async function listManagedClients(): Promise<MsClientRow[]> {
         ? msNextRun(schedules.filter(s => s.contractId === r.contractId))
         : null,
       apps: apps.filter(a => a.contractId === r.contractId).map(a => a.app),
-      latestReport: report
-        ? {
-            id: report.id,
-            rating: report.rating,
-            startedAt: report.startedAt,
-            costUsd: report.costUsd,
-            areas: msAreaSummaries(
-              report.jobs as MsRunJob[],
-              areaItems.get(report.id) ?? []
-            ),
-            attention: report.attention as NonNullable<
-              MsClientRow['latestReport']
-            >['attention'],
-          }
-        : null,
+      latestReport: report ? latestReportOf(report) : null,
       openFindings: mine.filter(o => o.latestKind !== 'FLAGGED').length,
       openFlagged: mine.filter(o => o.latestKind === 'FLAGGED').length,
+      fixesPending: counts.get(r.contractId)!.fixesPending,
     }
   })
 }

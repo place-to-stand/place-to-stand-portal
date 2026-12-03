@@ -104,6 +104,13 @@ export async function setReviewPolicy(
     .where(liveConfig(contractId))
 }
 
+export async function setAcceptedRiskDays(contractId: string, days: number) {
+  await db
+    .update(managedServiceConfigs)
+    .set({ acceptedRiskDays: days, updatedAt: new Date().toISOString() })
+    .where(liveConfig(contractId))
+}
+
 /** Everything the Setup tab shows, and activation checks. */
 export async function getContractSetup(
   contractId: string
@@ -113,6 +120,7 @@ export async function getContractSetup(
       activatedAt: managedServiceConfigs.activatedAt,
       baselineRunId: managedServiceConfigs.baselineRunId,
       reviewPolicy: managedServiceConfigs.reviewPolicy,
+      acceptedRiskDays: managedServiceConfigs.acceptedRiskDays,
     })
     .from(managedServiceConfigs)
     .where(liveConfig(contractId))
@@ -150,6 +158,7 @@ export async function getContractSetup(
     activatedAt: config.activatedAt,
     baselineRunId: config.baselineRunId,
     reviewPolicy: reviewPolicyOf(config.reviewPolicy),
+    acceptedRiskDays: config.acceptedRiskDays,
     apps: apps.map(a => a.app),
     connections,
     schedules: schedules.length,
