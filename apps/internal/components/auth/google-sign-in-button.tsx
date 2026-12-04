@@ -4,7 +4,10 @@ import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 
 import { authSecondaryButtonClass } from '@pts/portal-ui/auth-shell'
-import { getSupabaseBrowserClient } from '@/lib/supabase/client'
+import {
+  getSupabaseBrowserClient,
+  useGoogleSignIn,
+} from '@/lib/supabase/client'
 
 type Props = {
   /** Relative path to land on after the callback exchanges the code. */
@@ -23,6 +26,7 @@ type Props = {
  */
 export function GoogleSignInButton({ redirectTo, disabled, onError }: Props) {
   const [isPending, setIsPending] = useState(false)
+  const googleSignIn = useGoogleSignIn()
 
   async function handleClick() {
     setIsPending(true)
@@ -49,6 +53,8 @@ export function GoogleSignInButton({ redirectTo, disabled, onError }: Props) {
       setIsPending(false)
     }
   }
+
+  if (!googleSignIn) return null
 
   return (
     <button
