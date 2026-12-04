@@ -57,7 +57,7 @@ export function SearchInput({
     } else {
       setInFlight(inFlight.slice(echo + 1))
     }
-  } else if (resetting && !prevResetting && draft !== '') {
+  } else if (resetting && !prevResetting && (draft || committed)) {
     // Reset in the filter bar: empty the box at once, as every other filter
     // shows its default at once. The reset sends the empty search, so it
     // counts as ours: text typed before it lands survives the echo and is

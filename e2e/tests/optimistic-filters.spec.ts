@@ -232,3 +232,25 @@ test('a pick before Reset gives way to it; text typed during Reset is kept', asy
   await expect(search).toHaveValue('qq')
   await expect(page).not.toHaveURL(/invoice=/)
 })
+
+test('a search typed while a My tasks pick loads keeps the pick', async ({
+  page,
+}) => {
+  await page.goto('/my/tasks/board')
+  await page.waitForLoadState('networkidle')
+  await holdServer(page)
+  const client = page.getByRole('combobox', { name: 'Client scope' })
+
+  await pick(page, 'Client scope', 'Fieldnote Bikes')
+  await page.getByRole('searchbox').fill('a')
+  await expect(client).toContainText('Fieldnote Bikes', AT_ONCE)
+  // The pick's load still runs: the board lands on the client, searched.
+  await expect(page).toHaveURL(/companyId=.*q=a|q=a.*companyId=/, {
+    timeout: 20_000,
+  })
+  await expect(
+    page.locator('[data-slot=filter-bar] [data-slot=refresh-spinner]')
+  ).toHaveCount(0, { timeout: 20_000 })
+  await expect(client).toContainText('Fieldnote Bikes')
+  await expect(page.locator('main')).not.toContainText('Harbor & Pine Coffee')
+})
