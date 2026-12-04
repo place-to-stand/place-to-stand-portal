@@ -13,6 +13,7 @@ import { envThroughSchema, noHardDelete } from './rules/guards.mjs'
 import {
   archiveConfirm,
   filterSelect,
+  optimisticFilters,
   saveNotGatedOnDirty,
 } from './rules/house-rules.mjs'
 import {
@@ -42,6 +43,7 @@ export const pts = {
     'save-not-gated-on-dirty': saveNotGatedOnDirty,
     'archive-confirm': archiveConfirm,
     'filter-select': filterSelect,
+    'optimistic-filters': optimisticFilters,
     'figure-cell-aligned': figureCellAligned,
     'fixed-table-columns': fixedTableColumns,
     'use-id-not-fixed-id': useIdNotFixedId,

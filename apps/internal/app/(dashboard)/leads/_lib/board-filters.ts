@@ -4,6 +4,7 @@ import {
 } from '@/lib/leads/constants'
 import type { LeadBoardColumnData, LeadRecord } from '@/lib/leads/types'
 import { matchesSearch } from '@/lib/search/text-match'
+import { UUID_PATTERN } from '@/lib/sheets/entities'
 
 export function isLeadSourceType(
   value: string | null | undefined
@@ -12,6 +13,20 @@ export function isLeadSourceType(
     typeof value === 'string' &&
     (LEAD_SOURCE_TYPES as readonly string[]).includes(value)
   )
+}
+
+/**
+ * The owner the board shows, from `?assignee=`: a user id, `all` for
+ * everyone's leads, or `me` (the My aging leads "See all"). Absent or
+ * anything else shows the viewer's own leads, as My tasks does.
+ */
+export function resolveLeadAssigneeFilter(
+  raw: string | null | undefined,
+  viewerId: string
+): string {
+  if (raw === 'all') return 'all'
+  if (raw && UUID_PATTERN.test(raw)) return raw
+  return viewerId
 }
 
 type LeadBoardFilter = {

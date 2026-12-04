@@ -1,13 +1,13 @@
 'use client'
 
+import { useOptimistic } from 'react'
+
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { FilterCombobox } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { FILTER_TRIGGER_WIDTH } from '@/components/ui/field-trigger'
-import {
-  SearchableCombobox,
-  type SearchableComboboxItem,
-} from '@/components/ui/searchable-combobox'
+import type { SearchableComboboxItem } from '@/components/ui/searchable-combobox'
 import { useListParams } from '@/hooks/use-list-params'
 import { isAllTimeRange } from '@/lib/dates/calendar-date'
 import type { TimeLogsListParams } from '@/lib/time-logs/filters'
@@ -47,6 +47,8 @@ export function TimeLogsFilters({
     },
   })
 
+  const [projectCleared, clearProject] = useOptimistic(false)
+
   const activeCount =
     (params.isDefaultRange ? 0 : 1) +
     [params.companyId, params.projectId, params.personId].filter(Boolean).length
@@ -78,40 +80,38 @@ export function TimeLogsFilters({
         }
       />
       {clients ? (
-        <SearchableCombobox
-          className={FILTER_TRIGGER_WIDTH}
+        <FilterCombobox
           ariaLabel='Client'
           items={clients}
-          value={params.companyId ?? ''}
-          onChange={value =>
-            update({ companyId: value || undefined, projectId: undefined })
-          }
-          onClear={() => update({ companyId: undefined, projectId: undefined })}
+          value={params.companyId}
+          // A project from another client goes with it. (Called inside the
+          // pick's transition, so the cleared project holds until it lands.)
+          onChange={value => {
+            if (params.projectId) clearProject(true)
+            update({ companyId: value, projectId: undefined })
+          }}
           placeholder='All clients'
           searchPlaceholder='Search clients…'
           emptyMessage='No clients found.'
         />
       ) : null}
       {projects ? (
-        <SearchableCombobox
-          className={FILTER_TRIGGER_WIDTH}
+        <FilterCombobox
           ariaLabel='Project'
           items={projects}
-          value={params.projectId ?? ''}
-          onChange={value => update({ projectId: value || undefined })}
-          onClear={() => update({ projectId: undefined })}
+          // A client pick clears the project in the URL: show that at once.
+          value={projectCleared ? undefined : params.projectId}
+          onChange={value => update({ projectId: value })}
           placeholder='All projects'
           searchPlaceholder='Search projects…'
           emptyMessage='No projects found.'
         />
       ) : null}
-      <SearchableCombobox
-        className={FILTER_TRIGGER_WIDTH}
+      <FilterCombobox
         ariaLabel='Person'
         items={people}
-        value={params.personId ?? ''}
-        onChange={value => update({ personId: value || undefined })}
-        onClear={() => update({ personId: undefined })}
+        value={params.personId}
+        onChange={value => update({ personId: value })}
         placeholder='Everyone'
         searchPlaceholder='Search people…'
         emptyMessage='No one found.'

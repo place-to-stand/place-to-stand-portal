@@ -11,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@placetostand/ui/popover'
+import { useOptimisticFilterValue } from '@/components/table-toolbar/optimistic-filter'
 import { focusCalendarDay } from '@/components/ui/date-picker'
 import { FieldClearButton } from '@/components/ui/field-clear-button'
 import { FieldTrigger } from '@/components/ui/field-trigger'
@@ -37,10 +38,15 @@ type DateRangePickerProps = {
   disabled?: boolean
   className?: string
   /**
-   * True while the range is the filter's default (this month for time logs,
-   * all time for hour blocks): the label shows muted and the × hides.
+   * True while the range is the filter's default (All time for time logs
+   * and hour blocks): the label shows muted and the × hides.
    */
   isDefault?: boolean
+  /**
+   * The range `onClear` and the filter bar's Reset go back to, shown at once
+   * while the list reloads. Defaults to All time.
+   */
+  defaultValue?: CalendarDateRange
   /** Shows a clear (×) back to the default while the range differs from it. */
   onClear?: () => void
 }
@@ -53,15 +59,26 @@ type DateRangePickerProps = {
  * the range is custom.
  */
 export function DateRangePicker({
-  value,
+  value: propValue,
   onChange,
   ariaLabel = 'Date range',
   disabled,
   className,
-  isDefault = false,
+  isDefault: propIsDefault = false,
+  defaultValue = ALL_TIME,
   onClear,
 }: DateRangePickerProps) {
   const isMobile = useIsMobile()
+  // Optimistic like every filter: a pick shows at once while the list
+  // reloads. Keyed by a string, since callers pass a fresh object each render.
+  const [shownKey, setShownKey, pending] = useOptimisticFilterValue(
+    rangeKey(propValue),
+    rangeKey(defaultValue)
+  )
+  const value = pending ? parseRangeKey(shownKey) : propValue
+  const isDefault = pending
+    ? shownKey === rangeKey(defaultValue)
+    : propIsDefault
   const [open, setOpen] = React.useState(false)
   const committed = React.useMemo<DateRange>(
     () => ({
@@ -86,8 +103,9 @@ export function DateRangePicker({
   }
 
   const apply = (range: CalendarDateRange) => {
-    onChange(range)
     setOpen(false)
+    if (rangeKey(range) === shownKey) return
+    setShownKey(rangeKey(range), () => onChange(range))
   }
 
   return (
@@ -171,10 +189,26 @@ export function DateRangePicker({
         </PopoverContent>
       </Popover>
       {showClear ? (
-        <FieldClearButton label='date range' onClear={() => onClear?.()} />
+        <FieldClearButton
+          label='date range'
+          onClear={() =>
+            onClear && setShownKey(rangeKey(defaultValue), () => onClear())
+          }
+        />
       ) : null}
     </div>
   )
+}
+
+const ALL_TIME: CalendarDateRange = { from: '', to: '' }
+
+function rangeKey({ from, to }: CalendarDateRange) {
+  return `${from}/${to}`
+}
+
+function parseRangeKey(key: string): CalendarDateRange {
+  const [from = '', to = ''] = key.split('/')
+  return { from, to }
 }
 
 /** "Oct 1 – Oct 31, 2026"; the year shows once when both ends share it. */

@@ -1,9 +1,13 @@
 'use client'
 
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useOptimistic } from 'react'
 
 import { useStartRefresh } from '@/components/layout/list-refresh'
+import {
+  isResetNewer,
+  nextFilterOrder,
+  useFilterResetAt,
+} from '@/components/table-toolbar/optimistic-filter'
 import { CommandGroup, CommandSeparator } from '@/components/ui/command'
 import { FILTER_TRIGGER_WIDTH } from '@/components/ui/field-trigger'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
@@ -21,6 +25,7 @@ import type { MyTasksBoardScopePatch } from './use-optimistic-board-scope'
 
 const ALL_CLIENTS_VALUE = 'all'
 const ALL_CLIENTS_LABEL = 'All clients'
+const NO_HIDDEN_TYPES: ProjectTypeValue[] = []
 
 const SCOPE_ROWS: { type: HideableProjectType; label: string }[] = [
   { type: HIDEABLE_PROJECT_TYPES.personal, label: 'Personal projects' },
@@ -51,6 +56,11 @@ type ClientSelectorProps = {
    * scope holds from the click until the server render lands.
    */
   onScopeChange: (patch: MyTasksBoardScopePatch) => void
+  /**
+   * Writes the URL (the page's `useListParams` update), building on any
+   * filter change still loading. Runs inside the same transition.
+   */
+  onNavigate: (updates: Record<string, string | undefined>) => void
   disabled?: boolean
 }
 
@@ -67,15 +77,21 @@ type ClientSelectorProps = {
  */
 export function ClientSelector({
   clients,
-  selectedClientId,
-  hiddenProjectTypes,
+  selectedClientId: scopeClientId,
+  hiddenProjectTypes: scopeHiddenTypes,
   onScopeChange,
+  onNavigate,
   disabled = false,
 }: ClientSelectorProps) {
-  const router = useRouter()
   const startRefresh = useStartRefresh()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  // A Reset in the filter bar shows the default scope at once, as every
+  // filter does, until a pick made here after it (the parent's optimistic
+  // scope then carries the reset scope plus that pick, see changeScope).
+  const resetAt = useFilterResetAt()
+  const [pickedAt, setPickedAt] = useOptimistic<number | null>(null)
+  const showReset = isResetNewer(resetAt, pickedAt)
+  const selectedClientId = showReset ? ALL_CLIENTS_VALUE : scopeClientId
+  const hiddenProjectTypes = showReset ? NO_HIDDEN_TYPES : scopeHiddenTypes
 
   const sortedClients = useMemo(
     () => [...clients].sort((a, b) => a.name.localeCompare(b.name)),
@@ -95,31 +111,34 @@ export function ClientSelector({
   const changeScope = useCallback(
     (
       patch: MyTasksBoardScopePatch,
-      mutate: (params: URLSearchParams) => void
+      updates: Record<string, string | undefined>
     ) => {
       startRefresh(() => {
-        onScopeChange(patch)
+        // After a Reset still loading, the pick starts from the reset scope,
+        // as the URL does (onNavigate builds on the reset's query).
+        onScopeChange(
+          showReset
+            ? {
+                companyId: ALL_CLIENTS_VALUE,
+                hiddenProjectTypes: NO_HIDDEN_TYPES,
+                ...patch,
+              }
+            : patch
+        )
+        setPickedAt(nextFilterOrder())
         // Unrelated params (sheet stack, assignee) ride along untouched.
-        const params = new URLSearchParams(searchParams.toString())
-        mutate(params)
-        const search = params.toString()
-        router.push(search ? `${pathname}?${search}` : pathname, {
-          scroll: false,
-        })
+        onNavigate(updates)
       })
     },
-    [onScopeChange, pathname, router, searchParams, startRefresh]
+    [onNavigate, onScopeChange, setPickedAt, showReset, startRefresh]
   )
 
   const handleSelectClient = useCallback(
     (companyId: string) => {
-      changeScope({ companyId }, params => {
-        if (companyId !== ALL_CLIENTS_VALUE) {
-          params.set('companyId', companyId)
-        } else {
-          params.delete('companyId')
-        }
-      })
+      changeScope(
+        { companyId },
+        { companyId: companyId === ALL_CLIENTS_VALUE ? undefined : companyId }
+      )
     },
     [changeScope]
   )
@@ -130,13 +149,10 @@ export function ClientSelector({
         ? hiddenProjectTypes.filter(hidden => hidden !== type)
         : [...hiddenProjectTypes, type]
       const serialized = serializeHiddenProjectTypes(next)
-      changeScope({ hiddenProjectTypes: next }, params => {
-        if (serialized) {
-          params.set(HIDE_PARAM, serialized)
-        } else {
-          params.delete(HIDE_PARAM)
-        }
-      })
+      changeScope(
+        { hiddenProjectTypes: next },
+        { [HIDE_PARAM]: serialized || undefined }
+      )
     },
     [changeScope, hiddenProjectTypes]
   )

@@ -141,3 +141,115 @@ export const filterSelect = {
     }
   },
 }
+
+const FILTER_MD = 'docs/design-system/components/filter.md'
+
+/**
+ * The controls a filter bar may hold. Each one shows a pick and a Reset at
+ * once (`useOptimisticFilterValue` / `useFilterResetAt` in
+ * components/table-toolbar/optimistic-filter.tsx) and writes the URL through
+ * the page's `useListParams` update, never its own router call.
+ */
+export const OPTIMISTIC_FILTER_CONTROLS = new Set([
+  'SearchInput',
+  'FilterSelect',
+  'FilterCombobox',
+  'PersonSelector',
+  'ClientSelector',
+  'DateRangePicker',
+])
+const OPTIMISTIC_HOOKS = new Set([
+  'useOptimisticFilterValue',
+  'useFilterResetAt',
+])
+
+/** The JSX elements a child expression renders directly (through ?:, &&, fragments). */
+function renderedElements(node, out = []) {
+  if (!node) return out
+  switch (node.type) {
+    case 'JSXElement':
+      out.push(node)
+      break
+    case 'JSXFragment':
+      for (const child of node.children) renderedElements(child, out)
+      break
+    case 'JSXExpressionContainer':
+      renderedElements(node.expression, out)
+      break
+    case 'ConditionalExpression':
+      renderedElements(node.consequent, out)
+      renderedElements(node.alternate, out)
+      break
+    case 'LogicalExpression':
+      renderedElements(node.right, out)
+      break
+  }
+  return out
+}
+
+/**
+ * Filters are optimistic (Dec 2026, PR #447: the person picker had been left
+ * waiting on the server since #372). A filter bar holds only the optimistic
+ * controls, and those controls keep using the shared hook.
+ */
+export const optimisticFilters = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Filter bars hold only optimistic filter controls' },
+    schema: [],
+    messages: {
+      control: `${FILTER_MD}: "Filters are optimistic: a pick, a × and Reset show in the field at once." <{{name}}> isn't one of the optimistic filter controls (${[...OPTIMISTIC_FILTER_CONTROLS].join(', ')}). Use one, or make {{name}} use useOptimisticFilterValue and add it to OPTIMISTIC_FILTER_CONTROLS in packages/lint-config/rules/house-rules.mjs.`,
+      hook: `${FILTER_MD}: {{name}} is a filter control, so it shows picks and Reset at once through useOptimisticFilterValue or useFilterResetAt (components/table-toolbar/optimistic-filter.tsx). Without it the field waits for the page to reload.`,
+      router: `${FILTER_MD}: {{name}} is a filter control: it writes the URL through the caller's useListParams update (passed in as onChange / onSelect / onNavigate), which builds on a filter still loading. Its own router call would drop that one.`,
+    },
+  },
+  create(context) {
+    const definedControls = []
+    let usesHook = false
+    const routerCalls = []
+    const checkChildren = (children, container) => {
+      for (const child of children) {
+        for (const element of renderedElements(child)) {
+          const name = jsxName(element.openingElement.name)
+          if (!/^[A-Z]/.test(name)) continue
+          if (OPTIMISTIC_FILTER_CONTROLS.has(name)) continue
+          context.report({
+            node: element.openingElement,
+            messageId: 'control',
+            data: { name, container },
+          })
+        }
+      }
+    }
+    return {
+      JSXElement(node) {
+        const container = jsxName(node.openingElement.name)
+        if (container !== 'FilterBar') return
+        checkChildren(node.children, container)
+        const search = findAttr(node.openingElement, 'search')
+        if (search?.value) checkChildren([search.value], container)
+      },
+      'FunctionDeclaration, VariableDeclarator'(node) {
+        const name = node.id?.name
+        if (name && OPTIMISTIC_FILTER_CONTROLS.has(name)) {
+          definedControls.push({ name, node })
+        }
+      },
+      CallExpression(node) {
+        if (node.callee.type !== 'Identifier') return
+        if (OPTIMISTIC_HOOKS.has(node.callee.name)) usesHook = true
+        if (node.callee.name === 'useRouter') routerCalls.push(node)
+      },
+      'Program:exit'() {
+        for (const { name, node } of definedControls) {
+          if (!usesHook) {
+            context.report({ node, messageId: 'hook', data: { name } })
+          }
+          for (const call of routerCalls) {
+            context.report({ node: call, messageId: 'router', data: { name } })
+          }
+        }
+      },
+    }
+  },
+}

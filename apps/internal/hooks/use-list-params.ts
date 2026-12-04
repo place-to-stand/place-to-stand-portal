@@ -77,10 +77,13 @@ export function useListParams({
 
       const queryString = next.toString()
       const url = queryString ? `${basePath}?${queryString}` : basePath
-      const current = new URLSearchParams(base)
-      const changed = Object.keys(updates).filter(
-        key => (current.get(key) ?? undefined) !== (updates[key] || undefined)
-      )
+      // Shallow only when the result differs from the page on screen in
+      // shallow keys alone: a server filter still loading (a My tasks client
+      // pick, then a search) must keep its load, or the URL would name a
+      // scope the server never rendered.
+      const shown = new URLSearchParams(committed)
+      const keys = new Set([...shown.keys(), ...next.keys()])
+      const changed = [...keys].filter(key => shown.get(key) !== next.get(key))
       if (
         shallowKeys &&
         changed.every(key => shallowKeys.includes(key)) &&
