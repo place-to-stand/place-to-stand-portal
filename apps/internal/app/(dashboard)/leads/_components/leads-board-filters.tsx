@@ -35,9 +35,8 @@ export function LeadsBoardFilters({
   const { update, hasActiveFilters, reset } = useListParams({
     basePath: '/leads',
     resetKeys: [],
-    // The board holds every lead, so search and source filter in the
-    // browser; the owner picker still reloads, as on My tasks.
-    shallowKeys: ['q', 'source'],
+    // The board holds every lead, so every filter runs in the browser.
+    shallowKeys: ['q', 'source', 'assignee'],
     filters: {
       q: {},
       source: { isValid: isLeadSourceType },
@@ -68,6 +67,10 @@ export function LeadsBoardFilters({
         selectedUserId={assigneeFilter}
         currentUserId={viewerId}
         allLabel='All leads'
+        onSelect={userId =>
+          // The viewer's own leads are the default: a clean URL.
+          update({ assignee: userId === viewerId ? undefined : userId })
+        }
       />
       <FilterSelect
         value={source}

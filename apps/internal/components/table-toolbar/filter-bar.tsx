@@ -1,11 +1,19 @@
 'use client'
 
-import { Children, useRef, useState, type ReactNode } from 'react'
+import {
+  Children,
+  startTransition,
+  useOptimistic,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { RefreshSpinner } from '@/components/layout/list-refresh'
 import { cn } from '@/lib/utils'
 
 import { FilterSheetButton } from './filter-sheet'
+import { FilterResetProvider, nextFilterOrder } from './optimistic-filter'
 import { ResetFiltersButton } from './reset-filters-button'
 import { useFiltersFit } from './use-filters-fit'
 
@@ -59,56 +67,72 @@ export function FilterBar({
     filterCount,
     sheetOpen
   )
+  // Reset is optimistic like every pick: the controls show their defaults
+  // and Reset hides at once, until the reloaded list lands (or the shallow
+  // URL write settles) and the page's own values take over again.
+  const [resetAt, setResetAt] = useOptimistic<number | null>(null)
+  const resetting = resetAt !== null
+  const handleReset = onReset
+    ? () =>
+        startTransition(() => {
+          setResetAt(nextFilterOrder())
+          onReset()
+        })
+    : undefined
+  const shownActiveCount = resetting ? 0 : activeFilterCount
+  const shownReset = showReset && !resetting
 
   return (
-    <div
-      ref={barRef}
-      data-slot='filter-bar'
-      className={cn(
-        'flex flex-wrap items-center gap-2',
-        // Controls keep their own widths, so the measurement is true; and
-        // until it has run the row stays on one line instead of showing
-        // wrapped for a moment before it folds.
-        'md:[&>*]:shrink-0 md:[&>*>*]:shrink-0',
-        !measured && 'md:flex-nowrap md:overflow-hidden',
-        className
-      )}
-    >
+    <FilterResetProvider resetAt={resetAt}>
       <div
+        ref={barRef}
+        data-slot='filter-bar'
         className={cn(
-          'flex min-w-0 flex-1 max-md:[&>*]:w-full',
-          folded ? 'md:flex-none' : 'md:contents'
+          'flex flex-wrap items-center gap-2',
+          // Controls keep their own widths, so the measurement is true; and
+          // until it has run the row stays on one line instead of showing
+          // wrapped for a moment before it folds.
+          'md:[&>*]:shrink-0 md:[&>*>*]:shrink-0',
+          !measured && 'md:flex-nowrap md:overflow-hidden',
+          className
         )}
       >
-        {search}
-      </div>
-      {hasFilters ? (
-        <FilterSheetButton
-          className={folded ? undefined : 'md:hidden'}
-          activeCount={activeFilterCount}
-          onReset={onReset}
-          onOpenChange={setSheetOpen}
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 max-md:[&>*]:w-full',
+            folded ? 'md:flex-none' : 'md:contents'
+          )}
+        >
+          {search}
+        </div>
+        {hasFilters ? (
+          <FilterSheetButton
+            className={folded ? undefined : 'md:hidden'}
+            activeCount={shownActiveCount}
+            onReset={handleReset}
+            onOpenChange={setSheetOpen}
+          >
+            {children}
+          </FilterSheetButton>
+        ) : null}
+        <div
+          ref={inlineRef}
+          className={cn(
+            hasFilters && 'max-md:hidden',
+            folded ? 'hidden' : 'md:contents'
+          )}
         >
           {children}
-        </FilterSheetButton>
-      ) : null}
-      <div
-        ref={inlineRef}
-        className={cn(
-          hasFilters && 'max-md:hidden',
-          folded ? 'hidden' : 'md:contents'
-        )}
-      >
-        {children}
-        {onReset ? (
-          <ResetFiltersButton show={showReset} onReset={onReset} />
+          {handleReset ? (
+            <ResetFiltersButton show={shownReset} onReset={handleReset} />
+          ) : null}
+        </div>
+        {aside ? (
+          <div className='ml-auto shrink-0 text-sm max-md:w-full'>{aside}</div>
         ) : null}
+        {/* The panel's top right, while the list reloads. */}
+        <RefreshSpinner className={cn(!aside && 'ml-auto')} />
       </div>
-      {aside ? (
-        <div className='ml-auto shrink-0 text-sm max-md:w-full'>{aside}</div>
-      ) : null}
-      {/* The panel's top right, while the list reloads. */}
-      <RefreshSpinner className={cn(!aside && 'ml-auto')} />
-    </div>
+    </FilterResetProvider>
   )
 }

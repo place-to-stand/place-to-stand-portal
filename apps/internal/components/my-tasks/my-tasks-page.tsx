@@ -512,28 +512,8 @@ export function MyTasksPage({
     },
   ]
 
-  const scopePickers = (
-    <>
-      <ClientSelector
-        clients={clients}
-        selectedClientId={boardScope.companyId}
-        hiddenProjectTypes={boardScope.hiddenProjectTypes}
-        onScopeChange={applyBoardScope}
-      />
-      {/* Sales users only ever see their own board. */}
-      {isAdmin ? (
-        <PersonSelector
-          admins={admins}
-          selectedUserId={selectedAssigneeId}
-          currentUserId={user.id}
-        />
-      ) : null}
-    </>
-  )
-  const scopeCount =
-    (boardScope.companyId !== 'all' ? 1 : 0) +
-    (boardScope.hiddenProjectTypes.length > 0 ? 1 : 0) +
-    (selectedAssigneeId !== user.id ? 1 : 0)
+  // Every scope control builds on the query still loading, so quick picks
+  // (or a pick right after Reset) keep each other instead of undoing them.
   const { update, hasActiveFilters, reset } = useListParams({
     basePath: `/my/tasks/${view}`,
     resetKeys: [],
@@ -546,6 +526,33 @@ export function MyTasksPage({
       ...(isAdmin ? { assignee: { defaultValue: user.id } } : {}),
     },
   })
+
+  const scopePickers = (
+    <>
+      <ClientSelector
+        clients={clients}
+        selectedClientId={boardScope.companyId}
+        hiddenProjectTypes={boardScope.hiddenProjectTypes}
+        onScopeChange={applyBoardScope}
+        onNavigate={update}
+      />
+      {/* Sales users only ever see their own board. */}
+      {isAdmin ? (
+        <PersonSelector
+          admins={admins}
+          selectedUserId={selectedAssigneeId}
+          currentUserId={user.id}
+          onSelect={userId =>
+            update({ assignee: userId === user.id ? undefined : userId })
+          }
+        />
+      ) : null}
+    </>
+  )
+  const scopeCount =
+    (boardScope.companyId !== 'all' ? 1 : 0) +
+    (boardScope.hiddenProjectTypes.length > 0 ? 1 : 0) +
+    (selectedAssigneeId !== user.id ? 1 : 0)
 
   return (
     <PageShell

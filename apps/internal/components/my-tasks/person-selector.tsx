@@ -1,10 +1,9 @@
 'use client'
 
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Users } from 'lucide-react'
 
-import { useStartRefresh } from '@/components/layout/list-refresh'
+import { useOptimisticFilterValue } from '@/components/table-toolbar/optimistic-filter'
 import { FILTER_TRIGGER_WIDTH } from '@/components/ui/field-trigger'
 import {
   SearchableCombobox,
@@ -27,10 +26,16 @@ type PersonSelectorProps = {
   /** The everyone option's label ("All tasks" on My tasks, "All leads" on Leads). */
   allLabel?: string
   /**
-   * Handles a pick (a user id or `'all'`) instead of the default, which
-   * reloads the page with `?assignee=`. For boards that filter in the browser.
+   * Writes the pick (a user id or `'all'`) to the URL: the page's
+   * `useListParams` update, so it builds on any filter change still loading.
+   * Runs inside the pick's transition, which keeps the pick on screen.
    */
-  onSelect?: (userId: string) => void
+  onSelect: (userId: string) => void
+  /**
+   * What a Reset in the filter bar goes back to (a user id or `'all'`).
+   * Defaults to the viewer, as on My tasks and Leads.
+   */
+  defaultUserId?: string
 }
 
 export function PersonSelector({
@@ -40,17 +45,19 @@ export function PersonSelector({
   disabled = false,
   allLabel = 'All tasks',
   onSelect,
+  defaultUserId = currentUserId,
 }: PersonSelectorProps) {
-  const router = useRouter()
-  const startRefresh = useStartRefresh()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  // The pick shows at once, before the board it loads (see the hook).
+  const [shownUserId, setShownUserId] = useOptimisticFilterValue(
+    selectedUserId,
+    defaultUserId
+  )
 
   const items: SearchableComboboxItem[] = useMemo(() => {
     // Disabled admins are not offered, but a board already scoped to one
     // (via the URL) keeps them as a disabled entry so the trigger is named.
     const mappedItems = admins
-      .filter(admin => isSelectableUser(admin) || admin.id === selectedUserId)
+      .filter(admin => isSelectableUser(admin) || admin.id === shownUserId)
       .map(admin => ({
         value: admin.id,
         label: admin.full_name ?? admin.email ?? 'Unknown',
@@ -76,38 +83,19 @@ export function PersonSelector({
       },
       ...mappedItems,
     ]
-  }, [admins, allLabel, currentUserId, selectedUserId])
+  }, [admins, allLabel, currentUserId, shownUserId])
 
-  const handleChange = useCallback(
-    (userId: string) => {
-      if (onSelect) {
-        onSelect(userId)
-        return
-      }
-      const params = new URLSearchParams(searchParams.toString())
-
-      if (userId) {
-        params.set('assignee', userId)
-      } else {
-        params.delete('assignee')
-      }
-
-      // Person-scoped sort metadata has no meaning across boards, and the
-      // sheet params should survive the switch untouched.
-
-      const search = params.toString()
-      const url = search ? `${pathname}?${search}` : pathname
-
-      startRefresh(() => router.push(url, { scroll: false }))
-    },
-    [onSelect, pathname, router, searchParams, startRefresh]
-  )
+  const handleChange = (userId: string) => {
+    // No × here, so '' never comes; a repeat pick has nothing to load.
+    if (!userId || userId === shownUserId) return
+    setShownUserId(userId, () => onSelect(userId))
+  }
 
   // The shared filter trigger, at the filter width, in the board's filter bar.
   return (
     <SearchableCombobox
       items={items}
-      value={selectedUserId}
+      value={shownUserId}
       onChange={handleChange}
       ariaLabel='Person'
       placeholder='Select person'
