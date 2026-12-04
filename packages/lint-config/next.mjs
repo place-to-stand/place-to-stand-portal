@@ -63,6 +63,7 @@ export const HOUSE_RULES = {
   'pts/save-not-gated-on-dirty': 'error', // rule 6
   'pts/archive-confirm': 'error', // archive acts at once, Undo in the toast
   'pts/filter-select': 'error', // list filters are FilterSelect
+  'pts/optimistic-filters': 'error', // and every filter control is optimistic
   'pts/figure-cell-aligned': 'error', // table.md: figures right, tabular
   'pts/fixed-table-columns': 'error', // table.md: short columns fixed, text grows
 }
