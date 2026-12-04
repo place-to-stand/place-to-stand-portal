@@ -51,6 +51,7 @@ export function ProjectBoardFilters({
         admins={people}
         selectedUserId={assignee}
         currentUserId={currentUserId}
+        defaultUserId='all'
         onSelect={userId =>
           update({ assignee: userId === 'all' ? undefined : userId })
         }

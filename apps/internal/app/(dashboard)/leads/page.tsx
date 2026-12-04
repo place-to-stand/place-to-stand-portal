@@ -16,7 +16,6 @@ import {
 import { leadHref } from '@/lib/sheets/hrefs'
 
 import { LeadsWorkspace } from './_components/leads-workspace'
-import { firstParam } from '@/lib/pagination/params'
 import { pageSheetParam } from '@/lib/sheets/stack'
 
 export const metadata: Metadata = {
@@ -30,19 +29,9 @@ export default async function LeadsBoardPage({
   const user = await requirePage('leads.manage')
   const params = await searchParams
   const leadParam = pageSheetParam('lead', params) ?? null
-  // `?assignee=`: a user id, `me` (the My aging leads "See all"), or `all`
-  // for everyone's leads. Absent shows the viewer's own leads, as My tasks
-  // does.
-  const assigneeParam = firstParam(params.assignee)
-  const assigneeFilter =
-    assigneeParam === 'all'
-      ? 'all'
-      : assigneeParam && UUID_PATTERN.test(assigneeParam)
-        ? assigneeParam
-        : user.id
-
-  // The whole board goes to the client even with `?assignee=me`: it filters
-  // what shows, while deep links and drag ranks still see every lead.
+  // The whole board goes to the client whatever `?assignee=` says: it
+  // filters what shows in the browser (`resolveLeadAssigneeFilter`), while
+  // deep links and drag ranks still see every lead.
   const [fullBoard, assignees] = await Promise.all([
     fetchLeadsBoard(user),
     fetchLeadAssignees(),
@@ -79,7 +68,6 @@ export default async function LeadsBoardPage({
       canManage
       senderName={user.full_name ?? user.email ?? ''}
       leadNotFound={leadNotFound}
-      assigneeFilter={assigneeFilter}
       viewerId={user.id}
     />
   )

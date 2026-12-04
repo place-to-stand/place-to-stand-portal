@@ -1,6 +1,6 @@
 'use client'
 
-import { startTransition, useOptimistic, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { Button } from '@placetostand/ui/button'
 import { Badge } from '@placetostand/ui/badge'
@@ -23,8 +23,13 @@ import {
   FieldTrigger,
   FILTER_TRIGGER_WIDTH,
 } from '@/components/ui/field-trigger'
-import { SearchableCombobox } from '@/components/ui/searchable-combobox'
+import {
+  SearchableCombobox,
+  type SearchableComboboxItem,
+} from '@/components/ui/searchable-combobox'
 import { cn } from '@/lib/utils'
+
+import { useOptimisticFilterValue } from './optimistic-filter'
 
 type FilterOption = {
   value: string
@@ -100,22 +105,6 @@ export function FilterSelect(props: FilterSelectProps) {
   return <SingleFilterSelect {...props} />
 }
 
-/**
- * Filters are optimistic: a pick shows at once, and the list catches up
- * behind it. The pick holds while its navigation is pending, then the
- * control shows what the page actually applied (the prop), so it can never
- * show a filter the list doesn't use.
- */
-function useOptimisticValue<T>(value: T) {
-  const [shown, setShown] = useOptimistic(value)
-  const set = (next: T, commit: () => void) =>
-    startTransition(() => {
-      setShown(next)
-      commit()
-    })
-  return [shown, set] as const
-}
-
 /** The option as the list shows it: its badge, or nothing (plain label). */
 function optionBadge(option: FilterOption): ReactNode | undefined {
   if (option.badge) return option.badge
@@ -128,32 +117,74 @@ function optionBadge(option: FilterOption): ReactNode | undefined {
 }
 
 function SingleFilterSelect({
-  value: propValue,
-  onChange: commit,
+  value,
+  onChange,
   placeholder,
   options,
   className,
 }: SingleProps) {
-  const [value, setValue] = useOptimisticValue(propValue)
-  const onChange = (next: string | undefined) =>
-    setValue(next, () => commit(next))
-  // A single filter is a clearable searchable combobox: the placeholder
-  // ("All …") when nothing is picked, the choice and an X to clear it back.
   return (
-    <SearchableCombobox
+    <FilterCombobox
       items={options.map(option => ({
         value: option.value,
         label: option.label,
         render: optionBadge(option),
       }))}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      className={className}
+    />
+  )
+}
+
+type FilterComboboxProps = {
+  /** The options, as any searchable combobox takes them (avatars, hints). */
+  items: SearchableComboboxItem[]
+  /** Current validated value; undefined = All. */
+  value: string | undefined
+  onChange: (value: string | undefined) => void
+  /** 'All …' placeholder; also names the field and its ×. */
+  placeholder: string
+  ariaLabel?: string
+  searchPlaceholder?: string
+  emptyMessage?: string
+  className?: string
+}
+
+/**
+ * A single filter over ready-made combobox items (people with photos, clients
+ * with search hints): the clearable searchable combobox, optimistic like
+ * every filter. `FilterSelect` single mode is this over plain options.
+ */
+export function FilterCombobox({
+  items,
+  value: propValue,
+  onChange: commit,
+  placeholder,
+  ariaLabel = placeholder,
+  searchPlaceholder = 'Search…',
+  emptyMessage = 'No matches.',
+  className,
+}: FilterComboboxProps) {
+  const [value, setValue] = useOptimisticFilterValue(propValue, undefined)
+  const onChange = (next: string | undefined) => {
+    if (next === value) return
+    setValue(next, () => commit(next))
+  }
+  // A single filter is a clearable searchable combobox: the placeholder
+  // ("All …") when nothing is picked, the choice and an X to clear it back.
+  return (
+    <SearchableCombobox
+      items={items}
       value={value ?? null}
       onChange={next => onChange(next || undefined)}
       onClear={() => onChange(undefined)}
       clearLabel={placeholder}
       placeholder={placeholder}
-      searchPlaceholder='Search…'
-      emptyMessage='No matches.'
-      ariaLabel={placeholder}
+      searchPlaceholder={searchPlaceholder}
+      emptyMessage={emptyMessage}
+      ariaLabel={ariaLabel}
       // The wrapper is full width by default: filters sit in one row.
       className={cn(FILTER_TRIGGER_WIDTH, className)}
     />
@@ -171,7 +202,10 @@ function MultiFilterSelect({
   emptyLabel,
   className,
 }: MultiProps) {
-  const [values, setValues] = useOptimisticValue(propValues)
+  const [values, setValues] = useOptimisticFilterValue(
+    propValues,
+    defaultValues
+  )
   const onChange = (next: string[]) => setValues(next, () => commit(next))
   const allSelected =
     Boolean(allLabel) && options.length > 0 && values.length === options.length
@@ -284,9 +318,11 @@ function MultiFilterSelect({
         <FieldClearButton
           label={placeholder.toLowerCase()}
           onClear={() =>
-            // A custom clear says nothing about what it shows, so it waits
-            // for the page; the default clear shows the defaults at once.
-            onClear ? onClear() : onChange([...defaultValues])
+            // A custom clear writes the URL its own way (Projects drops the
+            // param for a clean URL), but lands on the defaults all the same.
+            setValues([...defaultValues], () =>
+              onClear ? onClear() : commit([...defaultValues])
+            )
           }
         />
       )}
