@@ -1,5 +1,21 @@
 # @placetostand/ui
 
+## 0.2.0
+
+### Minor Changes
+
+- 2c22f61: Two date helpers in `@placetostand/ui/dates` for wall-clock times in the company time zone: `companyWallTimeToDate(date, time)` turns a `YYYY-MM-DD` date and `HH:MM` time into the instant they happen (right across a DST change), and `companyWallTime(instant)` turns an instant back into that date and time.
+- 780f1e0: Popups can render into a container you choose: wrap a part of the page in `PopupContainerProvider` (from `@placetostand/ui/popup-container`) and its tooltips, menus, popovers, selects and dialogs render there instead of at the end of `document.body`. Useful for a widget drawn in a shadow root or a modal `<dialog>`.
+- 41b3783: `SegmentedControl` options take an optional `tooltip`, shown above the option on hover or focus to say what choosing it does. The feedback widget's bundled styles include it.
+
+### Patch Changes
+
+- 04f665f: Kbd: drop `leading-none`, so a key keeps the line height of its text size. tailwind-merge 3.7.0 used to strip that class; 3.7.1 keeps it, which made small (`size='sm'`) keys 12px tall instead of 16px.
+
+  Since tailwind-merge 3.7.1, a text size passed to `Label`, `CardTitle`, `DialogTitle`, `AlertTitle` or `AlertDescription` no longer removes the component's own `leading-*`. Pass a matching `leading-*` with the size (for example `text-xs leading-4`) to keep the line height you had before.
+
+- 780f1e0: `SegmentedControl`'s highlight now slides to the option picked and resizes to fit it, instead of jumping. It stays still for people who ask for reduced motion.
+
 ## 0.1.2
 
 ### Patch Changes
