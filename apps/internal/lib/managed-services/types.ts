@@ -3,12 +3,19 @@
  * layer. Types only: client components import them.
  */
 
-import type { MsAreaSummary } from './areas'
+import type { MsArea, MsAreaSummary } from './areas'
 import type { MsReportState } from './report-state'
+import type { MsCodeScan } from './run-areas'
 
 export type MsRating = 'GREEN' | 'YELLOW' | 'RED'
+/** The runner jobs runs named before areas (old runs and findings). */
 export type MsJob = 'status' | 'log_trace' | 'security_scan'
-export type MsRunKind = MsJob | 'full_report'
+/**
+ * A run's stored kind: full_report, its areas joined with "+" (code,
+ * health+intrusion), or a job name (runs before areas). Read it through
+ * run-areas.ts.
+ */
+export type MsRunKind = string
 export type MsRunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED'
 export type MsFindingStatus =
   | 'OPEN'
@@ -54,13 +61,13 @@ export type MsClientRow = {
    */
   latestReport: {
     id: string
-    state: 'IN_REVIEW' | 'REVIEWED'
+    state: 'NEW' | 'IN_REVIEW' | 'REVIEWED'
     rating: MsRating | null
     startedAt: string
     costUsd: string | null
     areas: MsAreaSummary[]
     /** What needs attention, most severe first. */
-    attention: { job: MsJob | null; text: string }[]
+    attention: { job: string | null; text: string }[]
   } | null
   openFindings: number
   openFlagged: number
@@ -68,8 +75,9 @@ export type MsClientRow = {
   fixesPending: number
 }
 
+/** One area of a run (before areas: one runner job). */
 export type MsRunJob = {
-  job: MsJob
+  job: string
   ok: boolean
   rating?: string
   error?: string
@@ -79,7 +87,8 @@ export type MsRunJob = {
 
 /** A running job's progress, as the runner reports it. */
 export type MsJobProgress = {
-  job: MsJob | 'coordinator'
+  /** An area (before areas: a runner job), or the coordinator. */
+  job: string
   state: 'pending' | 'running' | 'done' | 'failed'
   /** What it is doing now, e.g. "Checking flags". */
   phase: string | null
@@ -93,6 +102,9 @@ export type MsRunProgress = { jobs: MsJobProgress[]; updatedAt: string }
 export type MsRunRow = {
   id: string
   kind: MsRunKind
+  /** The areas it ran (all three: a full report). */
+  covers: MsArea[]
+  codeScan: MsCodeScan | null
   status: MsRunStatus
   trigger: 'MANUAL' | 'SCHEDULED'
   rating: MsRating | null
@@ -115,7 +127,8 @@ export type MsRunRow = {
 export type MsFindingRow = {
   id: string
   key: string
-  job: MsJob
+  /** The area that found it (before areas: the runner job). */
+  job: string
   /** The runner's tag; read it through msFindingArea. */
   area: string | null
   severity: string
@@ -132,6 +145,8 @@ export type MsFindingDetail = MsFindingRow & {
   contractSlug: string
   /** The contract's accepted-risk expiry, in days. */
   acceptedRiskDays: number
+  /** This finding's own accepted-risk review date (`YYYY-MM-DD`), if picked. */
+  riskExpiresOn: string | null
   evidence: string
   suggestedFix: string | null
   missedRuns: number
@@ -171,6 +186,9 @@ export type MsRunDetail = {
   contractName: string
   contractSlug: string
   kind: MsRunKind
+  /** The areas it ran (all three: a full report). */
+  covers: MsArea[]
+  codeScan: MsCodeScan | null
   workflowRunId: string | null
   status: MsRunStatus
   /** While running: the latest progress, and how long such runs take. */
@@ -182,7 +200,7 @@ export type MsRunDetail = {
   reason: string | null
   reportMarkdown: string | null
   /** What needs attention, most severe first (full reports). */
-  attention: { job: MsJob | null; text: string }[]
+  attention: { job: string | null; text: string }[]
   /** Coordinator follow-ups: what it asked, why, and what came back. */
   followups: {
     request: string
@@ -203,7 +221,7 @@ export type MsRunDetail = {
   items: {
     findingId: string
     key: string
-    job: MsJob
+    job: string
     area: string | null
     kind: MsOccurrenceKind
     severity: string
@@ -225,7 +243,8 @@ export type MsRunDetail = {
   review: {
     id: string
     title: string
-    job: MsJob
+    key: string
+    job: string
     severity: string
     latestKind: MsOccurrenceKind
     inRun: boolean
@@ -249,7 +268,7 @@ export type MsMemory = {
   scope: MsMemoryScope
   body: string
   /** The finding it was written about, if any. */
-  finding: { id: string; title: string; job: MsJob; severity: string } | null
+  finding: { id: string; title: string; job: string; severity: string } | null
   pinned: boolean
   createdAt: string
   createdBy: string

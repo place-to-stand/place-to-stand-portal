@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { MS_ACCEPTED_RISK_DAYS_MAX } from './constants'
 import type { MsFindingDetail } from './types'
 
 /**
@@ -14,6 +15,16 @@ export const FINDING_DECISION_NOTE_MAX_LENGTH = 2000
 export const FIXED_NEEDS_PR =
   'Link the PR that fixed it, or say how it was fixed.'
 export const IGNORED_NEEDS_REASON = 'Say why scans should ignore it.'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+/** `YYYY-MM-DD`, `days` from today (UTC). */
+const dayFromToday = (days: number, now = Date.now()) =>
+  new Date(now + days * DAY_MS).toISOString().slice(0, 10)
+/** The range an accepted risk's own review date may take. */
+export const riskExpiryBounds = (now = Date.now()) => ({
+  min: dayFromToday(1, now),
+  max: dayFromToday(MS_ACCEPTED_RISK_DAYS_MAX, now),
+})
 
 export const findingDecisionSchema = z
   .object({
@@ -40,6 +51,13 @@ export const findingDecisionSchema = z
         FINDING_DECISION_NOTE_MAX_LENGTH,
         `A note must be ${FINDING_DECISION_NOTE_MAX_LENGTH} characters or fewer.`
       ),
+    // Accepted risk only: its own review date (`YYYY-MM-DD`); empty uses the
+    // contract's default days.
+    riskExpiresOn: z
+      .string()
+      .refine(v => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), {
+        message: 'Pick a date.',
+      }),
     // Also save the reason as a memory (accepted risk, false positive).
     saveAsMemory: z.boolean(),
   })
@@ -57,6 +75,15 @@ export const findingDecisionSchema = z
         message: IGNORED_NEEDS_REASON,
       })
     }
+    if (v.status === 'ACCEPTED_RISK' && v.riskExpiresOn) {
+      const { min, max } = riskExpiryBounds()
+      if (v.riskExpiresOn < min || v.riskExpiresOn > max)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['riskExpiresOn'],
+          message: `Pick a date after today, at most ${MS_ACCEPTED_RISK_DAYS_MAX} days out.`,
+        })
+    }
   })
 
 export type FindingDecisionValues = z.infer<typeof findingDecisionSchema>
@@ -65,13 +92,18 @@ export const FINDING_DECISION_FIELDS = [
   'status',
   'prUrl',
   'note',
+  'riskExpiresOn',
 ] as const satisfies readonly (keyof FindingDecisionValues)[]
 
 export const buildFindingDecisionDefaults = (
-  finding: Pick<MsFindingDetail, 'status' | 'decisionPrUrl' | 'decisionNote'>
+  finding: Pick<
+    MsFindingDetail,
+    'status' | 'decisionPrUrl' | 'decisionNote' | 'riskExpiresOn'
+  >
 ): FindingDecisionValues => ({
   status: finding.status,
   prUrl: finding.decisionPrUrl ?? '',
   note: finding.decisionNote ?? '',
+  riskExpiresOn: finding.riskExpiresOn ?? '',
   saveAsMemory: false,
 })

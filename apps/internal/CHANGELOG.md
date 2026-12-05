@@ -22,6 +22,9 @@ says `Changelog: none`.
 
 ## Week of November 30, 2026
 
+- **Managed services:** run reports and schedules pick areas (Code, Intrusion, Health; all three is a full report), and Code can scan changed files or the whole codebase.
+- **Managed services:** a new report shows as New, with a badge in the sidebar and on its contract, until you click Start review or decide a finding.
+- **Managed services:** an accepted risk can have its own review date instead of the contract's default.
 - **Monthly close:** Open a payee in Payouts to send to see their payroll hours by client, like origination and closer.
 - **Managed services:** decide a finding as Fixed in production (the next scan confirms it), Accepted risk (ignored until it expires, set per contract in Setup) or False positive.
 - **Managed services:** reports are In review, Reviewed or Archived; the latest report's grade updates as you decide findings, and lists the findings still to review.

@@ -1,7 +1,7 @@
 import { escapeHtml } from '@/lib/cli/markdown'
 
 import { MS_AREA_LABELS, msFindingArea } from './areas'
-import { MS_RUN_KIND_LABELS } from './constants'
+import { msSourceLabel } from './run-areas'
 import type { MsApp, MsFindingDetail } from './types'
 
 /** Turning a finding into a task: which project it goes on, and what it says. */
@@ -71,7 +71,7 @@ export function findingTaskDraft(
   const meta = [
     `Severity: ${escapeHtml(finding.severity.replace('_', ' '))}`,
     `Area: ${MS_AREA_LABELS[msFindingArea(finding)]}`,
-    `Found by: ${MS_RUN_KIND_LABELS[finding.job]}`,
+    `Source: ${msSourceLabel(finding.key)}`,
   ].join(' · ')
   const description = [
     `<p>${meta}</p>`,

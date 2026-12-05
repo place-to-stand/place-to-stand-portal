@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { Play } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
@@ -17,12 +17,14 @@ import { ToolbarActionLabel } from '@/components/layout/toolbar-action'
 import { DialogForm } from '@/components/ui/dialog-form'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { ConnectedServices } from '@/components/managed-services/connected-services'
-import type { MsApp, MsRunKind } from '@/lib/managed-services/types'
+import type { MsSelection } from '@/lib/managed-services/run-areas'
+import { MS_DEFAULT_SCHEDULE } from '@/lib/managed-services/schedule'
+import type { MsApp } from '@/lib/managed-services/types'
 
 import { startManagedRun } from '../actions/runs'
-import { RunKindSelect } from './run-kind-select'
+import { AreaPicker } from './area-picker'
 
-/** Starts a one-off run now: a full report unless another job is picked. */
+/** Starts a one-off run now: a full report unless fewer areas are picked. */
 export function RunReportDialog({
   contractId,
   apps,
@@ -31,14 +33,15 @@ export function RunReportDialog({
   apps: MsApp[]
 }) {
   const { toast } = useToast()
-  const id = useId()
   const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState<MsRunKind>('full_report')
+  const [selection, setSelection] = useState<MsSelection>(
+    MS_DEFAULT_SCHEDULE.selection
+  )
   const [pending, startTransition] = useTransition()
 
   const submit = () =>
     startTransition(async () => {
-      const result = await startManagedRun({ contractId, kind })
+      const result = await startManagedRun({ contractId, selection })
       if (result.error || !result.runId) {
         toast({
           title: 'Unable to start run',
@@ -69,8 +72,8 @@ export function RunReportDialog({
             <DialogTitle>Run a report now?</DialogTitle>
             <DialogDescription>
               Starts a one-off run that doesn’t change the schedule. A full
-              report takes about 10 minutes and costs around $0.40 in model
-              usage.
+              report with a full code scan takes about 10 minutes and costs
+              around $0.40 in model usage; most of that is the code scan.
             </DialogDescription>
           </DialogHeader>
           <DialogForm
@@ -81,19 +84,16 @@ export function RunReportDialog({
             }}
           >
             <div className='space-y-2'>
-              <label htmlFor={`${id}-kind`} className='text-sm font-medium'>
-                Report
-              </label>
-              <RunKindSelect
-                id={`${id}-kind`}
-                value={kind}
-                onChange={setKind}
+              <p className='text-sm font-medium'>Areas</p>
+              <AreaPicker
+                value={selection}
+                onChange={setSelection}
                 disabled={pending}
               />
             </div>
             <div className='space-y-2'>
               <p className='text-sm font-medium'>What it reads</p>
-              <ConnectedServices apps={apps} kind={kind} />
+              <ConnectedServices apps={apps} areas={selection.areas} />
             </div>
             <DialogFooter>
               <Button
@@ -104,7 +104,10 @@ export function RunReportDialog({
               >
                 Cancel
               </Button>
-              <Button type='submit' disabled={pending}>
+              <Button
+                type='submit'
+                disabled={pending || !selection.areas.length}
+              >
                 {pending ? 'Starting…' : 'Run report'}
               </Button>
             </DialogFooter>

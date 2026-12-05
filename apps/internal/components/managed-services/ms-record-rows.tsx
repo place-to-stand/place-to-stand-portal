@@ -1,5 +1,6 @@
 'use client'
 
+import { msRunKindLabel, msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { ReactNode } from 'react'
 
 import { formatCalendarDate } from '@placetostand/ui/dates'
@@ -8,16 +9,9 @@ import { MsSeverityBadge } from '@/components/managed-services/ms-badges'
 import type { RowExtras } from '@/components/sheets/entity-record-rows'
 import { SheetRecordRow } from '@/components/sheets/sheet-record-row'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
-import {
-  MS_RUN_KIND_LABELS,
-  MS_TIMESTAMP_STYLE,
-} from '@/lib/managed-services/constants'
+import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
 import { MS_MEMORY_KIND_LABELS } from '@/lib/managed-services/memory-form'
-import type {
-  MsJob,
-  MsMemoryKind,
-  MsRunKind,
-} from '@/lib/managed-services/types'
+import type { MsMemoryKind, MsRunKind } from '@/lib/managed-services/types'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 
 /** Managed-services preview rows, built like the ones in entity-record-rows. */
@@ -31,12 +25,17 @@ export function RunRecordRow({
   badge,
   className,
 }: Pick<RowExtras, 'note' | 'className'> & {
-  run: { id: string; kind: MsRunKind; startedAt: string }
+  run: {
+    id: string
+    kind: MsRunKind
+    codeScan?: string | null
+    startedAt: string
+  }
   /** The row's badge: the run's rating, or what it said about a finding. */
   badge?: ReactNode
 }) {
   const { open } = useSheetParams()
-  const title = `${MS_RUN_KIND_LABELS[run.kind]}, ${formatCalendarDate(run.startedAt, MS_TIMESTAMP_STYLE)}`
+  const title = `${msRunKindLabel(run.kind, run.codeScan)}, ${formatCalendarDate(run.startedAt, MS_TIMESTAMP_STYLE)}`
   return (
     <SheetRecordRow
       icon={ENTITY_ICONS.run}
@@ -51,8 +50,8 @@ export function RunRecordRow({
 }
 
 /**
- * A managed-services finding: its title, its job on the detail line, its
- * severity as the badge. The icon carries the finding colour.
+ * A managed-services finding: its title, its source (or area) on the detail
+ * line, its severity as the badge. The icon carries the finding colour.
  */
 export function FindingRecordRow({
   finding,
@@ -60,7 +59,13 @@ export function FindingRecordRow({
   badge,
   className,
 }: Pick<RowExtras, 'note' | 'className'> & {
-  finding: { id: string; title: string; job: MsJob; severity: string }
+  finding: {
+    id: string
+    title: string
+    key?: string
+    job: string
+    severity: string
+  }
   badge?: ReactNode
 }) {
   const { open } = useSheetParams()
@@ -68,7 +73,10 @@ export function FindingRecordRow({
     <SheetRecordRow
       icon={ENTITY_ICONS.finding}
       title={finding.title}
-      description={note ?? MS_RUN_KIND_LABELS[finding.job]}
+      description={
+        note ??
+        (finding.key ? msSourceLabel(finding.key) : msRunKindLabel(finding.job))
+      }
       onOpen={() => open('finding', finding.id)}
       openLabel={`Open finding ${finding.title}`}
       badge={badge ?? <MsSeverityBadge severity={finding.severity} />}

@@ -1,6 +1,6 @@
 import { companyWallTime, companyWallTimeToDate } from '@placetostand/ui/dates'
 
-import type { MsRunKind } from './types'
+import type { MsSelection } from './run-areas'
 
 /** How often a client's recurring run happens. */
 export type MsCadence = 'DAILY' | 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'
@@ -19,10 +19,13 @@ export const MS_CADENCE_LABELS: Record<MsCadence, string> = {
   MONTHLY: 'Monthly',
 }
 
-/** A new schedule: a weekly full report. */
-export const MS_DEFAULT_SCHEDULE: { cadence: MsCadence; kinds: MsRunKind[] } = {
+/** A new schedule: a weekly full report, scanning the whole codebase. */
+export const MS_DEFAULT_SCHEDULE: {
+  cadence: MsCadence
+  selection: MsSelection
+} = {
   cadence: 'WEEKLY',
-  kinds: ['full_report'],
+  selection: { areas: ['code', 'intrusion', 'health'], codeScan: 'full' },
 }
 
 /** One cadence later, on the same wall-clock time in the company zone. */

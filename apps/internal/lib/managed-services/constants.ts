@@ -1,12 +1,6 @@
 import { BADGE_TINTS } from '@placetostand/ui/badge-tints'
 
-import type {
-  MsFindingStatus,
-  MsJob,
-  MsOccurrenceKind,
-  MsRating,
-  MsRunKind,
-} from './types'
+import type { MsFindingStatus, MsOccurrenceKind, MsRating } from './types'
 
 /**
  * Managed-services labels and badge tints, in one place (README → Color:
@@ -20,19 +14,6 @@ export const MS_TIMESTAMP_STYLE = {
   hour: 'numeric',
   minute: '2-digit',
 } as const
-
-export const MS_JOB_VALUES: readonly MsJob[] = [
-  'security_scan',
-  'status',
-  'log_trace',
-]
-
-export const MS_RUN_KIND_LABELS: Record<MsRunKind, string> = {
-  full_report: 'Full report',
-  security_scan: 'Security scan',
-  status: 'Status',
-  log_trace: 'Health & intrusion',
-}
 
 export const MS_RATING_VALUES: readonly MsRating[] = ['RED', 'YELLOW', 'GREEN']
 
@@ -105,11 +86,18 @@ export function msWorkflowRunUrl(
   return `https://vercel.com/place-to-stand/pts-managed-services/workflows/runs/${encodeURIComponent(workflowRunId)}?environment=production`
 }
 
-/** When an accepted risk decided at `decidedAt` is due for review. */
+/**
+ * When an accepted risk decided at `decidedAt` is due for review: its own
+ * date (`YYYY-MM-DD`) when one was picked, otherwise the contract's days.
+ */
 export const msRiskReviewBy = (
   decidedAt: string,
-  days: number = MS_ACCEPTED_RISK_REVIEW_DAYS
-) => new Date(new Date(decidedAt).getTime() + days * 24 * 60 * 60 * 1000)
+  days: number = MS_ACCEPTED_RISK_REVIEW_DAYS,
+  expiresOn?: string | null
+) =>
+  expiresOn
+    ? new Date(`${expiresOn}T00:00:00Z`)
+    : new Date(new Date(decidedAt).getTime() + days * 24 * 60 * 60 * 1000)
 
 export const MS_FINDING_STATUS_LABELS: Record<MsFindingStatus, string> = {
   OPEN: 'Open',

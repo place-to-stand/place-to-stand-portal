@@ -13,6 +13,7 @@ import {
   fetchPortalFeedbackProjectId,
 } from '@/lib/data/feedback'
 import { getChangelog } from '@/lib/help/changelog'
+import { fetchNewManagedReportCount } from '@/lib/data/managed-services'
 import { listStaffWithPhotos } from '@/lib/queries/users'
 import { presenceRoomKey } from '@/lib/sheets/presence/room-key'
 import { SheetHost } from '@/lib/sheets/sheet-host'
@@ -49,6 +50,10 @@ export default async function DashboardLayout({
   const newFeedbackCount = roleCan(user.role, 'feedback.manage')
     ? await fetchNewFeedbackCount(user)
     : 0
+  // Managed-services reports nobody has started reviewing, admin-only.
+  const newManagedReportCount = roleCan(user.role, 'managed_services.manage')
+    ? await fetchNewManagedReportCount(user)
+    : 0
   // SSR-read collapse state so the sidebar renders in the right
   // mode on first paint (the ui/sidebar primitive writes this cookie on toggle).
   const cookieStore = await cookies()
@@ -64,6 +69,7 @@ export default async function DashboardLayout({
       user={user}
       unacknowledgedSubmissionsCount={unacknowledgedSubmissionsCount}
       newFeedbackCount={newFeedbackCount}
+      newManagedReportCount={newManagedReportCount}
       sidebarDefaultOpen={sidebarDefaultOpen}
       presenceKey={presenceRoomKey()}
       brand={brandPropsFor(business)}

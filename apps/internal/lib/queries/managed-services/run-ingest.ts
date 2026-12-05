@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 
 import type { DbTx } from '@/lib/db'
 import {
@@ -9,7 +9,11 @@ import {
   managedServiceRunFindings,
   managedServiceRuns,
 } from '@/lib/db/schema'
-import { isMsArea, msRating } from '@/lib/managed-services/areas'
+import { isMsArea, msFindingArea, msRating } from '@/lib/managed-services/areas'
+import {
+  msCoversFinding,
+  msRunCoverage,
+} from '@/lib/managed-services/run-areas'
 import type { RunnerItem, RunnerRun } from '@/lib/managed-services/runner'
 import type { MsOccurrenceKind } from '@/lib/managed-services/types'
 
@@ -19,14 +23,14 @@ import { closeGoneFindings } from './finding-carry'
 
 type Item = RunnerItem & { job: string; kind: MsOccurrenceKind }
 
-/** The coordinator's "Needs attention" bullets (`- **job**: text`), as data. */
+/** The coordinator's "Needs attention" bullets (`- **area**: text`), as data. */
 function attentionOf(markdown: string) {
   const start = markdown.indexOf('## Needs attention')
   if (start === -1) return []
   const out: { job: string | null; text: string }[] = []
   for (const line of markdown.slice(start).split('\n').slice(1)) {
     if (line.startsWith('## ')) break
-    // Bullets come as "- " or "* ", the job bold or plain.
+    // Bullets come as "- " or "* ", the area (a job before areas) bold or plain.
     const m =
       line.match(/^[-*] \*\*(\w+)\*\*:\s*(.*)$/) ??
       line.match(/^[-*] (\w+):\s*(.*)$/)
@@ -36,10 +40,18 @@ function attentionOf(markdown: string) {
   return out
 }
 
+/**
+ * Whether a run's output is a report (top-level findings and per-area
+ * `jobs`): every run since areas, and full reports before. Single-job runs
+ * before areas put theirs under `result`.
+ */
+const isReport = (o: NonNullable<RunnerRun['output']>) =>
+  Array.isArray(o.jobs) || !o.result
+
 /** What a run reported: findings, flagged items and dismissed follow-ups. */
 function itemsOf(kind: string, r: RunnerRun): Item[] {
   const o = r.output!
-  const full = kind === 'full_report'
+  const full = isReport(o)
   const tag = (list: RunnerItem[] | undefined, k: MsOccurrenceKind) =>
     (list ?? []).map(f => ({ ...f, job: f.job ?? kind, kind: k }))
   const items = full
@@ -55,7 +67,7 @@ function itemsOf(kind: string, r: RunnerRun): Item[] {
       const key = fu.request.slice('verify_lead '.length)
       items.push({
         key,
-        job: 'security_scan',
+        job: 'code',
         area: 'code',
         kind: 'DISMISSED',
         severity: 'needs_review',
@@ -106,8 +118,7 @@ export async function ingestRunnerRun(
     ? new Date(r.completedAt).toISOString()
     : now
   const o = r.output
-  const full = run.kind === 'full_report'
-  if (r.status !== 'completed' || !o || (!full && !o.result)) {
+  if (r.status !== 'completed' || !o) {
     await tx
       .update(managedServiceRuns)
       .set({
@@ -121,15 +132,20 @@ export async function ingestRunnerRun(
     return
   }
 
+  const full = isReport(o)
   const res = o.result
   const jobs = full
-    ? (o.jobs ?? []).map(({ job, ok, error, rating, unreachable }) => ({
-        job,
-        ok,
-        error,
-        rating,
-        ...(unreachable?.length ? { unreachable } : {}),
-      }))
+    ? (o.jobs ?? []).map(
+        ({ job, ok, error, rating, unreachable, sources, scanMode }) => ({
+          job,
+          ok,
+          error,
+          rating,
+          ...(unreachable?.length ? { unreachable } : {}),
+          ...(sources ? { sources } : {}),
+          ...(scanMode ? { scanMode } : {}),
+        })
+      )
     : [
         {
           job: run.kind,
@@ -187,6 +203,7 @@ export async function ingestRunnerRun(
         severity: managedServiceFindings.severity,
         files: managedServiceFindings.files,
         decidedAt: managedServiceFindings.decidedAt,
+        riskExpiresOn: managedServiceFindings.riskExpiresOn,
         decisionNote: managedServiceFindings.decisionNote,
       })
       .from(managedServiceFindings)
@@ -241,6 +258,7 @@ export async function ingestRunnerRun(
                 decisionNote: reopenNote(why, existing.decisionNote),
                 decidedBy: null,
                 decidedAt: now,
+                riskExpiresOn: null,
                 updatedAt: now,
               }
             : {}),
@@ -262,22 +280,45 @@ export async function ingestRunnerRun(
       .onConflictDoNothing()
   }
 
-  // Open and fixed-in-production findings of the jobs this run covered that it
-  // didn't report.
-  const covered = jobs.filter(j => j.ok).map(j => j.job)
-  if (!covered.length) return
-  await tx
-    .update(managedServiceFindings)
-    .set({ missedRuns: sql`${managedServiceFindings.missedRuns} + 1` })
+  // Open and fixed-in-production findings this run covered (its areas, the
+  // sources it read) that it didn't report.
+  const coverage = msRunCoverage(jobs)
+  if (!coverage.length) return
+  const f = managedServiceFindings
+  const rf = managedServiceRunFindings
+  const candidates = await tx
+    .select({
+      id: f.id,
+      key: f.key,
+      job: f.job,
+      area: f.area,
+      // Every occurrence was a fact (an advisory, a check), not a judgment.
+      scanFact: sql<boolean>`not exists (select 1 from ${rf} where ${rf.findingId} = ${f.id} and ${rf.verified} is distinct from 'fact')`,
+    })
+    .from(f)
     .where(
       and(
-        eq(managedServiceFindings.configId, run.contractId),
-        inArray(managedServiceFindings.job, covered),
-        inArray(managedServiceFindings.status, ['OPEN', 'FIXED_IN_PRODUCTION']),
-        seen.size
-          ? notInArray(managedServiceFindings.key, [...seen])
-          : undefined
+        eq(f.configId, run.contractId),
+        inArray(f.status, ['OPEN', 'FIXED_IN_PRODUCTION'])
       )
     )
-  await closeGoneFindings(tx, run.contractId, covered, now)
+  const covered = candidates.filter(c =>
+    msCoversFinding(coverage, {
+      area: msFindingArea(c),
+      key: c.key,
+      scanFact: c.scanFact,
+    })
+  )
+  const missed = covered.filter(c => !seen.has(c.key)).map(c => c.id)
+  if (missed.length) {
+    await tx
+      .update(f)
+      .set({ missedRuns: sql`${f.missedRuns} + 1` })
+      .where(inArray(f.id, missed))
+  }
+  await closeGoneFindings(
+    tx,
+    covered.map(c => c.id),
+    now
+  )
 }

@@ -15,11 +15,12 @@ import {
 } from '@/lib/data/managed-services'
 import { NotFoundError } from '@/lib/errors/http'
 import { MS_AREA_VALUES, msFindingArea } from '@/lib/managed-services/areas'
+import { MS_FINDING_STATUS_VALUES } from '@/lib/managed-services/constants'
 import {
-  MS_FINDING_STATUS_VALUES,
-  MS_JOB_VALUES,
-} from '@/lib/managed-services/constants'
-import type { MsRunKind } from '@/lib/managed-services/types'
+  MS_SOURCE_VALUES,
+  msAreasOfKind,
+  msSourceOf,
+} from '@/lib/managed-services/run-areas'
 
 import { listLimit, page, searchText } from '../output'
 import { defineTool } from '../tool'
@@ -44,10 +45,8 @@ const contractSlug = z
   .min(1)
   .describe('The contract’s slug, from list_managed_contracts.')
 
-const RUN_KINDS = ['full_report', ...MS_JOB_VALUES] as [
-  MsRunKind,
-  ...MsRunKind[],
-]
+/** Run filter: full reports, or runs that covered an area. */
+const RUN_FILTERS = ['full_report', ...MS_AREA_VALUES] as [string, ...string[]]
 
 async function contractOf(user: AppUser, slug: string) {
   const client = await fetchManagedClient(user, slug)
@@ -91,17 +90,24 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'list_managed_runs',
     title: 'List managed-services runs',
     description:
-      'A contract’s runs, newest first: full reports and single jobs (status, log_trace, security_scan), with their status, rating, cost and how many items they raised. get_managed_run returns a run’s report and items.',
+      'A contract’s runs, newest first: each covers some areas (code, intrusion, health; all three is a full report, with a combined report), with its status, rating, cost and how many items it raised. Older runs name a job instead (status, log_trace, security_scan). get_managed_run returns a run’s report and items.',
     effect: 'read',
     input: {
       contract: contractSlug,
-      kind: z.enum(RUN_KINDS).optional().describe('Only runs of this kind.'),
+      kind: z
+        .enum(RUN_FILTERS)
+        .optional()
+        .describe('Only full reports, or only runs that covered this area.'),
       limit: listLimit,
     },
     run: async ({ contract, kind, limit }, { user }) => {
       const client = await contractOf(user, contract)
       const runs = (await fetchManagedRuns(user, client.contractId)).filter(
-        r => !kind || r.kind === kind
+        r =>
+          !kind ||
+          (kind === 'full_report'
+            ? r.kind === 'full_report'
+            : msAreasOfKind(r.kind).some(a => a === kind))
       )
       const { items, hasMore } = page(runs, limit)
       return {
@@ -127,7 +133,7 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'list_managed_findings',
     title: 'List managed-services findings',
     description:
-      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), severity and status. status defaults to OPEN. get_managed_finding returns the evidence, suggested fix and history. To make a task from a finding, put its path in the task.',
+      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), source (scan, status for GitHub activity, vercel, supabase, posthog), severity and status. status defaults to OPEN. get_managed_finding returns the evidence, suggested fix and history. To make a task from a finding, put its path in the task.',
     effect: 'read',
     input: {
       contract: contractSlug,
@@ -135,7 +141,7 @@ export function registerManagedServiceTools(server: McpServer) {
         .enum(MS_FINDING_STATUS_VALUES as [string, ...string[]])
         .default('OPEN'),
       area: z.enum(MS_AREA_VALUES as [string, ...string[]]).optional(),
-      job: z.enum(MS_JOB_VALUES as [string, ...string[]]).optional(),
+      source: z.enum(MS_SOURCE_VALUES as [string, ...string[]]).optional(),
       severity: z
         .string()
         .trim()
@@ -146,7 +152,7 @@ export function registerManagedServiceTools(server: McpServer) {
       limit: listLimit,
     },
     run: async (
-      { contract, status, area, job, severity, search, limit },
+      { contract, status, area, source, severity, search, limit },
       { user }
     ) => {
       const client = await contractOf(user, contract)
@@ -156,7 +162,7 @@ export function registerManagedServiceTools(server: McpServer) {
           f =>
             f.status === status &&
             (!area || msFindingArea(f) === area) &&
-            (!job || f.job === job) &&
+            (!source || msSourceOf(f.key) === source) &&
             (!severity ||
               f.severity.toLowerCase() === severity.toLowerCase()) &&
             (!q || f.title.toLowerCase().includes(q))
