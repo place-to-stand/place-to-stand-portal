@@ -10,7 +10,6 @@ import {
   managedServiceRuns,
 } from '@/lib/db/schema'
 import type {
-  MsJob,
   MsOccurrenceKind,
   MsRunDetail,
   MsRunJob,
@@ -22,7 +21,9 @@ import { msAreaSummaries } from '@/lib/managed-services/areas'
 import {
   msLatestReportId,
   msReportState,
+  msReviewStarted,
 } from '@/lib/managed-services/report-state'
+import { msRunAreas, type MsCodeScan } from '@/lib/managed-services/run-areas'
 
 import { listAreaItems, listLiveAreaItems } from './area-items'
 import { findingLatestKind } from './finding-fields'
@@ -69,6 +70,9 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
     .select({
       id: managedServiceRuns.id,
       kind: managedServiceRuns.kind,
+      runAreas: managedServiceRuns.areas,
+      codeScan: managedServiceRuns.codeScan,
+      reviewStartedAt: managedServiceRuns.reviewStartedAt,
       status: managedServiceRuns.status,
       trigger: managedServiceRuns.trigger,
       rating: managedServiceRuns.overallRating,
@@ -94,9 +98,11 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
   const liveItems =
     (await listLiveAreaItems([contractId])).get(contractId) ?? []
   const latestId = msLatestReportId(rows)
-  const { toReview } = counts.get(contractId)!
-  return rows.map(r => ({
+  const { toReview, lastDecidedAt } = counts.get(contractId)!
+  return rows.map(({ runAreas, reviewStartedAt, ...r }) => ({
     ...r,
+    covers: msRunAreas({ kind: r.kind, areas: runAreas }),
+    codeScan: r.codeScan as MsCodeScan | null,
     progress:
       r.status === 'RUNNING' ? (r.progress as MsRunProgress | null) : null,
     expectedMs: r.status === 'RUNNING' ? (expected.get(r.kind) ?? null) : null,
@@ -107,7 +113,14 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
         ? msAreaSummaries(r.jobs as MsRunJob[], liveItems, { live: true })
         : msAreaSummaries(r.jobs as MsRunJob[], areaItems.get(r.id) ?? []),
     state:
-      r.kind === 'full_report' ? msReportState(r, latestId, toReview) : null,
+      r.kind === 'full_report'
+        ? msReportState(
+            r,
+            latestId,
+            toReview,
+            msReviewStarted({ ...r, reviewStartedAt }, lastDecidedAt)
+          )
+        : null,
   }))
 }
 
@@ -155,12 +168,13 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
   const latestId =
     r.kind === 'full_report' ? await latestReportId(r.configId) : null
   const live = latestId === r.id
-  const [review, liveItems] = live
+  const [review, liveItems, counts] = live
     ? await Promise.all([
         listReviewQueue(r.configId),
         listLiveAreaItems([r.configId]).then(m => m.get(r.configId) ?? []),
+        listReviewCounts([r.configId]),
       ])
-    : [[], []]
+    : [[], [], null]
   const inRun = new Set(items.map(i => i.findingId))
   return {
     id: r.id,
@@ -168,6 +182,8 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
     contractName: found.contractName,
     contractSlug: found.contractSlug,
     kind: r.kind as MsRunKind,
+    covers: msRunAreas(r),
+    codeScan: r.codeScan as MsCodeScan | null,
     workflowRunId: r.workflowRunId,
     status: r.status,
     progress:
@@ -189,20 +205,21 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
     jobs: r.jobs as MsRunJob[],
     items: items.map(({ firstSeenRunId, ...i }) => ({
       ...i,
-      job: i.job as MsJob,
       isNew: firstSeenRunId === r.id,
     })),
     state:
       r.kind === 'full_report'
-        ? msReportState(r, latestId, review.length)
+        ? msReportState(
+            r,
+            latestId,
+            review.length,
+            msReviewStarted(r, counts?.get(r.configId)?.lastDecidedAt ?? null)
+          )
         : null,
     live,
     areas: live
       ? msAreaSummaries(r.jobs as MsRunJob[], liveItems, { live: true })
-      : msAreaSummaries(
-          r.jobs as MsRunJob[],
-          items.map(i => ({ ...i, job: i.job as MsJob }))
-        ),
+      : msAreaSummaries(r.jobs as MsRunJob[], items),
     review: review.map(f => ({ ...f, inRun: inRun.has(f.id) })),
   }
 }
@@ -231,6 +248,7 @@ async function listReviewQueue(contractId: string) {
     .select({
       id: f.id,
       title: f.title,
+      key: f.key,
       job: f.job,
       severity: f.severity,
       latestKind: findingLatestKind(),
@@ -240,7 +258,6 @@ async function listReviewQueue(contractId: string) {
     .orderBy(desc(f.updatedAt))
   return rows.map(row => ({
     ...row,
-    job: row.job as MsJob,
     latestKind: row.latestKind as MsOccurrenceKind,
   }))
 }

@@ -18,7 +18,6 @@ import {
   managedServiceRuns,
   managedServiceSchedules,
 } from '@/lib/db/schema'
-import { MS_RUN_KIND_LABELS } from '@/lib/managed-services/constants'
 import {
   getRunnerRun,
   RunnerError,
@@ -26,11 +25,16 @@ import {
   startRunnerRun,
 } from '@/lib/managed-services/runner'
 import { msNextRunAfter } from '@/lib/managed-services/schedule'
+import {
+  msRunAreas,
+  msRunKindOf,
+  msSelectionLabel,
+  type MsSelection,
+} from '@/lib/managed-services/run-areas'
 import { msDayOf, msPlanRuns } from '@/lib/managed-services/schedule-plan'
-import type { MsRunKind } from '@/lib/managed-services/types'
 
 import { ingestRunnerRun } from './run-ingest'
-import { runnerClientOf } from './runner-request'
+import { lastScannedShas, runnerClientOf } from './runner-request'
 import { SCHEDULE_FIELDS, toSchedule } from './schedule'
 
 /** A run the runner never accepted, or never finished, after this long. */
@@ -48,13 +52,13 @@ export type StartRunResult =
   | { ok: false; error: string; duplicate?: boolean }
 
 /**
- * Starts a run: records it as running first, so a second start of the same
- * kind (or a second claim of the same schedule slot) hits the unique indexes
- * and is skipped, then asks the runner to start it.
+ * Starts a run over some areas: records it as running first, so a second
+ * start of the same areas (or a second claim of the same schedule slot) hits
+ * the unique indexes and is skipped, then asks the runner to start it.
  */
 export async function startRun(input: {
   contractId: string
-  kind: MsRunKind
+  selection: MsSelection
   trigger: 'MANUAL' | 'SCHEDULED'
   scheduledFor?: string
   requestedBy?: string
@@ -67,11 +71,15 @@ export async function startRun(input: {
     }
   }
 
+  const { areas, codeScan } = input.selection
+  const code = areas.includes('code')
   const [run] = await db
     .insert(managedServiceRuns)
     .values({
       configId: input.contractId,
-      kind: input.kind,
+      kind: msRunKindOf(areas),
+      areas,
+      codeScan: code ? codeScan : null,
       trigger: input.trigger,
       scheduledFor: input.scheduledFor ?? null,
       requestedBy: input.requestedBy ?? null,
@@ -82,14 +90,17 @@ export async function startRun(input: {
     return {
       ok: false,
       duplicate: true,
-      error: `A ${MS_RUN_KIND_LABELS[input.kind].toLowerCase()} is already running.`,
+      error: `A ${msSelectionLabel(input.selection).toLowerCase()} report is already running.`,
     }
   }
 
   try {
-    const client = await runnerClientOf(input.contractId)
+    const [client, since] = await Promise.all([
+      runnerClientOf(input.contractId),
+      code && codeScan === 'changes' ? lastScannedShas(input.contractId) : null,
+    ])
     if (!client) throw new RunnerError('This contract doesn’t exist.')
-    const workflowRunId = await startRunnerRun(client, input.kind)
+    const workflowRunId = await startRunnerRun(client, input.selection, since)
     await db
       .update(managedServiceRuns)
       .set({ workflowRunId })
@@ -162,6 +173,8 @@ export async function claimDueSchedules(now = new Date()) {
         .select({
           contractId: managedServiceRuns.configId,
           kind: managedServiceRuns.kind,
+          areas: managedServiceRuns.areas,
+          codeScan: managedServiceRuns.codeScan,
           scheduledFor: managedServiceRuns.scheduledFor,
         })
         .from(managedServiceRuns)
@@ -181,7 +194,7 @@ export async function claimDueSchedules(now = new Date()) {
 
     const slots: {
       contractId: string
-      kind: MsRunKind
+      selection: MsSelection
       scheduledFor: string
     }[] = []
     for (const d of due) {
@@ -198,14 +211,16 @@ export async function claimDueSchedules(now = new Date()) {
         })
         .where(eq(managedServiceSchedules.id, s.id))
 
-      const alreadyRan = new Map<string, MsRunKind[]>()
+      const alreadyRan = new Map<string, MsSelection[]>()
       for (const r of ran) {
         if (r.contractId !== s.contractId || !r.scheduledFor) continue
         const day = msDayOf(r.scheduledFor)
-        alreadyRan.set(day, [
-          ...(alreadyRan.get(day) ?? []),
-          r.kind as MsRunKind,
-        ])
+        const selection: MsSelection = {
+          areas: msRunAreas(r),
+          // Runs before areas: a scan job read everything.
+          codeScan: r.codeScan === 'changes' ? 'changes' : 'full',
+        }
+        alreadyRan.set(day, [...(alreadyRan.get(day) ?? []), selection])
       }
       const planned = msPlanRuns(
         schedules.filter(o => o.contractId === s.contractId),
@@ -214,14 +229,12 @@ export async function claimDueSchedules(now = new Date()) {
       if (planned?.state === 'cancelled' || planned?.state === 'skipped') {
         continue
       }
-      // One run per report the slot asks for.
-      for (const kind of s.kinds) {
-        slots.push({
-          contractId: s.contractId,
-          kind,
-          scheduledFor: s.nextRunAt,
-        })
-      }
+      // One run covering every area the slot asks for.
+      slots.push({
+        contractId: s.contractId,
+        selection: s.selection,
+        scheduledFor: s.nextRunAt,
+      })
     }
     return slots
   })
@@ -240,6 +253,7 @@ export async function syncRunningRuns(contractId?: string) {
       id: managedServiceRuns.id,
       contractId: managedServiceRuns.configId,
       kind: managedServiceRuns.kind,
+      areas: managedServiceRuns.areas,
       workflowRunId: managedServiceRuns.workflowRunId,
       startedAt: managedServiceRuns.startedAt,
     })
@@ -265,7 +279,7 @@ export async function syncRunningRuns(contractId?: string) {
       }
     } else {
       try {
-        result = await getRunnerRun(run.workflowRunId)
+        result = await getRunnerRun(run.workflowRunId, msRunAreas(run))
       } catch {
         continue // Try again on the next sync.
       }

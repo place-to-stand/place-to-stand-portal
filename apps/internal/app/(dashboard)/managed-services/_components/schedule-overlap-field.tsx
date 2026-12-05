@@ -5,9 +5,9 @@ import { TriangleAlert } from 'lucide-react'
 
 import { SegmentedControl } from '@placetostand/ui/segmented-control'
 
-import { MS_RUN_KIND_LABELS } from '@/lib/managed-services/constants'
+import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
+import { msSelectionLabel } from '@/lib/managed-services/run-areas'
 import {
-  msKindsLabel,
   msScheduleLabel,
   type MsOverlapChoice,
   type MsScheduleOverlap,
@@ -37,7 +37,9 @@ export function ScheduleOverlapField({
   // Name the schedule it would skip: the covered one, else the one overlap.
   const named = skippable.length ? skippable : overlaps
   const others =
-    named.length === 1 ? msKindsLabel(named[0].schedule.kinds) : 'the others'
+    named.length === 1
+      ? msSelectionLabel(named[0].schedule.selection)
+      : 'the others'
   return (
     <div className='border-warning/40 bg-warning/5 space-y-3 rounded-md border p-3'>
       <div className='flex gap-2 text-sm'>
@@ -50,8 +52,8 @@ export function ScheduleOverlapField({
           <ul className='text-muted-foreground space-y-1'>
             {overlaps.map(o => (
               <li key={o.schedule.id}>
-                {o.jobs.map(j => MS_RUN_KIND_LABELS[j]).join(', ')} also{' '}
-                {o.jobs.length > 1 ? 'run' : 'runs'} in{' '}
+                {o.areas.map(a => MS_AREA_LABELS[a]).join(', ')} also{' '}
+                {o.areas.length > 1 ? 'run' : 'runs'} in{' '}
                 <span className='text-foreground'>
                   {msScheduleLabel(o.schedule)}
                 </span>

@@ -4,6 +4,7 @@ import { useTransition } from 'react'
 
 import { Button } from '@placetostand/ui/button'
 import { formatCalendarDate } from '@placetostand/ui/dates'
+import { msSelectionLabel } from '@/lib/managed-services/run-areas'
 import {
   Dialog,
   DialogContent,
@@ -16,7 +17,6 @@ import {
 import { useToast } from '@/components/ui/use-toast'
 import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
 import {
-  msKindsLabel,
   type MsPlannedRun,
   type MsSchedule,
 } from '@/lib/managed-services/schedule-plan'
@@ -44,10 +44,14 @@ export function ScheduledRunDialog({
   const [pending, startTransition] = useTransition()
   const byId = new Map(schedules.map(s => [s.id, s]))
   const names = (ids: string[]) =>
-    ids.map(id => msKindsLabel(byId.get(id)?.kinds ?? [])).join(', ')
+    ids
+      .map(id =>
+        byId.get(id) ? msSelectionLabel(byId.get(id)!.selection) : ''
+      )
+      .join(', ')
   const schedule = run ? byId.get(run.scheduleId) : undefined
   const what = run
-    ? `${formatCalendarDate(run.at, MS_TIMESTAMP_STYLE)}: ${msKindsLabel(run.kinds)}.`
+    ? `${formatCalendarDate(run.at, MS_TIMESTAMP_STYLE)}: ${msSelectionLabel(run.selection)}.`
     : ''
 
   const change = (

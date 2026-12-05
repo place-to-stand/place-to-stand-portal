@@ -8,12 +8,13 @@ import { assertCan } from '@/lib/auth/permissions'
 import { requireUser } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { managedServiceFindings } from '@/lib/db/schema'
-import type { MsRunKind } from '@/lib/managed-services/types'
+import { msFindingArea } from '@/lib/managed-services/areas'
 import { startRun } from '@/lib/queries/managed-services'
 
 /**
- * Starts a run of only the job that found a finding being fixed, so its fix
- * is checked now rather than at the next scheduled report.
+ * Starts a run of only the area of a finding being fixed, so its fix is
+ * checked now rather than at the next scheduled report. A code check scans
+ * the changed files: the fix is a change.
  */
 export async function verifyFindingNow(input: {
   id: string
@@ -26,7 +27,9 @@ export async function verifyFindingNow(input: {
   const [finding] = await db
     .select({
       contractId: managedServiceFindings.configId,
+      key: managedServiceFindings.key,
       job: managedServiceFindings.job,
+      area: managedServiceFindings.area,
       status: managedServiceFindings.status,
     })
     .from(managedServiceFindings)
@@ -40,7 +43,7 @@ export async function verifyFindingNow(input: {
 
   const result = await startRun({
     contractId: finding.contractId,
-    kind: finding.job as MsRunKind,
+    selection: { areas: [msFindingArea(finding)], codeScan: 'changes' },
     trigger: 'MANUAL',
     requestedBy: user.id,
   })

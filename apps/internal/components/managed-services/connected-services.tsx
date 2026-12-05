@@ -1,6 +1,7 @@
 import { siGithub, siPosthog, siSupabase, siVercel } from 'simple-icons/icons'
 
-import type { MsApp, MsJob, MsRunKind } from '@/lib/managed-services/types'
+import type { MsArea } from '@/lib/managed-services/areas'
+import type { MsApp } from '@/lib/managed-services/types'
 
 type Service = 'github' | 'vercel' | 'supabase' | 'posthog'
 
@@ -14,17 +15,17 @@ const SERVICES: Record<
   posthog: { name: 'PostHog', icon: siPosthog },
 }
 
-/** What each job reads (the runner's collectors). */
-const JOB_SERVICES: Record<MsJob, Service[]> = {
-  security_scan: ['github', 'supabase'],
-  status: ['github'],
-  log_trace: ['vercel', 'supabase', 'posthog'],
+/** What each area reads (the runner's collectors). */
+const AREA_SERVICES: Record<MsArea, Service[]> = {
+  code: ['github', 'vercel', 'supabase'],
+  intrusion: ['vercel', 'supabase'],
+  health: ['vercel', 'supabase', 'posthog'],
 }
 
-const servicesFor = (kind: MsRunKind): Service[] =>
-  kind === 'full_report'
-    ? ['github', 'vercel', 'supabase', 'posthog']
-    : JOB_SERVICES[kind]
+const ORDER: Service[] = ['github', 'vercel', 'supabase', 'posthog']
+
+const servicesFor = (areas: readonly MsArea[]): Service[] =>
+  ORDER.filter(s => areas.some(a => AREA_SERVICES[a].includes(s)))
 
 const targetsOf = (app: MsApp, service: Service) =>
   service === 'github'
@@ -55,12 +56,12 @@ function BrandIcon({ icon }: { icon: { title: string; path: string } }) {
  */
 export function ConnectedServices({
   apps,
-  kind,
+  areas,
 }: {
   apps: MsApp[]
-  kind: MsRunKind
+  areas: readonly MsArea[]
 }) {
-  const services = servicesFor(kind)
+  const services = servicesFor(areas)
   const rows = apps
     .map(app => ({
       app,
@@ -73,7 +74,9 @@ export function ConnectedServices({
   if (!rows.length) {
     return (
       <p className='text-muted-foreground text-sm'>
-        No connected services for this report.
+        {areas.length
+          ? 'No connected services for these areas.'
+          : 'Pick an area to see what it reads.'}
       </p>
     )
   }

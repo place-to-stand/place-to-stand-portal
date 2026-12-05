@@ -46,7 +46,7 @@ import {
 } from '@/lib/managed-services/schedule-plan'
 
 import { deleteManagedSchedule, saveManagedSchedule } from '../actions/runs'
-import { RunKindChips } from './run-kind-chips'
+import { AreaPicker } from './area-picker'
 import { ScheduleOverlapField } from './schedule-overlap-field'
 
 /**
@@ -98,18 +98,18 @@ export function ScheduleDialog({
 
   const overlaps = useMemo(
     () =>
-      nextRunAt && state.kinds.length
+      nextRunAt && state.selection.areas.length
         ? msScheduleOverlaps(
             {
               id: editing?.id,
-              kinds: state.kinds,
+              selection: state.selection,
               cadence: state.cadence,
               nextRunAt,
             },
             schedules
           )
         : [],
-    [editing?.id, nextRunAt, schedules, state.cadence, state.kinds]
+    [editing?.id, nextRunAt, schedules, state.cadence, state.selection]
   )
   const overlap: MsOverlapChoice | null =
     !overlaps.length ||
@@ -125,7 +125,7 @@ export function ScheduleDialog({
         contractId,
         scheduleId: editing?.id,
         cadence: state.cadence,
-        kinds: state.kinds,
+        selection: state.selection,
         nextRunAt,
         overlap,
       })
@@ -238,10 +238,10 @@ export function ScheduleDialog({
               </p>
             </div>
             <div className='space-y-2'>
-              <p className='text-sm font-medium'>Reports</p>
-              <RunKindChips
-                value={state.kinds}
-                onChange={kinds => setState(s => ({ ...s, kinds }))}
+              <p className='text-sm font-medium'>Areas</p>
+              <AreaPicker
+                value={state.selection}
+                onChange={selection => setState(s => ({ ...s, selection }))}
                 disabled={pending}
               />
             </div>

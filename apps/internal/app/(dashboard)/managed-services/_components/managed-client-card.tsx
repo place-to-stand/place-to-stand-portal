@@ -21,7 +21,8 @@ const ProjectIcon = ENTITY_ICONS.project
 /**
  * One contract (a client's, or one for our internal projects), at a glance: its latest report as one tile per area
  * (no overall rating: it's only the worst of the three), its open findings,
- * and when it last ran and runs next. The card opens its reports.
+ * and when it last ran and runs next. A New pill marks a report nobody has
+ * started reviewing. The card opens its reports.
  */
 export function ManagedClientCard({ client }: { client: MsClientRow }) {
   const report = client.latestReport
@@ -46,7 +47,16 @@ export function ManagedClientCard({ client }: { client: MsClientRow }) {
             <CompanyIcon isClient={client.isClient} className='mt-0.5 size-4' />
           )}
           <div className='min-w-0'>
-            <h3 className='truncate text-sm font-semibold'>{client.name}</h3>
+            <div className='flex min-w-0 items-center gap-1.5'>
+              <h3 className='truncate text-sm font-semibold'>{client.name}</h3>
+              {/* Same pill as the sidebar's badge: a report nobody has
+                  started reviewing. */}
+              {report?.state === 'NEW' ? (
+                <span className='bg-primary text-primary-foreground text-micro shrink-0 rounded-full px-1.5 py-px font-semibold'>
+                  New report
+                </span>
+              ) : null}
+            </div>
             <p className='text-muted-foreground truncate text-xs'>
               {client.lastRunAt
                 ? `Last run ${formatRelativeTime(client.lastRunAt)}`

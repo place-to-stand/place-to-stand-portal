@@ -26,6 +26,7 @@ export {
   setReviewPolicy,
 } from './contracts'
 export { createContract } from './contract-create'
+export { countNewReports } from './new-reports'
 export {
   getFindingDetail,
   listFindings,

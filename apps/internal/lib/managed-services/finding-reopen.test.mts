@@ -144,3 +144,29 @@ test('a finding fixed in production but seen again stays as it is', () => {
     null
   )
 })
+
+test('an accepted risk with its own review date uses that date', () => {
+  // Past the contract's 90 days, but its own date is still ahead.
+  assert.equal(
+    reopenReason(
+      existing({ decidedAt: LONG_AGO, riskExpiresOn: '2027-01-15' }),
+      seen(),
+      'FINDING',
+      NOW
+    ),
+    null
+  )
+  // Its own date passed, though the contract's 90 days haven't.
+  assert.match(
+    reopenReason(
+      existing({
+        decidedAt: '2026-11-20T12:00:00.000Z',
+        riskExpiresOn: '2026-12-01',
+      }),
+      seen(),
+      'FINDING',
+      NOW
+    ) ?? '',
+    /due for review on 2026-12-01/
+  )
+})

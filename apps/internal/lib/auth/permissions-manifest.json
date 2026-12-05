@@ -631,6 +631,13 @@
   },
   {
     "type": "action",
+    "name": "startReportReview",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/start-review.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
     "name": "turnFindingIntoTask",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/turn-finding-into-task.ts",
     "kind": "admin",

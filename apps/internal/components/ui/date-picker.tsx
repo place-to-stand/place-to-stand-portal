@@ -38,6 +38,14 @@ export type DatePickerProps = TriggerProps & {
   clearable?: boolean
   /** What the × clears, for its tooltip: "due date" → "Clear due date". */
   clearLabel?: string
+  /**
+   * Quick picks shown in the footer in place of Today, e.g.
+   * `{ label: '30 days', value: '2027-01-03' }`. Ones outside min/max are
+   * disabled.
+   */
+  presets?: ReadonlyArray<{ label: string; value: string }>
+  /** `YYYY-MM-DD` month the calendar opens on while no date is picked. */
+  openTo?: string
   /** Inclusive `YYYY-MM-DD` bounds; days outside are disabled. */
   min?: string
   max?: string
@@ -60,6 +68,8 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
       placeholder = 'Pick a date',
       clearable = true,
       clearLabel = 'date',
+      openTo,
+      presets,
       min,
       max,
       disabled,
@@ -81,7 +91,8 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
     ]
     const showClear = clearable && Boolean(selected) && !disabled
     const today = toCalendarDate(new Date())
-    const todayAllowed = (!min || today >= min) && (!max || today <= max)
+    const allowed = (date: string) =>
+      (!min || date >= min) && (!max || date <= max)
     const pick = (next: string) => {
       onChange(next)
       setOpen(false)
@@ -129,23 +140,44 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
             <Calendar
               mode='single'
               selected={selected}
-              defaultMonth={selected ?? maxDate ?? minDate}
+              defaultMonth={
+                selected ?? parseCalendarDate(openTo) ?? maxDate ?? minDate
+              }
               weekStartsOn={WEEK_STARTS_ON}
+              // The presets row widens the popover; the calendar fills it.
+              classNames={presets ? { root: 'w-full' } : undefined}
               disabled={disabledDays}
               onSelect={date => pick(date ? toCalendarDate(date) : '')}
             />
-            {/* Today, and Clear for optional dates (required ones can't be
-                emptied). */}
+            {/* Today (or the presets), and Clear for optional dates
+                (required ones can't be emptied). */}
             <div className='flex items-center justify-between gap-2 border-t p-2'>
-              <Button
-                type='button'
-                variant='ghost'
-                size='xs'
-                disabled={!todayAllowed}
-                onClick={() => pick(today)}
-              >
-                Today
-              </Button>
+              {presets ? (
+                <div className='flex flex-wrap gap-1'>
+                  {presets.map(p => (
+                    <Button
+                      key={p.label}
+                      type='button'
+                      variant='ghost'
+                      size='xs'
+                      disabled={!allowed(p.value)}
+                      onClick={() => pick(p.value)}
+                    >
+                      {p.label}
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='xs'
+                  disabled={!allowed(today)}
+                  onClick={() => pick(today)}
+                >
+                  Today
+                </Button>
+              )}
               {clearable ? (
                 <Button
                   type='button'

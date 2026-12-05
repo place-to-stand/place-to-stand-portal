@@ -1,17 +1,13 @@
 import { MS_GRADED_STATUSES, MS_RATING_VALUES } from './constants'
-import type {
-  MsFindingStatus,
-  MsJob,
-  MsOccurrenceKind,
-  MsRating,
-} from './types'
+import type { MsFindingStatus, MsOccurrenceKind, MsRating } from './types'
 
 /**
- * What a report is rated on: three questions, independent of which runner
- * job found what.
+ * What a report covers and is rated on: three questions. Runs and schedules
+ * pick areas; all three is a full report (see run-areas.ts).
  *
- * The runner tags each finding with its area. Findings recorded before it
- * did are sorted here from their job and key, by the same rules.
+ * The runner tags each finding with its area (and, since areas, names the
+ * area as its job). Findings recorded before it did are sorted here from
+ * their runner job and key, by the same rules.
  */
 export type MsArea = 'code' | 'intrusion' | 'health'
 
@@ -38,22 +34,26 @@ export function msFindingArea({
   key,
   area,
 }: {
-  job: MsJob
+  job: string
   key: string
   area?: string | null
 }): MsArea {
   if (isMsArea(area)) return area
+  if (isMsArea(job)) return job
   if (job !== 'log_trace') return 'code'
   if (INTRUSION_KEY.test(key)) return 'intrusion'
   if (CHANGE_KEY.test(key)) return 'code'
   return 'health'
 }
 
-/** Which jobs report on an area (whether it ran at all). */
-const AREA_JOBS: Record<MsArea, readonly MsJob[]> = {
-  code: ['security_scan', 'status', 'log_trace'],
-  intrusion: ['log_trace'],
-  health: ['log_trace'],
+/**
+ * Which of a run's jobs report on an area (whether it ran at all): the area
+ * itself, or the runner jobs that covered it before areas.
+ */
+const AREA_JOBS: Record<MsArea, readonly string[]> = {
+  code: ['code', 'security_scan', 'status', 'log_trace'],
+  intrusion: ['intrusion', 'log_trace'],
+  health: ['health', 'log_trace'],
 }
 
 /** A runner rating ("red") as the portal's ("RED"); null if unrated. */
@@ -80,12 +80,12 @@ export type MsAreaSummary = {
   rating: MsRating | null
   findings: number
   flagged: number
-  /** Services a job couldn't reach, which makes the area Yellow. */
+  /** Services the area couldn't reach, which makes it Yellow. */
   unreachable: string[]
 }
 
 export type MsAreaItem = {
-  job: MsJob
+  job: string
   key: string
   area: string | null
   kind: MsOccurrenceKind
@@ -106,14 +106,15 @@ const liveSeverityRating = (severity: string): MsRating =>
  * A report's three areas, from its jobs' results and its findings.
  *
  * Live (the latest report): graded from findings' current statuses, so a
- * decision changes it at once. Only Open and Fixed in production findings count,
- * each rated by the runner's rules; a job that couldn't reach a service
- * still makes its area Yellow. Otherwise (an archived report) as the run
- * rated it.
+ * decision changes it at once. Only Open and Fixed in production findings
+ * count, each rated by the runner's rules; an area that couldn't reach a
+ * service is still Yellow. Otherwise (a stale report) as the run rated it.
+ * Runs before areas rated jobs, not areas: their scan and status ratings
+ * count toward code, and log signals are rated from their findings.
  */
 export function msAreaSummaries(
   jobs: readonly {
-    job: MsJob
+    job: string
     ok: boolean
     rating?: string | null
     unreachable?: string[]
@@ -130,17 +131,20 @@ export function msAreaSummaries(
         (!live || !i.status || MS_GRADED_STATUSES.includes(i.status))
     )
     const confirmed = inArea.filter(i => i.kind === 'FINDING')
-    // Code's scan and status checks: live, only what they couldn't reach;
-    // archived, their own job ratings. Log signals are rated from their
-    // findings, as the runner rates a job.
-    const codeJobs =
-      area === 'code' ? done.filter(j => j.job !== 'log_trace') : []
-    const unreachable = [...new Set(codeJobs.flatMap(j => j.unreachable ?? []))]
+    // The ratings that stand beside the findings: the area's own (before
+    // areas, code's scan and status jobs). Live, only what they couldn't
+    // reach.
+    const rated = done.filter(j =>
+      isMsArea(j.job)
+        ? j.job === area
+        : area === 'code' && j.job !== 'log_trace'
+    )
+    const unreachable = [...new Set(rated.flatMap(j => j.unreachable ?? []))]
     const jobRatings: MsRating[] = live
       ? unreachable.length
         ? ['YELLOW']
         : []
-      : codeJobs.flatMap(j => msRating(j.rating) ?? [])
+      : rated.flatMap(j => msRating(j.rating) ?? [])
     const rate = live ? liveSeverityRating : severityRating
     const rating = done.length
       ? (worst([...jobRatings, ...confirmed.map(i => rate(i.severity))]) ??

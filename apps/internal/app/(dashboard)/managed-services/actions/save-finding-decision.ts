@@ -95,7 +95,7 @@ export async function saveFindingDecision(
       fieldErrors,
     }
   }
-  const { status, prUrl, note, saveAsMemory } = parsed.data
+  const { status, prUrl, note, riskExpiresOn, saveAsMemory } = parsed.data
   const decided = status !== 'OPEN' || Boolean(prUrl || note)
 
   try {
@@ -132,10 +132,13 @@ export async function saveFindingDecision(
         decisionPrUrl: prUrl || null,
         decisionNote: note || null,
         decidedBy: decided ? user.id : null,
+        riskExpiresOn:
+          status === 'ACCEPTED_RISK' && riskExpiresOn ? riskExpiresOn : null,
       })
       return readSavedVersion(tx, managedServiceFindings, id.data)
     })
-    revalidatePath('/managed-services', 'layout')
+    // The root layout too: the sidebar's New-report badge.
+    revalidatePath('/', 'layout')
     return { updatedAt: updatedAt ?? undefined }
   } catch (error) {
     if (error instanceof SaveConflictError) {

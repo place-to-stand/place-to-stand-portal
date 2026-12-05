@@ -33,17 +33,21 @@ import {
   MS_FINDING_STATUS_LABELS,
   MS_FINDING_STATUS_TINTS,
   MS_FINDING_STATUS_VALUES,
-  MS_JOB_VALUES,
   MS_OCCURRENCE_LABELS,
   MS_OCCURRENCE_TINTS,
   MS_OCCURRENCE_VALUES,
-  MS_RUN_KIND_LABELS,
   msSeverityRank,
 } from '@/lib/managed-services/constants'
+import {
+  MS_SOURCE_LABELS,
+  MS_SOURCE_VALUES,
+  msSourceLabel,
+  msSourceOf,
+  type MsSource,
+} from '@/lib/managed-services/run-areas'
 import type {
   MsFindingRow,
   MsFindingStatus,
-  MsJob,
   MsOccurrenceKind,
 } from '@/lib/managed-services/types'
 import { parseSortParam } from '@/lib/pagination/sort'
@@ -56,7 +60,7 @@ import { sortRows } from '@/lib/table/sort-rows'
 
 const SORT_FIELDS = [
   'title',
-  'job',
+  'source',
   'severity',
   'result',
   'status',
@@ -70,7 +74,7 @@ const oneOf =
   (v: string): v is T =>
     (values as readonly string[]).includes(v)
 const isStatus = oneOf<MsFindingStatus>(MS_FINDING_STATUS_VALUES)
-const isJob = oneOf<MsJob>(MS_JOB_VALUES)
+const isSource = oneOf<MsSource>(MS_SOURCE_VALUES)
 const isArea = oneOf<MsArea>(MS_AREA_VALUES)
 const isResult = oneOf<MsOccurrenceKind>(MS_OCCURRENCE_VALUES)
 const isSortValue = (v: string) => {
@@ -96,7 +100,7 @@ export function FindingsTable({
     filters: {
       status: { isValid: isStatus },
       area: { isValid: isArea },
-      job: { isValid: isJob },
+      source: { isValid: isSource },
       result: { isValid: isResult },
       q: {},
     },
@@ -108,7 +112,7 @@ export function FindingsTable({
   }
   const status = pick('status', isStatus)
   const area = pick('area', isArea)
-  const job = pick('job', isJob)
+  const source = pick('source', isSource)
   const result = pick('result', isResult)
   const q = getParam('q')?.trim().toLowerCase() || undefined
   const rawSort = getParam('sort')
@@ -120,7 +124,7 @@ export function FindingsTable({
       f =>
         (!status || f.status === status) &&
         (!area || msFindingArea(f) === area) &&
-        (!job || f.job === job) &&
+        (!source || msSourceOf(f.key) === source) &&
         (!result || f.latestKind === result) &&
         (!q ||
           f.title.toLowerCase().includes(q) ||
@@ -136,8 +140,8 @@ export function FindingsTable({
         switch (sort.field) {
           case 'title':
             return f.title
-          case 'job':
-            return MS_JOB_VALUES.indexOf(f.job)
+          case 'source':
+            return msSourceLabel(f.key)
           case 'severity':
             return msSeverityRank(f.severity)
           case 'result':
@@ -152,7 +156,7 @@ export function FindingsTable({
       },
       sort.direction
     )
-  }, [area, findings, job, q, result, sort.direction, sort.field, status])
+  }, [area, findings, source, q, result, sort.direction, sort.field, status])
 
   const sortHead = (
     field: (typeof SORT_FIELDS)[number],
@@ -182,7 +186,9 @@ export function FindingsTable({
             placeholder='Search findings…'
           />
         }
-        activeFilterCount={[status, area, job, result].filter(Boolean).length}
+        activeFilterCount={
+          [status, area, source, result].filter(Boolean).length
+        }
         showReset={hasActiveFilters}
         onReset={reset}
       >
@@ -216,12 +222,12 @@ export function FindingsTable({
           }))}
         />
         <FilterSelect
-          value={job}
-          onChange={value => update({ job: value })}
-          placeholder='All jobs'
-          options={MS_JOB_VALUES.map(value => ({
+          value={source}
+          onChange={value => update({ source: value })}
+          placeholder='All sources'
+          options={MS_SOURCE_VALUES.map(value => ({
             value,
-            label: MS_RUN_KIND_LABELS[value],
+            label: MS_SOURCE_LABELS[value],
           }))}
         />
       </FilterBar>
@@ -235,7 +241,7 @@ export function FindingsTable({
           <TableHeader>
             <TableRow className='bg-muted/40'>
               {sortHead('title', 'Finding', '')}
-              {sortHead('job', 'Job', 'w-[15%]')}
+              {sortHead('source', 'Source', 'w-[15%]')}
               {sortHead('severity', 'Severity', 'w-[12%]')}
               {sortHead('result', 'Result', 'w-[11%]')}
               {sortHead('status', 'Status', 'w-[13%]')}
@@ -255,9 +261,9 @@ export function FindingsTable({
                 </TableCell>
                 <TableCell
                   className='text-muted-foreground truncate'
-                  label='Job'
+                  label='Source'
                 >
-                  {MS_RUN_KIND_LABELS[f.job]}
+                  {msSourceLabel(f.key)}
                 </TableCell>
                 <TableCell>
                   <MsSeverityBadge severity={f.severity} />
