@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { msSourceOf } from '@/lib/managed-services/run-areas'
 import { msFindingArea } from '@/lib/managed-services/areas'
 import { MS_SERVICE_VALUES, MS_SERVICES } from '@/lib/managed-services/services'
 import {
@@ -96,13 +97,16 @@ export function contractDetail(client: ManagedClient, setup: MsContractSetup) {
     pullRequestReviews: setup.reviewPolicy,
     projects: setup.apps.map(projectOf),
     schedules: client.schedules.map(s => ({
-      kinds: s.kinds,
+      areas: s.selection.areas,
+      codeScan: s.selection.areas.includes('code')
+        ? s.selection.codeScan
+        : null,
       cadence: s.cadence,
       nextRunAt: iso(s.nextRunAt),
     })),
     upcoming: client.upcoming.slice(0, 10).map(r => ({
       at: iso(r.at),
-      kinds: r.kinds,
+      areas: r.selection.areas,
       state: r.state,
     })),
     baselineRunId: setup.baselineRunId,
@@ -113,6 +117,8 @@ export function contractDetail(client: ManagedClient, setup: MsContractSetup) {
 export const runListItem = (slug: string, r: MsRunRow) => ({
   id: r.id,
   kind: r.kind,
+  covers: r.covers,
+  codeScan: r.codeScan,
   status: r.status,
   trigger: r.trigger,
   rating: r.rating,
@@ -130,6 +136,8 @@ export const runDetail = (r: MsRunDetail) => ({
   id: r.id,
   contract: { slug: r.contractSlug, name: r.contractName },
   kind: r.kind,
+  covers: r.covers,
+  codeScan: r.codeScan,
   status: r.status,
   trigger: r.trigger,
   error: r.error,
@@ -145,6 +153,7 @@ export const runDetail = (r: MsRunDetail) => ({
     title: i.title,
     job: i.job,
     area: msFindingArea(i),
+    source: msSourceOf(i.key),
     kind: i.kind,
     severity: i.severity,
     new: i.isNew,
@@ -164,6 +173,7 @@ export const findingListItem = (slug: string, f: MsFindingRow) => ({
   title: f.title,
   job: f.job,
   area: msFindingArea(f),
+  source: msSourceOf(f.key),
   severity: f.severity,
   status: f.status,
   latestKind: f.latestKind,
@@ -185,6 +195,8 @@ export const findingDetail = (f: MsFindingDetail) => ({
     prUrl: f.decisionPrUrl,
     decidedBy: f.decidedBy,
     decidedAt: iso(f.decidedAt),
+    // Accepted risk's own review date; null uses the contract's days.
+    riskExpiresOn: f.riskExpiresOn,
   },
   taskId: f.task?.id ?? null,
   history: f.history.map(h => ({

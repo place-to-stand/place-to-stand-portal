@@ -9,12 +9,16 @@ import type {
   MsOverlap,
   MsSchedule,
 } from '@/lib/managed-services/schedule-plan'
-import type { MsRunKind } from '@/lib/managed-services/types'
+import {
+  msScheduleSelection,
+  type MsSelection,
+} from '@/lib/managed-services/run-areas'
 
 export const SCHEDULE_FIELDS = {
   id: managedServiceSchedules.id,
   contractId: managedServiceSchedules.configId,
   kinds: managedServiceSchedules.kinds,
+  codeScan: managedServiceSchedules.codeScan,
   cadence: managedServiceSchedules.cadence,
   nextRunAt: managedServiceSchedules.nextRunAt,
   skips: managedServiceSchedules.skips,
@@ -22,10 +26,15 @@ export const SCHEDULE_FIELDS = {
   overlap: managedServiceSchedules.overlap,
 }
 
-export const toSchedule = (r: {
+export const toSchedule = ({
+  kinds,
+  codeScan,
+  ...r
+}: {
   id: string
   contractId: string
   kinds: string[]
+  codeScan: string
   cadence: MsCadence
   nextRunAt: string
   skips: string[]
@@ -33,7 +42,7 @@ export const toSchedule = (r: {
   overlap: MsOverlap | null
 }): MsSchedule & { contractId: string } => ({
   ...r,
-  kinds: r.kinds as MsRunKind[],
+  selection: msScheduleSelection(kinds, codeScan),
 })
 
 /** These clients' schedules, oldest first. */
@@ -69,7 +78,7 @@ export async function saveSchedule(
   input: {
     id?: string
     cadence: MsCadence
-    kinds: MsRunKind[]
+    selection: MsSelection
     nextRunAt: string
     overlap: MsOverlap | null
   },
@@ -89,7 +98,8 @@ export async function saveSchedule(
   if (!config) return null
   const values = {
     cadence: input.cadence,
-    kinds: input.kinds,
+    kinds: input.selection.areas,
+    codeScan: input.selection.codeScan,
     nextRunAt: input.nextRunAt,
     overlap: input.overlap,
     skips: [],

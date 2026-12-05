@@ -25,6 +25,8 @@ interface Props {
   unacknowledgedSubmissionsCount?: number
   /** Feedback reports nobody has looked at yet. */
   newFeedbackCount?: number
+  /** Managed-services contracts whose latest report is New. */
+  newManagedReportCount?: number
   /** Server-read `sidebar_state` cookie value. */
   sidebarDefaultOpen?: boolean
   /** Names sheet presence channels (`presenceRoomKey`). */
@@ -49,6 +51,7 @@ export function AppShell({
   children,
   unacknowledgedSubmissionsCount,
   newFeedbackCount,
+  newManagedReportCount,
   sidebarDefaultOpen = true,
   presenceKey,
   brand,
@@ -67,8 +70,10 @@ export function AppShell({
       badges['/submissions'] = unacknowledgedSubmissionsCount
     }
     if (newFeedbackCount) badges['/feedback'] = newFeedbackCount
+    if (newManagedReportCount)
+      badges['/managed-services'] = newManagedReportCount
     return Object.keys(badges).length > 0 ? badges : undefined
-  }, [unacknowledgedSubmissionsCount, newFeedbackCount])
+  }, [unacknowledgedSubmissionsCount, newFeedbackCount, newManagedReportCount])
 
   return (
     // Palette provider wraps the sidebar too: the search box lives there.

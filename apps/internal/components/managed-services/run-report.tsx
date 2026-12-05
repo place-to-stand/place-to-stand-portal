@@ -20,14 +20,15 @@ import {
   MS_FOLLOWUP_RESULT_TINTS,
   msFollowupOutcome,
   msFollowupRequest,
-  MS_RUN_KIND_LABELS,
   msSeverityRank,
 } from '@/lib/managed-services/constants'
+import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 
 import { MsOccurrenceBadge, MsRatingBadge } from './ms-badges'
 import { RunProgressPanel } from './run-progress'
 import { MS_AREA_ICONS, MsReportMarkdown } from './ms-parts'
+import { StartReview } from './start-review'
 
 /** Undecided findings, most severe first. Collapsible; starts closed. */
 function ReviewGroup({
@@ -62,7 +63,7 @@ function ReviewGroup({
                   <FindingRecordRow
                     key={f.id}
                     finding={f}
-                    note={MS_RUN_KIND_LABELS[f.job]}
+                    note={msSourceLabel(f.key)}
                     badge={
                       f.latestKind === 'FINDING' ? undefined : (
                         <MsOccurrenceBadge kind={f.latestKind} />
@@ -90,7 +91,7 @@ const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
 export function RunReport({ run }: { run: MsRunDetail }) {
   const titleOf = (key: string) => run.items.find(i => i.key === key)?.title
   const areas = run.areas.filter(a => a.ran)
-  const unreachable = [...new Set(areas.flatMap(a => a.unreachable))]
+  const unreachable = areas.filter(a => a.unreachable.length)
 
   if (run.status === 'RUNNING') {
     return (
@@ -144,18 +145,20 @@ export function RunReport({ run }: { run: MsRunDetail }) {
             )
           })}
         </div>
-        {unreachable.length ? (
-          <p className='text-muted-foreground text-xs'>
-            Code is Yellow: {unreachable.join(' and ')} couldn’t be reached.
+        {unreachable.map(a => (
+          <p key={a.area} className='text-muted-foreground text-xs'>
+            {MS_AREA_LABELS[a.area]} is Yellow: {a.unreachable.join(' and ')}{' '}
+            couldn’t be reached.
           </p>
-        ) : null}
+        ))}
+        {run.state === 'NEW' ? <StartReview runId={run.id} /> : null}
         {run.live ? (
           <p className='text-muted-foreground text-xs'>
             Latest report: its grade follows the findings’ current decisions.
           </p>
-        ) : run.state === 'ARCHIVED' ? (
+        ) : run.state === 'STALE' ? (
           <p className='text-muted-foreground text-xs'>
-            Archived: a newer report replaced it. Its grade is as it ran.
+            Stale: a newer report replaced it. Its grade is as it ran.
           </p>
         ) : null}
       </SheetSection>

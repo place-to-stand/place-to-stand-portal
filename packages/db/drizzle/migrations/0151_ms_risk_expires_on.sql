@@ -1,0 +1,1 @@
+ALTER TABLE "managed_service_findings" ADD COLUMN "risk_expires_on" date;

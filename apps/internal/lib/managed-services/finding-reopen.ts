@@ -32,6 +32,7 @@ type Existing = {
   severity: string
   files: string[] | null
   decidedAt: string | null
+  riskExpiresOn?: string | null
   decisionNote: string | null
 }
 
@@ -60,9 +61,9 @@ export function reopenReason(
   if (
     existing.status === 'ACCEPTED_RISK' &&
     existing.decidedAt &&
-    msRiskReviewBy(existing.decidedAt, riskDays) <= now
+    msRiskReviewBy(existing.decidedAt, riskDays, existing.riskExpiresOn) <= now
   )
-    return `the accepted risk was due for review on ${msRiskReviewBy(existing.decidedAt, riskDays).toISOString().slice(0, 10)}.`
+    return `the accepted risk was due for review on ${msRiskReviewBy(existing.decidedAt, riskDays, existing.riskExpiresOn).toISOString().slice(0, 10)}.`
   if (rank(seen.severity) > rank(existing.severity))
     return `its severity went from ${existing.severity} to ${seen.severity}.`
   if (previousKind === 'FLAGGED' && seen.kind === 'FINDING')

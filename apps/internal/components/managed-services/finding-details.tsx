@@ -14,11 +14,11 @@ import { SheetRecordList } from '@/components/sheets/sheet-record-row'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import {
-  MS_RUN_KIND_LABELS,
   MS_TIMESTAMP_STYLE,
   msFollowupOutcome,
 } from '@/lib/managed-services/constants'
 import { toTitleCase } from '@/lib/managed-services/title-case'
+import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsFindingDetail } from '@/lib/managed-services/types'
 
 import { MsOccurrenceBadge, MsSeverityBadge } from './ms-badges'
@@ -37,7 +37,7 @@ export function FindingSummary({ finding }: { finding: MsFindingDetail }) {
           label='Latest result'
           value={<MsOccurrenceBadge kind={finding.latestKind} />}
         />
-        <MsKv label='Found by' value={MS_RUN_KIND_LABELS[finding.job]} />
+        <MsKv label='Source' value={msSourceLabel(finding.key)} />
         <MsKv
           label='Last seen'
           value={formatCalendarDate(finding.lastSeenAt, MS_TIMESTAMP_STYLE)}

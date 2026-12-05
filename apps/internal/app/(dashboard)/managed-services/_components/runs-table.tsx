@@ -25,14 +25,9 @@ import {
   MS_RATING_LABELS,
   MS_RATING_TINTS,
   MS_RATING_VALUES,
-  MS_RUN_KIND_LABELS,
   MS_TIMESTAMP_STYLE,
 } from '@/lib/managed-services/constants'
-import type {
-  MsRating,
-  MsRunKind,
-  MsRunRow,
-} from '@/lib/managed-services/types'
+import type { MsRating, MsRunRow } from '@/lib/managed-services/types'
 import { parseSortParam } from '@/lib/pagination/sort'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 import {
@@ -41,8 +36,16 @@ import {
 } from '@/lib/table/clickable-row'
 import { sortRows } from '@/lib/table/sort-rows'
 import { RunProgressLine } from '@/components/managed-services/run-progress'
+import { MS_AREA_LABELS, MS_AREA_VALUES } from '@/lib/managed-services/areas'
+import { msRunKindLabel } from '@/lib/managed-services/run-areas'
 
-const KINDS = Object.keys(MS_RUN_KIND_LABELS) as MsRunKind[]
+/** The filter: full reports, or runs that covered an area. */
+const KINDS = ['full_report', ...MS_AREA_VALUES] as const
+type KindFilter = (typeof KINDS)[number]
+const KIND_LABELS: Record<KindFilter, string> = {
+  full_report: 'Full report',
+  ...MS_AREA_LABELS,
+}
 const SORT_FIELDS = [
   'kind',
   'started',
@@ -54,7 +57,7 @@ const SORT_FIELDS = [
 ] as const
 const DEFAULT_SORT = { field: 'started', direction: 'desc' } as const
 
-const isKind = (v: string): v is MsRunKind =>
+const isKind = (v: string): v is KindFilter =>
   (KINDS as readonly string[]).includes(v)
 const isRating = (v: string): v is MsRating =>
   (MS_RATING_VALUES as readonly string[]).includes(v)
@@ -99,7 +102,10 @@ export function RunsTable({
   const rows = useMemo(() => {
     const filtered = runs.filter(
       r =>
-        (!kind || r.kind === kind) &&
+        (!kind ||
+          (kind === 'full_report'
+            ? r.kind === 'full_report'
+            : r.covers.includes(kind))) &&
         (!rating || r.rating === rating) &&
         (!q || (r.reason ?? '').toLowerCase().includes(q))
     )
@@ -108,7 +114,7 @@ export function RunsTable({
       r => {
         switch (sort.field) {
           case 'kind':
-            return KINDS.indexOf(r.kind)
+            return msRunKindLabel(r.kind, r.codeScan)
           case 'started':
             return Date.parse(r.startedAt)
           case 'rating':
@@ -162,10 +168,10 @@ export function RunsTable({
         <FilterSelect
           value={kind}
           onChange={value => update({ kind: value })}
-          placeholder='All kinds'
+          placeholder='All areas'
           options={KINDS.map(value => ({
             value,
-            label: MS_RUN_KIND_LABELS[value],
+            label: KIND_LABELS[value],
           }))}
         />
         <FilterSelect
@@ -208,7 +214,7 @@ export function RunsTable({
                   className='truncate font-medium'
                   title={r.reason ?? undefined}
                 >
-                  {MS_RUN_KIND_LABELS[r.kind]}
+                  {msRunKindLabel(r.kind, r.codeScan)}
                 </TableCell>
                 <TableCell className='text-muted-foreground' label='Started'>
                   {formatCalendarDate(r.startedAt, MS_TIMESTAMP_STYLE)}

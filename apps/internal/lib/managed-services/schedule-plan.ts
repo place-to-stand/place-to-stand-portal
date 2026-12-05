@@ -1,17 +1,18 @@
 import { companyWallTime } from '@placetostand/ui/dates'
 
-import { MS_JOB_VALUES, MS_RUN_KIND_LABELS } from './constants'
+import type { MsArea } from './areas'
+import { msIsFullReport, msSelectionLabel, type MsSelection } from './run-areas'
 import { MS_CADENCE_LABELS, msNextRunAfter, type MsCadence } from './schedule'
-import type { MsJob, MsRunKind } from './types'
 
 /**
  * How a client's schedules play out together: which runs happen, which an
  * overlap rule skips, which repeat a run at the same time (they run once),
- * and where two schedules share a job without anyone deciding what happens.
- * Pure, so the Schedule tab, the schedule dialog and the scheduler agree.
+ * and where two schedules share an area without anyone deciding what
+ * happens. Pure, so the Schedule tab, the schedule dialog and the scheduler
+ * agree.
  */
 
-/** What a schedule does on a day another schedule already runs its jobs. */
+/** What a schedule does on a day another schedule already runs its areas. */
 export type MsOverlap = 'RUN_BOTH' | 'SKIP'
 
 /**
@@ -22,7 +23,8 @@ export type MsOverlapChoice = MsOverlap | 'SKIP_OTHER'
 
 export type MsSchedule = {
   id: string
-  kinds: MsRunKind[]
+  /** Its areas and, with code, the scan depth. */
+  selection: MsSelection
   cadence: MsCadence
   nextRunAt: string
   /** Cancelled slots. */
@@ -37,7 +39,7 @@ export type MsPlannedState =
   | 'scheduled'
   /** Someone cancelled it. */
   | 'cancelled'
-  /** Its schedule skips overlaps, and other runs that day cover its jobs. */
+  /** Its schedule skips overlaps, and other runs that day cover its areas. */
   | 'skipped'
   /** Another schedule runs the same reports at the same time: runs once. */
   | 'duplicate'
@@ -47,11 +49,11 @@ export type MsPlannedRun = {
   at: string
   /** Company calendar date. */
   day: string
-  kinds: MsRunKind[]
+  selection: MsSelection
   state: MsPlannedState
   /** Set to run although the overlap rule would skip it. */
   forced: boolean
-  /** Other schedules running a job this one runs, the same day. */
+  /** Other schedules running an area this one runs, the same day. */
   overlaps: string[]
   /** An overlap neither schedule has decided on. */
   conflict: boolean
@@ -60,35 +62,30 @@ export type MsPlannedRun = {
 const time = (s: string) => new Date(s).getTime()
 const dayOf = (at: Date | string) => companyWallTime(new Date(at)).date
 
-/** The jobs some reports run: a full report runs all of them. */
-export const msJobsOf = (kinds: readonly MsRunKind[]): MsJob[] =>
-  kinds.includes('full_report')
-    ? [...MS_JOB_VALUES]
-    : MS_JOB_VALUES.filter(job => kinds.includes(job))
+/** e.g. "Code (changed files) · Daily". */
+export const msScheduleLabel = (s: Pick<MsSchedule, 'selection' | 'cadence'>) =>
+  `${msSelectionLabel(s.selection)} · ${MS_CADENCE_LABELS[s.cadence]}`
 
-export const msKindsLabel = (kinds: readonly MsRunKind[]) =>
-  kinds.map(k => MS_RUN_KIND_LABELS[k]).join(', ')
+const sharedAreas = (a: MsSelection, b: MsSelection): MsArea[] =>
+  a.areas.filter(area => b.areas.includes(area))
 
-/** e.g. "Status · Every 2 weeks". */
-export const msScheduleLabel = (s: Pick<MsSchedule, 'kinds' | 'cadence'>) =>
-  `${msKindsLabel(s.kinds)} · ${MS_CADENCE_LABELS[s.cadence]}`
-
-const sharedJobs = (a: readonly MsRunKind[], b: readonly MsRunKind[]) => {
-  const other = msJobsOf(b)
-  return msJobsOf(a).filter(job => other.includes(job))
-}
+/** Whether one run's code area covers another's: a full scan covers both. */
+const scanCovers = (by: MsSelection, sel: MsSelection) =>
+  sel.codeScan === 'changes' || by.codeScan === 'full'
 
 /**
- * Whether reports already running cover these: a job by itself or by a full
- * report; a full report only by another full report (it adds the combined
- * report).
+ * Whether runs already happening cover this one: each area by any of them
+ * (a changed-files code scan doesn't cover a full one); a full report only
+ * by another full report, since it adds the combined report.
  */
-const covers = (running: ReadonlySet<MsRunKind>, kinds: readonly MsRunKind[]) =>
-  kinds.every(k =>
-    k === 'full_report'
-      ? running.has('full_report')
-      : running.has(k) || running.has('full_report')
-  )
+const covers = (running: readonly MsSelection[], sel: MsSelection) =>
+  msIsFullReport(sel.areas)
+    ? running.some(r => msIsFullReport(r.areas) && scanCovers(r, sel))
+    : sel.areas.every(area =>
+        running.some(
+          r => r.areas.includes(area) && (area !== 'code' || scanCovers(r, sel))
+        )
+      )
 
 /** A schedule's slots from its next run until `until`, at least `min`. */
 function slotsOf(
@@ -119,7 +116,7 @@ export function msPlanRuns(
   }: {
     until: Date
     min?: number
-    alreadyRan?: ReadonlyMap<string, readonly MsRunKind[]>
+    alreadyRan?: ReadonlyMap<string, readonly MsSelection[]>
   }
 ): MsPlannedRun[] {
   const byId = new Map(schedules.map(s => [s.id, s]))
@@ -130,7 +127,7 @@ export function msPlanRuns(
       scheduleId: s.id,
       at: slot.toISOString(),
       day: dayOf(slot),
-      kinds: s.kinds,
+      selection: s.selection,
       state: skipped.has(slot.getTime()) ? 'cancelled' : 'scheduled',
       // Only matters while the schedule skips overlap days.
       forced: s.overlap === 'SKIP' && forced.has(slot.getTime()),
@@ -153,13 +150,13 @@ export function msPlanRuns(
   for (const r of runs) {
     if (r.state === 'cancelled' || r.forced) continue
     if (byId.get(r.scheduleId)?.overlap !== 'SKIP') continue
-    const running = new Set<MsRunKind>(alreadyRan?.get(r.day) ?? [])
+    const running: MsSelection[] = [...(alreadyRan?.get(r.day) ?? [])]
     for (const o of sameDay(r)) {
       if (byId.get(o.scheduleId)?.overlap !== 'SKIP' || o.forced) {
-        o.kinds.forEach(k => running.add(k))
+        running.push(o.selection)
       }
     }
-    if (running.size && covers(running, r.kinds)) r.state = 'skipped'
+    if (running.length && covers(running, r.selection)) r.state = 'skipped'
   }
 
   // The same reports at the same time from another schedule run once.
@@ -170,7 +167,7 @@ export function msPlanRuns(
         j < i &&
         o.state === 'scheduled' &&
         o.at === r.at &&
-        r.kinds.every(k => o.kinds.includes(k))
+        covers([o.selection], r.selection)
     )
     if (first) r.state = 'duplicate'
   })
@@ -178,7 +175,9 @@ export function msPlanRuns(
   for (const r of runs) {
     if (r.state === 'cancelled') continue
     const mine = byId.get(r.scheduleId)
-    const others = sameDay(r).filter(o => sharedJobs(r.kinds, o.kinds).length)
+    const others = sameDay(r).filter(
+      o => sharedAreas(r.selection, o.selection).length
+    )
     r.overlaps = [...new Set(others.map(o => o.scheduleId))]
     r.conflict =
       r.state !== 'skipped' &&
@@ -203,8 +202,8 @@ const OVERLAP_HORIZON_MS = 8 * 7 * 24 * 60 * 60 * 1000
 
 export type MsScheduleOverlap = {
   schedule: MsSchedule
-  /** The jobs both run. */
-  jobs: MsJob[]
+  /** The areas both run. */
+  areas: MsArea[]
   /** Days in the next 8 weeks both run. */
   sameDays: number
   /** The other schedule runs everything this one does. */
@@ -214,11 +213,11 @@ export type MsScheduleOverlap = {
 }
 
 /**
- * The other schedules a schedule overlaps: they share a job and either run
+ * The other schedules a schedule overlaps: they share an area and either run
  * at a different cadence or land on the same day.
  */
 export function msScheduleOverlaps(
-  schedule: Pick<MsSchedule, 'kinds' | 'cadence' | 'nextRunAt'> & {
+  schedule: Pick<MsSchedule, 'selection' | 'cadence' | 'nextRunAt'> & {
     id?: string
   },
   others: readonly MsSchedule[]
@@ -238,15 +237,16 @@ export function msScheduleOverlaps(
       const theirs = days(o)
       return {
         schedule: o,
-        jobs: sharedJobs(schedule.kinds, o.kinds),
+        areas: sharedAreas(schedule.selection, o.selection),
         sameDays: [...mine].filter(d => theirs.has(d)).length,
-        covers: covers(new Set(o.kinds), schedule.kinds),
-        coveredByThis: covers(new Set(schedule.kinds), o.kinds),
+        covers: covers([o.selection], schedule.selection),
+        coveredByThis: covers([schedule.selection], o.selection),
       }
     })
     .filter(
       o =>
-        o.jobs.length && (o.sameDays || o.schedule.cadence !== schedule.cadence)
+        o.areas.length &&
+        (o.sameDays || o.schedule.cadence !== schedule.cadence)
     )
 }
 
@@ -269,7 +269,7 @@ export function msOverlapChoice(
   return overlap
 }
 
-/** Schedules sharing a job with another where neither has decided. */
+/** Schedules sharing an area with another where neither has decided. */
 export function msUndecidedSchedules(schedules: readonly MsSchedule[]) {
   return new Set(
     schedules

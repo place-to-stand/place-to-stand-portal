@@ -91,6 +91,7 @@ export async function runnerHistoryOf(
         key: managedServiceFindings.key,
         status: managedServiceFindings.status,
         decidedAt: managedServiceFindings.decidedAt,
+        riskExpiresOn: managedServiceFindings.riskExpiresOn,
       })
       .from(managedServiceFindings)
       .where(
@@ -144,7 +145,7 @@ export async function runnerHistoryOf(
     else if (
       r.status === 'ACCEPTED_RISK' &&
       r.decidedAt &&
-      msRiskReviewBy(r.decidedAt, riskDays) > now
+      msRiskReviewBy(r.decidedAt, riskDays, r.riskExpiresOn) > now
     )
       decided.push({ key: r.key, status: r.status })
   }
@@ -160,6 +161,33 @@ export async function runnerHistoryOf(
       ? (lastVerdicts.verdicts as unknown[])
       : [],
   }
+}
+
+/**
+ * The commit each repo was last scanned at (the latest run that recorded
+ * them), so a changed-files scan reads only what changed since.
+ */
+export async function lastScannedShas(contractId: string) {
+  const [row] = await db
+    .select({ headShas: managedServiceRuns.headShas })
+    .from(managedServiceRuns)
+    .where(
+      and(
+        eq(managedServiceRuns.configId, contractId),
+        eq(managedServiceRuns.status, 'COMPLETED'),
+        isNotNull(managedServiceRuns.headShas)
+      )
+    )
+    .orderBy(desc(managedServiceRuns.startedAt))
+    .limit(1)
+  const shas = row?.headShas
+  if (!shas || typeof shas !== 'object' || Array.isArray(shas)) return null
+  const out = Object.fromEntries(
+    Object.entries(shas as Record<string, unknown>).filter(
+      (e): e is [string, string] => typeof e[1] === 'string'
+    )
+  )
+  return Object.keys(out).length ? out : null
 }
 
 /**

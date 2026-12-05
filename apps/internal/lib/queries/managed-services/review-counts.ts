@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, inArray, sql } from 'drizzle-orm'
+import { inArray, sql } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import { managedServiceFindings } from '@/lib/db/schema'
@@ -10,6 +10,8 @@ export type MsReviewCounts = {
   toReview: number
   /** Findings marked Fixed in production, waiting for a scan to confirm. */
   fixesPending: number
+  /** When a person last decided a finding (null: never). */
+  lastDecidedAt: string | null
 }
 
 /** Each contract's review counts; contracts with none get zeros. */
@@ -17,7 +19,10 @@ export async function listReviewCounts(
   contractIds: string[]
 ): Promise<Map<string, MsReviewCounts>> {
   const out = new Map<string, MsReviewCounts>(
-    contractIds.map(id => [id, { toReview: 0, fixesPending: 0 }])
+    contractIds.map(id => [
+      id,
+      { toReview: 0, fixesPending: 0, lastDecidedAt: null },
+    ])
   )
   if (!contractIds.length) return out
   const f = managedServiceFindings
@@ -26,15 +31,21 @@ export async function listReviewCounts(
       contractId: f.configId,
       toReview: sql<number>`count(*) filter (where ${f.status} = 'OPEN')::int`,
       fixesPending: sql<number>`count(*) filter (where ${f.status} = 'FIXED_IN_PRODUCTION')::int`,
+      // Machine closes leave decided_by empty: only people count.
+      lastDecidedAt: sql<
+        string | null
+      >`max(${f.decidedAt}) filter (where ${f.decidedBy} is not null)`,
     })
     .from(f)
-    .where(
-      and(
-        inArray(f.configId, contractIds),
-        inArray(f.status, ['OPEN', 'FIXED_IN_PRODUCTION'])
-      )
-    )
+    .where(inArray(f.configId, contractIds))
     .groupBy(f.configId)
-  for (const r of rows) out.set(r.contractId, r)
+  for (const r of rows) {
+    out.set(r.contractId, {
+      ...r,
+      lastDecidedAt: r.lastDecidedAt
+        ? new Date(r.lastDecidedAt).toISOString()
+        : null,
+    })
+  }
   return out
 }

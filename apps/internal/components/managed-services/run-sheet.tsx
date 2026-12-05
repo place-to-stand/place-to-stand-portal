@@ -16,10 +16,10 @@ import {
   SheetContent,
 } from '@/components/ui/sheet'
 import {
-  MS_RUN_KIND_LABELS,
   MS_TIMESTAMP_STYLE,
   msWorkflowRunUrl,
 } from '@/lib/managed-services/constants'
+import { msRunKindLabel } from '@/lib/managed-services/run-areas'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
@@ -75,7 +75,7 @@ export function RunSheet({
   )
   const models = Object.entries(run.models).filter(([, m]) => m)
   const workflowUrl = useWorkflowRunUrl(run.workflowRunId, run.completedAt)
-  const title = `${MS_RUN_KIND_LABELS[run.kind]}, ${formatCalendarDate(run.startedAt, MS_TIMESTAMP_STYLE)}`
+  const title = `${msRunKindLabel(run.kind, run.codeScan)}, ${formatCalendarDate(run.startedAt, MS_TIMESTAMP_STYLE)}`
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

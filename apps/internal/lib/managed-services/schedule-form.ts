@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { companyCalendarDate, companyWallTime } from '@placetostand/ui/dates'
 
+import { MS_AREA_VALUES } from './areas'
+import { MS_CODE_SCAN_VALUES, msSortAreas } from './run-areas'
 import { MS_CADENCE_VALUES, MS_DEFAULT_SCHEDULE } from './schedule'
 import {
   msOverlapChoice,
@@ -10,12 +12,14 @@ import {
   type MsSchedule,
 } from './schedule-plan'
 
-const RUN_KINDS = [
-  'full_report',
-  'security_scan',
-  'status',
-  'log_trace',
-] as const
+/** Some areas (all three is a full report) and the code scan's depth. */
+export const selectionSchema = z.object({
+  areas: z
+    .array(z.enum(MS_AREA_VALUES))
+    .min(1, 'Pick at least one area.')
+    .transform(msSortAreas),
+  codeScan: z.enum(MS_CODE_SCAN_VALUES),
+})
 
 export const scheduleRefSchema = z.object({
   contractId: z.uuid(),
@@ -28,7 +32,7 @@ export const scheduleSlotSchema = scheduleRefSchema.extend({
 
 export const runRequestSchema = z.object({
   contractId: z.uuid(),
-  kind: z.enum(RUN_KINDS),
+  selection: selectionSchema,
 })
 
 /** A client's recurring run. */
@@ -38,18 +42,12 @@ export const scheduleFormSchema = z
     // Set when changing a schedule; left out for a new one.
     scheduleId: z.uuid().optional(),
     cadence: z.enum(MS_CADENCE_VALUES),
-    // A full report, or any combination of single jobs.
-    kinds: z
-      .array(z.enum(RUN_KINDS))
-      .min(1, 'Pick at least one report.')
-      .refine(
-        kinds => !kinds.includes('full_report') || kinds.length === 1,
-        'A full report already runs every job.'
-      ),
+    // Some areas (all three is a full report) and the code scan's depth.
+    selection: selectionSchema,
     // ISO time of the first (next) run.
     nextRunAt: z.string(),
-    // What happens on a day another schedule runs the same jobs; required
-    // when it shares a job with another schedule (checked on save).
+    // What happens on a day another schedule runs the same areas; required
+    // when it shares an area with another schedule (checked on save).
     overlap: z.enum(['RUN_BOTH', 'SKIP', 'SKIP_OTHER']).nullable(),
   })
   .superRefine((v, ctx) => {
@@ -86,7 +84,7 @@ export function scheduleFormInitial(
 ) {
   return {
     cadence: schedule?.cadence ?? MS_DEFAULT_SCHEDULE.cadence,
-    kinds: schedule?.kinds ?? MS_DEFAULT_SCHEDULE.kinds,
+    selection: schedule?.selection ?? MS_DEFAULT_SCHEDULE.selection,
     overlap: schedule
       ? msOverlapChoice(
           schedule.overlap,

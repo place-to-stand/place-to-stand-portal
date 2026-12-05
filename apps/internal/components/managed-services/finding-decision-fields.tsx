@@ -32,6 +32,7 @@ import {
   MS_FINDING_STATUS_LABELS,
   msRiskReviewBy,
 } from '@/lib/managed-services/constants'
+import { RiskExpiryField } from './risk-expiry-field'
 import { MS_FLAG_EXPIRES_AFTER } from '@/lib/managed-services/finding-reopen'
 import type { MsFindingStatus } from '@/lib/managed-services/types'
 import type { FindingDecisionValues } from '@/lib/managed-services/finding-decision-form'
@@ -48,7 +49,7 @@ const consequences = (
   },
   {
     status: 'ACCEPTED_RISK',
-    text: `Ignored by future scans until the expiry date is reached (${riskDays} days).`,
+    text: `Ignored by future scans until its review date (${riskDays} days by default, or a date you pick).`,
   },
   {
     status: 'FALSE_POSITIVE',
@@ -153,12 +154,23 @@ export function FindingDecisionFields({
   const statuses = MS_RUN_SET_STATUSES.includes(finding.status)
     ? [...MS_DECISION_STATUS_VALUES, finding.status]
     : MS_DECISION_STATUS_VALUES
-  const reviewOn = formatCalendarDate(
-    (finding.status === 'ACCEPTED_RISK' && finding.decidedAt
-      ? msRiskReviewBy(finding.decidedAt, finding.acceptedRiskDays)
-      : msRiskReviewBy(new Date().toISOString(), finding.acceptedRiskDays)
-    ).toISOString()
+  const riskExpiresOn = useWatch({
+    control: form.control,
+    name: 'riskExpiresOn',
+  })
+  // The contract's default review date: from when it was accepted, or today.
+  const defaultReviewDate = msRiskReviewBy(
+    finding.status === 'ACCEPTED_RISK' && finding.decidedAt
+      ? finding.decidedAt
+      : new Date().toISOString(),
+    finding.acceptedRiskDays
   )
+    .toISOString()
+    .slice(0, 10)
+  const defaultReviewOn = formatCalendarDate(defaultReviewDate)
+  const reviewOn = riskExpiresOn
+    ? formatCalendarDate(riskExpiresOn)
+    : defaultReviewOn
   // Shown above each status on hover: what choosing it does.
   const description: Record<MsFindingStatus, string> = {
     OPEN: 'Needs review.',
@@ -196,6 +208,14 @@ export function FindingDecisionFields({
           </FormItem>
         )}
       />
+      {status === 'ACCEPTED_RISK' ? (
+        <RiskExpiryField
+          form={form}
+          defaultReviewDate={defaultReviewDate}
+          defaultDays={finding.acceptedRiskDays}
+          disabled={disabled}
+        />
+      ) : null}
       {verifying ? (
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <p className='text-muted-foreground text-sm'>

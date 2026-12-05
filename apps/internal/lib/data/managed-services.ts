@@ -6,6 +6,7 @@ import type { AppUser } from '@/lib/auth/session'
 import { assertCan } from '@/lib/auth/permissions'
 import { NotFoundError } from '@/lib/errors/http'
 import {
+  countNewReports,
   getContractSetup,
   listContractProjectOptions,
   listContractCandidates,
@@ -21,6 +22,12 @@ import {
 } from '@/lib/queries/managed-services'
 
 /** Managed services: every read is admin-only (`managed_services.manage`). */
+
+/** Contracts whose latest report is New, for the sidebar badge. */
+export const fetchNewManagedReportCount = cache(async (user: AppUser) => {
+  assertCan(user, 'managed_services.manage')
+  return countNewReports()
+})
 
 export const fetchManagedClients = cache(async (user: AppUser) => {
   assertCan(user, 'managed_services.manage')

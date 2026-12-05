@@ -13,8 +13,8 @@ import {
   type ScheduleFormValues,
 } from '@/lib/managed-services/schedule-form'
 import { getRunnerRunViewable } from '@/lib/managed-services/runner'
+import type { MsSelection } from '@/lib/managed-services/run-areas'
 import { msScheduleOverlaps } from '@/lib/managed-services/schedule-plan'
-import type { MsRunKind } from '@/lib/managed-services/types'
 import {
   deleteSchedule,
   listSchedules,
@@ -24,15 +24,15 @@ import {
   syncRunningRuns,
 } from '@/lib/queries/managed-services'
 
-/** Starts a one-off run of a client now. */
+/** Starts a one-off run of a client now, over the areas picked. */
 export async function startManagedRun(input: {
   contractId: string
-  kind: MsRunKind
+  selection: MsSelection
 }): Promise<{ runId?: string; error?: string }> {
   const user = await requireUser()
   assertCan(user, 'managed_services.manage')
   const parsed = runRequestSchema.safeParse(input)
-  if (!parsed.success) return { error: 'Pick a contract and a report.' }
+  if (!parsed.success) return { error: 'Pick at least one area.' }
 
   const result = await startRun({
     ...parsed.data,
@@ -54,14 +54,14 @@ export async function saveManagedSchedule(
     const { fieldErrors } = z.flattenError(parsed.error)
     return { error: 'Please correct the highlighted fields.', fieldErrors }
   }
-  const { contractId, scheduleId, cadence, kinds, overlap } = parsed.data
+  const { contractId, scheduleId, cadence, selection, overlap } = parsed.data
   const nextRunAt = new Date(parsed.data.nextRunAt).toISOString()
 
-  // Sharing a job with another schedule needs a decision on overlap days.
+  // Sharing an area with another schedule needs a decision on overlap days.
   const others = (await listSchedules([contractId])).filter(
     s => s.id !== scheduleId
   )
-  const overlaps = msScheduleOverlaps({ kinds, cadence, nextRunAt }, others)
+  const overlaps = msScheduleOverlaps({ selection, cadence, nextRunAt }, others)
   if (overlaps.length && !overlap) {
     return {
       error: 'Please correct the highlighted fields.',
@@ -93,7 +93,7 @@ export async function saveManagedSchedule(
     {
       id: scheduleId,
       cadence,
-      kinds,
+      selection,
       nextRunAt,
       // Skipping the other schedule's run: this one runs, they skip.
       overlap: !overlaps.length

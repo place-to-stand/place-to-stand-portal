@@ -15,6 +15,7 @@ import {
   projects,
 } from '@/lib/db/schema'
 import { msAreaSummaries, msRating } from '@/lib/managed-services/areas'
+import { msReviewStarted } from '@/lib/managed-services/report-state'
 import { MS_RATING_VALUES } from '@/lib/managed-services/constants'
 import {
   msNextRun,
@@ -136,6 +137,8 @@ export async function listManagedClients(): Promise<MsClientRow[]> {
         id: managedServiceRuns.id,
         rating: managedServiceRuns.overallRating,
         startedAt: managedServiceRuns.startedAt,
+        completedAt: managedServiceRuns.completedAt,
+        reviewStartedAt: managedServiceRuns.reviewStartedAt,
         costUsd: managedServiceRuns.costUsd,
         jobs: managedServiceRuns.jobs,
         attention: managedServiceRuns.attention,
@@ -177,11 +180,14 @@ export async function listManagedClients(): Promise<MsClientRow[]> {
       { live: true }
     )
     const rated = areas.flatMap(a => (a.rating ? [a.rating] : []))
+    const { toReview, lastDecidedAt } = counts.get(report.contractId)!
     return {
       id: report.id,
-      state: counts.get(report.contractId)!.toReview
-        ? ('IN_REVIEW' as const)
-        : ('REVIEWED' as const),
+      state: !toReview
+        ? ('REVIEWED' as const)
+        : msReviewStarted(report, lastDecidedAt)
+          ? ('IN_REVIEW' as const)
+          : ('NEW' as const),
       // Live: the worst area, so decisions show at once.
       rating:
         MS_RATING_VALUES.find(v => rated.includes(v)) ??

@@ -2872,8 +2872,13 @@ export const managedServiceSchedules = pgTable(
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     configId: uuid('config_id').notNull(),
-    // full_report, or any combination of the single jobs.
+    // The areas it covers (code, intrusion, health; all three is a full
+    // report). Schedules saved before areas hold job names (full_report,
+    // security_scan, status, log_trace); the portal maps those on read.
     kinds: text().array().notNull(),
+    // The code area's scan: 'changes' (files changed since the last scan) or
+    // 'full' (the whole codebase).
+    codeScan: text('code_scan').default('full').notNull(),
     cadence: managedServiceCadence().notNull(),
     // The next slot; slots step from it on the same company wall time.
     nextRunAt: timestamp('next_run_at', {
@@ -2922,14 +2927,27 @@ export const managedServiceSchedules = pgTable(
   ]
 )
 
-/** One runner run: a full report or a single job. */
+/** One runner run: a report over some or all areas. */
 export const managedServiceRuns = pgTable(
   'managed_service_runs',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     configId: uuid('config_id').notNull(),
-    // full_report | status | log_trace | security_scan
+    // full_report (every area), or its areas joined with + (code,
+    // health+intrusion, ...). Runs before areas: status | log_trace |
+    // security_scan.
     kind: text().notNull(),
+    // The areas it covers; null for runs before areas (read from kind).
+    areas: text().array(),
+    // The code area's scan depth ('changes' | 'full'); null without code.
+    codeScan: text('code_scan'),
+    // When someone started reviewing the report (Start review, or the first
+    // decision on a finding), and who: New until then.
+    reviewStartedAt: timestamp('review_started_at', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    reviewStartedBy: uuid('review_started_by'),
     // Null until the runner accepts the run.
     workflowRunId: text('workflow_run_id'),
     status: managedServiceRunStatus().default('RUNNING').notNull(),
@@ -3017,6 +3035,11 @@ export const managedServiceRuns = pgTable(
       foreignColumns: [users.id],
       name: 'managed_service_runs_requested_by_fkey',
     }).onDelete('set null'),
+    foreignKey({
+      columns: [table.reviewStartedBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_runs_review_started_by_fkey',
+    }).onDelete('set null'),
   ]
 )
 
@@ -3031,6 +3054,7 @@ export const managedServiceFindings = pgTable(
     job: text().notNull(),
     // code | intrusion | health, as the runner tags it. Null for findings
     // recorded before it did (the portal derives those from job and key).
+    // job: the area that found it (runs before areas: the runner job).
     area: text(),
     // Latest values as last reported.
     severity: text().notNull(),
@@ -3052,6 +3076,9 @@ export const managedServiceFindings = pgTable(
     decisionPrUrl: text('decision_pr_url'),
     decidedBy: uuid('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' }),
+    // An accepted risk's own review date, set in the sheet. Null uses the
+    // contract's accepted_risk_days from decided_at.
+    riskExpiresOn: date('risk_expires_on', { mode: 'string' }),
     // The task made from this finding (Turn into task), at most one.
     taskId: uuid('task_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
