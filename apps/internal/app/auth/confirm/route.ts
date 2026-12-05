@@ -1,6 +1,7 @@
 // permission: public — sign-in callback
 import { canUseInternalPortal } from '@/lib/auth/roles'
 import { safeRedirectPath } from '@/lib/auth/safe-redirect'
+import { twoFactorPath } from '@pts/db/two-factor'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { eq } from 'drizzle-orm'
@@ -96,7 +97,10 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  return NextResponse.redirect(new URL(safePath, request.url))
+  // Through the two-factor step, which passes straight on when none is owed.
+  // (Recovery goes to the reset form first; that form asks for the code
+  // itself, since Supabase won't change a password without it.)
+  return NextResponse.redirect(new URL(twoFactorPath(safePath), request.url))
 }
 
 const SUPPORTED_OTP_TYPES = [

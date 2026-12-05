@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation'
 import { AuthShell } from '@pts/portal-ui/auth-shell'
 
 import { getSupabaseServerClient } from '@/lib/supabase/server'
+import { getSignInStep } from '@/lib/auth/session'
+import { twoFactorPath } from '@pts/db/two-factor'
 
 import { PasswordResetForm } from './force-reset-form'
 
@@ -33,6 +35,13 @@ export default async function ForceResetPasswordPage({
 
   const resolvedSearchParams = (await searchParams) as { redirect?: string }
   const redirectTo = resolvedSearchParams?.redirect
+
+  // The two-factor step comes first: Supabase refuses a password change
+  // without the code once an app is set up, and the save needs a session
+  // that counts.
+  if (await getSignInStep()) {
+    redirect(twoFactorPath('/force-reset-password'))
+  }
 
   return (
     <AuthShell

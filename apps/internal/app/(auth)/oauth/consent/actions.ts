@@ -5,8 +5,9 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { canUseInternalPortal } from '@/lib/auth/roles'
-import { getCurrentUser } from '@/lib/auth/session'
+import { getCurrentUser, signInPathFor } from '@/lib/auth/session'
 import { isAllowedRedirect } from '@/lib/mcp/redirects'
+import { recordTwoFactorApproval } from '@/lib/mcp/two-factor-approvals'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
 
 const schema = z.object({
@@ -30,12 +31,15 @@ export async function decideAuthorization(formData: FormData) {
   const back = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId)}`
   const user = await getCurrentUser()
 
-  if (!user || !canUseInternalPortal(user.role)) {
+  if (!user) {
+    redirect(await signInPathFor(back))
+  }
+  if (!canUseInternalPortal(user.role)) {
     redirect(back)
   }
 
   const supabase = getSupabaseServerClient()
-
+  let approvedClientId: string | null = null
   if (decision === 'approve') {
     const { data: details } =
       await supabase.auth.oauth.getAuthorizationDetails(authorizationId)
@@ -47,6 +51,7 @@ export async function decideAuthorization(formData: FormData) {
     ) {
       redirect(back)
     }
+    approvedClientId = details.client.id
   }
 
   const options = { skipBrowserRedirect: true }
@@ -61,6 +66,18 @@ export async function decideAuthorization(formData: FormData) {
       error,
     })
     redirect(`${back}&error=decision`)
+  }
+
+  // Supabase issues the app's token without the two-factor level this page
+  // was reached with; the record lets /api/mcp tell this approval from one
+  // made around the page (lib/mcp/two-factor-approvals-utils.ts).
+  if (approvedClientId) {
+    try {
+      await recordTwoFactorApproval(user.id, approvedClientId)
+    } catch (cause) {
+      console.error('Unable to record the two-factor approval', cause)
+      redirect(`${back}&error=decision`)
+    }
   }
 
   redirect(data.redirect_url)
