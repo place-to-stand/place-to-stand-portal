@@ -18,6 +18,8 @@ import { listStaffWithPhotos } from '@/lib/queries/users'
 import { presenceRoomKey } from '@/lib/sheets/presence/room-key'
 import { SheetHost } from '@/lib/sheets/sheet-host'
 import { RecentItemsRecorder } from '@/components/layout/recent-items-recorder'
+import { ListColumnsProvider } from '@/components/table/list-columns/list-columns-provider'
+import { fetchListViewSettings } from '@/lib/queries/list-views'
 
 export default async function DashboardLayout({
   children,
@@ -30,6 +32,14 @@ export default async function DashboardLayout({
   // Started now so it runs alongside the reads below.
   const staffWithPhotosPromise = listStaffWithPhotos()
   const businessPromise = getBusinessIdentity()
+  // The person's list columns, so lists draw with them on first paint. A
+  // failed read (or a database the migration hasn't reached) means defaults.
+  const listViewsPromise = fetchListViewSettings(user.id).catch(
+    (error: unknown) => {
+      console.error('Failed to read list column settings', error)
+      return {}
+    }
+  )
   // Send feedback is extra: a failed read hides it, never the page.
   const feedbackProjectPromise = fetchPortalFeedbackProjectId().catch(
     (error: unknown) => {
@@ -65,26 +75,28 @@ export default async function DashboardLayout({
   const sidebarDefaultOpen = cookieStore.get('sidebar_state')?.value !== 'false'
 
   return (
-    <AppShell
-      user={user}
-      unacknowledgedSubmissionsCount={unacknowledgedSubmissionsCount}
-      newFeedbackCount={newFeedbackCount}
-      newManagedReportCount={newManagedReportCount}
-      sidebarDefaultOpen={sidebarDefaultOpen}
-      presenceKey={presenceRoomKey()}
-      brand={brandPropsFor(business)}
-      banner={showSetupBanner ? <BusinessSetupBanner /> : null}
-      changelog={getChangelog()}
-      feedbackProjectId={await feedbackProjectPromise}
-    >
-      {children}
-      <AvatarPreloader staff={staffWithPhotos} />
-      {/* Global sheet host: renders entity sheets for `?company=`/`?task=`/…
+    <ListColumnsProvider initial={await listViewsPromise}>
+      <AppShell
+        user={user}
+        unacknowledgedSubmissionsCount={unacknowledgedSubmissionsCount}
+        newFeedbackCount={newFeedbackCount}
+        newManagedReportCount={newManagedReportCount}
+        sidebarDefaultOpen={sidebarDefaultOpen}
+        presenceKey={presenceRoomKey()}
+        brand={brandPropsFor(business)}
+        banner={showSetupBanner ? <BusinessSetupBanner /> : null}
+        changelog={getChangelog()}
+        feedbackProjectId={await feedbackProjectPromise}
+      >
+        {children}
+        <AvatarPreloader staff={staffWithPhotos} />
+        {/* Global sheet host: renders entity sheets for `?company=`/`?task=`/…
           params on routes that don't handle them with their own instances. */}
-      <Suspense fallback={null}>
-        <SheetHost />
-        <RecentItemsRecorder />
-      </Suspense>
-    </AppShell>
+        <Suspense fallback={null}>
+          <SheetHost />
+          <RecentItemsRecorder />
+        </Suspense>
+      </AppShell>
+    </ListColumnsProvider>
   )
 }

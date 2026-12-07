@@ -1058,6 +1058,13 @@
       "when": 1796423243991,
       "tag": "0151_ms_risk_expires_on",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796671494856,
+      "tag": "0152_user_view_preferences",
+      "breakpoints": true
     }
   ]
 }

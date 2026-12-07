@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 
 import { TableHead } from '@placetostand/ui/table'
@@ -21,6 +21,9 @@ type SortableTableHeadProps = {
   className?: string
   /** Header alignment, to match the column's cells. */
   align?: 'left' | 'center' | 'right'
+  style?: CSSProperties
+  /** Drawn after the sort button inside the cell (a column resize handle). */
+  after?: ReactNode
 }
 
 function parseSort(value: string | undefined, fallback: SortValue) {
@@ -45,6 +48,8 @@ export function SortableTableHead({
   children,
   className,
   align = 'left',
+  style,
+  after,
 }: SortableTableHeadProps) {
   const current = parseSort(sort, defaultSort)
   const isActive = current.field === field
@@ -93,6 +98,7 @@ export function SortableTableHead({
           : undefined
       }
       className={cn('group/head p-0', className)}
+      style={style}
     >
       <button
         type='button'
@@ -125,6 +131,7 @@ export function SortableTableHead({
           <ChevronsUpDown className='text-muted-foreground/50 size-3.5 shrink-0 opacity-0 transition-opacity group-hover/head:opacity-100' />
         )}
       </button>
+      {after}
     </TableHead>
   )
 }

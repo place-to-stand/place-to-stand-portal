@@ -32,6 +32,8 @@ type FilterBarProps = {
    * Wraps onto its own line below md.
    */
   aside?: ReactNode
+  /** The list's Columns button (`ListColumnsMenu`), at the row's right end. */
+  columns?: ReactNode
   className?: string
 }
 
@@ -53,6 +55,7 @@ export function FilterBar({
   showReset = false,
   onReset,
   aside,
+  columns,
   className,
 }: FilterBarProps) {
   const filterCount = Children.toArray(children).length
@@ -130,8 +133,13 @@ export function FilterBar({
         {aside ? (
           <div className='ml-auto shrink-0 text-sm max-md:w-full'>{aside}</div>
         ) : null}
+        {columns ? (
+          <div className={cn('flex shrink-0', !aside && 'ml-auto')}>
+            {columns}
+          </div>
+        ) : null}
         {/* The panel's top right, while the list reloads. */}
-        <RefreshSpinner className={cn(!aside && 'ml-auto')} />
+        <RefreshSpinner className={cn(!aside && !columns && 'ml-auto')} />
       </div>
     </FilterResetProvider>
   )

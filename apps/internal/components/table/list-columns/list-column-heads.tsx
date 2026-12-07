@@ -1,0 +1,191 @@
+'use client'
+
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+
+import { TableHead } from '@placetostand/ui/table'
+
+import {
+  SortableTableHead,
+  type SortValue,
+} from '@/components/table-toolbar/sortable-table-head'
+import {
+  clampColumnWidth,
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
+  type ResolvedListColumn,
+} from '@/lib/list-columns/columns'
+import { cn } from '@/lib/utils'
+
+import type { ListColumnsState } from './use-list-columns'
+
+/** The CSS variable the table's `md:min-w` reads (`listTableProps`). */
+const MIN_WIDTH_VAR = '--list-min-width'
+/** One arrow-key press on a resize handle. */
+const KEY_STEP = 16
+
+type SortProps = {
+  sort: string | undefined
+  defaultSort: SortValue
+  onSortChange: (next: SortValue | undefined) => void
+}
+
+/**
+ * The header cells for a list's shown columns, in the person's order. A
+ * column with a `sort` field sorts on click; every sized column has a grab
+ * edge on its right to drag its width (arrow keys when focused, double-click
+ * for the default). The select-all and Actions heads stay the table's own.
+ */
+export function ListColumnHeads<Id extends string>({
+  columns,
+  ...sortProps
+}: { columns: ListColumnsState<Id> } & Partial<SortProps>) {
+  return columns.visible.map(column => {
+    const style: CSSProperties | undefined =
+      column.currentWidth !== undefined
+        ? { width: column.currentWidth }
+        : undefined
+    const handle =
+      column.width !== undefined ? (
+        <ColumnResizeHandle
+          column={column}
+          onCommit={width => columns.setWidth(column.id, width)}
+        />
+      ) : null
+    const className = cn('relative', column.headClassName)
+    if (column.sort && sortProps.onSortChange && sortProps.defaultSort) {
+      return (
+        <SortableTableHead
+          key={column.id}
+          field={column.sort}
+          sort={sortProps.sort}
+          defaultSort={sortProps.defaultSort}
+          onSortChange={sortProps.onSortChange}
+          align={column.align}
+          className={className}
+          style={style}
+          after={handle}
+        >
+          {column.label}
+        </SortableTableHead>
+      )
+    }
+    return (
+      <TableHead
+        key={column.id}
+        style={style}
+        className={cn(
+          className,
+          column.align === 'center' && 'text-center',
+          column.align === 'right' && 'text-right'
+        )}
+      >
+        {column.label}
+        {handle}
+      </TableHead>
+    )
+  })
+}
+
+/**
+ * Spreads onto a list's `<Table>`: the floor its columns need from `md` up,
+ * so wide layouts scroll sideways instead of squeezing the name. `extra`
+ * counts columns outside the model (select box 32, Actions).
+ */
+export function listTableProps(
+  columns: Pick<ListColumnsState, 'minWidth'>,
+  extra = 0
+): { style: CSSProperties; className: string } {
+  return {
+    style: { [MIN_WIDTH_VAR]: `${columns.minWidth(extra)}px` } as CSSProperties,
+    className: 'md:min-w-(--list-min-width)',
+  }
+}
+
+/**
+ * The grab edge. While dragging it writes the header cell's width (and the
+ * table's floor) straight to the DOM, so rows don't re-render on every move;
+ * the width is saved once, on release.
+ */
+function ColumnResizeHandle({
+  column,
+  onCommit,
+}: {
+  column: ResolvedListColumn
+  onCommit: (width: number | null) => void
+}) {
+  const start = column.currentWidth ?? column.width ?? MIN_COLUMN_WIDTH
+
+  const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const handle = event.currentTarget
+    const head = handle.closest('th')
+    const table = handle.closest('table')
+    if (!head || !table) return
+    const startX = event.clientX
+    const startFloor = Number.parseFloat(
+      table.style.getPropertyValue(MIN_WIDTH_VAR) || '0'
+    )
+    let width = start
+    handle.setPointerCapture(event.pointerId)
+    document.body.style.cursor = 'col-resize'
+
+    const move = (moveEvent: globalThis.PointerEvent) => {
+      width = clampColumnWidth(column, start + moveEvent.clientX - startX)
+      head.style.width = `${width}px`
+      if (startFloor) {
+        table.style.setProperty(
+          MIN_WIDTH_VAR,
+          `${startFloor + width - start}px`
+        )
+      }
+    }
+    const end = () => {
+      handle.removeEventListener('pointermove', move)
+      handle.removeEventListener('pointerup', end)
+      handle.removeEventListener('pointercancel', end)
+      document.body.style.cursor = ''
+      if (width !== start) onCommit(width)
+    }
+    handle.addEventListener('pointermove', move)
+    handle.addEventListener('pointerup', end)
+    handle.addEventListener('pointercancel', end)
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
+    const step =
+      event.key === 'ArrowRight'
+        ? KEY_STEP
+        : event.key === 'ArrowLeft'
+          ? -KEY_STEP
+          : 0
+    if (!step) return
+    event.preventDefault()
+    onCommit(clampColumnWidth(column, start + step))
+  }
+
+  return (
+    <span
+      role='separator'
+      aria-orientation='vertical'
+      aria-label={`Resize ${column.label}`}
+      aria-valuenow={start}
+      aria-valuemin={column.minWidth ?? MIN_COLUMN_WIDTH}
+      aria-valuemax={MAX_COLUMN_WIDTH}
+      tabIndex={0}
+      title='Drag to resize. Double-click for the default width.'
+      onPointerDown={onPointerDown}
+      onKeyDown={onKeyDown}
+      onClick={event => event.stopPropagation()}
+      onDoubleClick={() => onCommit(null)}
+      className={cn(
+        'absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none outline-none',
+        // A thin line marks the edge while the header is hovered; the
+        // grabbed or focused edge shows in the primary colour.
+        'after:bg-border after:absolute after:inset-y-1.5 after:right-0 after:w-px after:opacity-0 after:transition-opacity',
+        'hover:after:bg-primary focus-visible:after:bg-primary active:after:bg-primary focus-visible:after:opacity-100 [thead:hover_&]:after:opacity-100'
+      )}
+    />
+  )
+}
