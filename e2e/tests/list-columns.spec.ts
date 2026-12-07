@@ -236,10 +236,18 @@ test.describe('a saved layout', () => {
     await expect(
       page.getByRole('status').filter({ hasText: 'Tags is at position' })
     ).toHaveCount(1)
-    for (let i = 0; i < 3; i++) {
+    // Down until Tags is fourth (after Billing type, Hours and People);
+    // a key pressed before the row has settled can be dropped, so press
+    // again rather than count presses.
+    const status = page
+      .getByRole('status')
+      .filter({ hasText: /^Tags is at position/ })
+    for (let i = 0; i < 8; i++) {
+      if (/position 4 of/.test((await status.textContent()) ?? '')) break
       await page.keyboard.press('ArrowDown')
       await page.waitForTimeout(250)
     }
+    await expect(status).toHaveText(/position 4 of/)
     await page.keyboard.press('Space')
     await expect
       .poll(async () => {
