@@ -5,8 +5,9 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { AppUser } from '@/lib/auth/session'
 import { assertAdmin } from '@/lib/auth/permissions'
 import { db } from '@/lib/db'
-import { contacts, users } from '@/lib/db/schema'
+import { contacts, securityNotices, users } from '@/lib/db/schema'
 import { sendPasswordResetEmail } from '@/lib/email/auth-emails'
+import { sendSecurityNotices } from '@/lib/security-notices/send'
 import { appOrigin } from '@/lib/app-origin'
 import { serverEnv } from '@/lib/env.server'
 import { getSupabaseServiceClient } from '@/lib/supabase/service'
@@ -94,42 +95,51 @@ export async function resetPersonTwoFactor(
     return { error: 'Remove your own apps in Account → Security.' }
   }
 
-  const mfa = getSupabaseServiceClient().auth.admin.mfa
-  const { data, error } = await mfa.listFactors({ userId: person.userId })
-  if (error) {
-    console.error('Failed to list two-factor apps', error)
+  // One transaction: the apps go, every session is signed out (whoever
+  // holds their phone or an open session must not keep a way in, or set up
+  // their own app in the gap), and one "reset" notice is recorded, or none
+  // of it happens. Deleted here rather than through Supabase's admin API so
+  // the notice can't be lost to a failure half way; the flag tells the
+  // trigger (migration 0154) not to record a "removed" per app as well.
+  let appsRemoved: number
+  try {
+    appsRemoved = await db.transaction(async tx => {
+      await tx.execute(
+        sql`select set_config('pts.security_notice', 'reset', true)`
+      )
+      const removed = await tx.execute<{ status: string }>(
+        sql`DELETE FROM auth.mfa_factors WHERE user_id = ${person.userId} AND factor_type = 'totp' RETURNING status::text AS status`
+      )
+      const working = removed.filter(app => app.status === 'verified').length
+      if (working > 0) {
+        await tx
+          .insert(securityNotices)
+          .values({ userId: person.userId!, kind: 'two_factor_reset' })
+      }
+      await tx.execute(
+        sql`DELETE FROM auth.sessions WHERE user_id = ${person.userId}`
+      )
+      await tx.execute(
+        sql`DELETE FROM auth.refresh_tokens WHERE user_id = ${person.userId}`
+      )
+      return working
+    })
+  } catch (resetError) {
+    console.error('Failed to reset two-factor sign-in', resetError)
     return { error: 'Unable to reset two-factor sign-in.' }
   }
-  const apps = data.factors.filter(factor => factor.factor_type === 'totp')
-  for (const app of apps) {
-    const { error: deleteError } = await mfa.deleteFactor({
-      id: app.id,
-      userId: person.userId,
-    })
-    if (deleteError) {
-      console.error('Failed to remove a two-factor app', deleteError)
-      return { error: 'Unable to reset two-factor sign-in.' }
-    }
-  }
 
-  // Whoever holds their phone or an open session must not keep a way in
-  // (or set up their own app in the gap): sign every session out.
-  try {
-    await db.execute(
-      sql`DELETE FROM auth.sessions WHERE user_id = ${person.userId}`
+  // At once rather than at the next minute's run, which retries a failure.
+  if (appsRemoved > 0) {
+    await sendSecurityNotices(person.userId).catch(sendError =>
+      console.error('Failed to send two-factor reset email', sendError)
     )
-    await db.execute(
-      sql`DELETE FROM auth.refresh_tokens WHERE user_id = ${person.userId}`
-    )
-  } catch (revokeError) {
-    console.error('Failed to sign out after a two-factor reset', revokeError)
-    return { error: 'Apps removed, but unable to sign them out. Try again.' }
   }
 
   const event = userUpdatedEvent({
     fullName: person.name,
     changedFields: ['two-factor sign-in'],
-    details: { twoFactorReset: true, appsRemoved: apps.length },
+    details: { twoFactorReset: true, appsRemoved },
   })
   await logActivity({
     actorId: actor.id,

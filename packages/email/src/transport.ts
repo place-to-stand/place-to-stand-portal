@@ -6,13 +6,14 @@
  * own SDK-based sender (`apps/internal/lib/email/send.ts`).
  */
 
+import { isRenderedEmail, type RenderedEmail } from './layout'
+
 export type OutboundEmail = {
   from: string
   to: string
   replyTo?: string
-  subject: string
-  text: string
-  html: string
+  /** From a template in `templates/`: nothing else can make one. */
+  email: RenderedEmail
 }
 
 export type TransportConfig =
@@ -31,6 +32,11 @@ export async function sendEmail(
   message: OutboundEmail,
   config: TransportConfig
 ): Promise<void> {
+  if (!isRenderedEmail(message.email)) {
+    throw new Error(
+      'sendEmail takes only an email a template in @pts/email made'
+    )
+  }
   if (config.mode === 'resend') {
     await sendViaResend(message, config.apiKey)
     return
@@ -53,9 +59,9 @@ async function sendViaResend(
       from: message.from,
       to: message.to,
       ...(message.replyTo ? { reply_to: message.replyTo } : {}),
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
+      subject: message.email.subject,
+      text: message.email.text,
+      html: message.email.html,
     }),
   })
 
@@ -82,9 +88,9 @@ async function sendViaMailpit(
         From: parseAddress(message.from),
         To: [{ Email: message.to }],
         ...(message.replyTo ? { ReplyTo: [{ Email: message.replyTo }] } : {}),
-        Subject: message.subject,
-        Text: message.text,
-        HTML: message.html,
+        Subject: message.email.subject,
+        Text: message.email.text,
+        HTML: message.email.html,
       }),
     })
   } catch (cause) {

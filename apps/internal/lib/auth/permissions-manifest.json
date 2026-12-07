@@ -1443,6 +1443,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/cron/security-notices",
+    "file": "apps/internal/app/api/cron/security-notices/route.ts",
+    "kind": "token",
+    "capability": null
+  },
+  {
+    "type": "route",
     "name": "POST /api/dashboard/hours",
     "file": "apps/internal/app/api/dashboard/hours/route.ts",
     "kind": "capability",

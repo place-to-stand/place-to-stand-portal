@@ -232,9 +232,7 @@ export async function emailInvoice(
     to: input.to,
     cc: input.cc.filter(email => !input.to.includes(email)),
     replyTo: user.email,
-    subject: rendered.subject,
-    text: rendered.text,
-    html: rendered.html,
+    email: rendered,
     idempotencyKey: `invoice-email:${invoice.id}:${requestId}`,
   })
 

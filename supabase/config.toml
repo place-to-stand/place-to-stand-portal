@@ -264,14 +264,27 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
-# Supabase's own password-changed notice is off because we send our own from
-# `@pts/email` — see `passwordChangedEmail`. Leaving both on means two messages
-# for one event, and the stock one is the unbranded, "contact support" copy this
-# replaces.
+# Supabase's own notices for what our templates in `@pts/email` cover are
+# off, so one event sends one message, ours (Reference → Emails):
+#   password_changed       -> passwordChangedEmail, sent by the change itself
+#   mfa_factor_enrolled    -> twoFactorChangedEmail, from a database trigger on
+#   mfa_factor_unenrolled     auth.mfa_factors (migration 0154) and the
+#                             /api/cron/security-notices job, so a change made
+#                             straight through Supabase's API still gets one
+# `scripts/check-emails.mjs` fails if one of these is on. Supabase's other
+# notices (email or phone changed, Google linked or unlinked) have no
+# template of ours and stay as Supabase sets them; they are listed in that
+# script's SUPABASE_SENDS.
 #
-# This setting is local only. The hosted projects need the same notification
-# disabled under Authentication → Emails, or production still sends both.
+# These settings are local only. The hosted project needs the same three off
+# under Authentication → Emails → Security, or production sends both.
 [auth.email.notification.password_changed]
+enabled = false
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = false
+
+[auth.email.notification.mfa_factor_unenrolled]
 enabled = false
 
 [auth.sms]
