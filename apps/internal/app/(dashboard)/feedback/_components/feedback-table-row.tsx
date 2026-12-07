@@ -26,6 +26,12 @@ import {
   getClickableRowProps,
 } from '@/lib/table/clickable-row'
 import { cn } from '@/lib/utils'
+import {
+  ListColumnCells,
+  type ListCells,
+  type ListColumnsState,
+} from '@/components/table/list-columns'
+import type { FeedbackColumnId } from '../_lib/list-columns'
 
 const RECEIVED_TITLE_STYLE = {
   month: 'short',
@@ -39,7 +45,7 @@ const RECEIVED_TITLE_STYLE = {
 export function FeedbackTableRow({
   report,
   mode,
-  showProject,
+  columns,
   pending,
   onOpen,
   onArchive,
@@ -47,14 +53,13 @@ export function FeedbackTableRow({
 }: {
   report: FeedbackReportRecord
   mode: 'active' | 'archive'
-  showProject: boolean
+  columns: ListColumnsState<FeedbackColumnId>
   pending: boolean
   onOpen: () => void
   onArchive: () => void
   onRestore: () => void
 }) {
   const state = feedbackRowState(report)
-  const handled = feedbackHandledLabel(state, report.handledByName)
   return (
     <RecordContextMenu
       entity='feedback'
@@ -73,69 +78,7 @@ export function FeedbackTableRow({
         )}
       >
         <SelectRowCell id={report.id} label={report.message} />
-        <TableCell
-          className='max-md:first-cell:basis-auto'
-          title={
-            formatCalendarDate(report.createdAt, RECEIVED_TITLE_STYLE) ??
-            undefined
-          }
-        >
-          <span className='block truncate'>
-            {formatRelativeTime(report.createdAt)}
-          </span>
-        </TableCell>
-        <TableCell>
-          <Badge
-            variant='outline'
-            className={FEEDBACK_TYPE_TOKENS[report.type]}
-          >
-            {FEEDBACK_TYPE_LABELS[report.type]}
-          </Badge>
-        </TableCell>
-        <TableCell className='max-md:order-first max-md:basis-full'>
-          <span className='block truncate' title={report.message}>
-            {report.message}
-          </span>
-        </TableCell>
-        {showProject ? (
-          <TableCell
-            className='hidden truncate lg:table-cell'
-            title={report.projectName}
-          >
-            {report.projectName}
-          </TableCell>
-        ) : null}
-        <TableCell className='truncate'>
-          {report.reporterName ?? report.reporterEmail ?? <EmptyValue />}
-        </TableCell>
-        <TableCell>
-          <span className='flex items-center gap-2'>
-            <Badge variant='outline' className={FEEDBACK_STATE_TOKENS[state]}>
-              {FEEDBACK_STATE_LABELS[state]}
-            </Badge>
-            {handled && report.handledById && report.handledByName ? (
-              <PersonAvatar
-                userId={report.handledById}
-                name={report.handledByName}
-                hasPhoto={report.handledByHasPhoto}
-                ariaLabel={handled}
-                size='xs'
-              />
-            ) : null}
-          </span>
-        </TableCell>
-        {mode === 'archive' ? (
-          <TableCell
-            label='Archived'
-            className='text-muted-foreground text-sm whitespace-nowrap'
-          >
-            {report.deletedAt ? (
-              formatRelativeTime(report.deletedAt)
-            ) : (
-              <EmptyValue />
-            )}
-          </TableCell>
-        ) : null}
+        <ListColumnCells columns={columns} cells={CELLS} row={report} />
         {/* State changes live in the sheet and the bulk bar; the only
             row action left is the Archive's Restore. */}
         {mode === 'archive' ? (
@@ -152,5 +95,77 @@ export function FeedbackTableRow({
         ) : null}
       </TableRow>
     </RecordContextMenu>
+  )
+}
+
+/** One cell per column, keyed by column id. */
+const CELLS: ListCells<FeedbackReportRecord, FeedbackColumnId> = {
+  received: report => (
+    <TableCell
+      className='max-md:first-cell:basis-auto'
+      title={
+        formatCalendarDate(report.createdAt, RECEIVED_TITLE_STYLE) ?? undefined
+      }
+    >
+      <span className='block truncate'>
+        {formatRelativeTime(report.createdAt)}
+      </span>
+    </TableCell>
+  ),
+  type: report => (
+    <TableCell>
+      <Badge variant='outline' className={FEEDBACK_TYPE_TOKENS[report.type]}>
+        {FEEDBACK_TYPE_LABELS[report.type]}
+      </Badge>
+    </TableCell>
+  ),
+  message: report => (
+    <TableCell className='max-md:order-first max-md:basis-full'>
+      <span className='block truncate' title={report.message}>
+        {report.message}
+      </span>
+    </TableCell>
+  ),
+  project: report => (
+    <TableCell className='truncate max-md:hidden' title={report.projectName}>
+      {report.projectName}
+    </TableCell>
+  ),
+  from: report => (
+    <TableCell className='truncate'>
+      {report.reporterName ?? report.reporterEmail ?? <EmptyValue />}
+    </TableCell>
+  ),
+  state: report => <StateCell report={report} />,
+  archived: report => (
+    <TableCell
+      label='Archived'
+      className='text-muted-foreground text-sm whitespace-nowrap'
+    >
+      {report.deletedAt ? formatRelativeTime(report.deletedAt) : <EmptyValue />}
+    </TableCell>
+  ),
+}
+
+function StateCell({ report }: { report: FeedbackReportRecord }) {
+  const state = feedbackRowState(report)
+  const handled = feedbackHandledLabel(state, report.handledByName)
+  return (
+    <TableCell>
+      <span className='flex items-center gap-2'>
+        <Badge variant='outline' className={FEEDBACK_STATE_TOKENS[state]}>
+          {FEEDBACK_STATE_LABELS[state]}
+        </Badge>
+        {handled && report.handledById && report.handledByName ? (
+          <PersonAvatar
+            userId={report.handledById}
+            name={report.handledByName}
+            hasPhoto={report.handledByHasPhoto}
+            ariaLabel={handled}
+            size='xs'
+          />
+        ) : null}
+      </span>
+    </TableCell>
   )
 }

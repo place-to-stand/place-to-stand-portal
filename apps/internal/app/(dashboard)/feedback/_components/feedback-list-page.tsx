@@ -78,6 +78,7 @@ export async function FeedbackListPage({
           activeType={type}
           activeState={state}
           basePath={view.basePath}
+          mode={mode}
         />
         <FeedbackTable
           reports={items}

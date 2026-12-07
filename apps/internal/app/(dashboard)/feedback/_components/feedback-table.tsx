@@ -1,5 +1,11 @@
 'use client'
 
+import {
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+} from '@/components/table/list-columns'
+import { feedbackListColumns } from '../_lib/list-columns'
 import { useArchivedToast } from '@/components/table/use-archived-toast'
 
 import { useCallback, useState, useTransition } from 'react'
@@ -176,7 +182,10 @@ export function FeedbackTable({
     : mode === 'archive'
       ? 'No archived reports.'
       : 'No feedback yet.'
-  const columnCount = (showProject ? 7 : 6) + (mode === 'archive' ? 2 : 0)
+  const columns = useListColumns(
+    'feedback',
+    feedbackListColumns({ mode, showProject })
+  )
 
   return (
     <div className='space-y-4'>
@@ -184,31 +193,18 @@ export function FeedbackTable({
         <DeepLinkNotFoundNotice entity='report' onDismiss={clear} />
       ) : null}
       <div className='overflow-hidden rounded-lg border'>
-        {/* Fixed layout: the short columns get widths, Message takes the
-            rest. On a phone the rows stack, led by the message. */}
+        {/* On a phone the rows stack, led by the message. */}
         <RowSelectionProvider selection={selection} entity='feedback'>
           <Table
             density='compact'
             layout='fixed'
             stack
-            className='md:min-w-[48rem]'
+            {...listTableProps(columns, mode === 'archive' ? 32 + 80 : 32)}
           >
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                <TableHead className='w-[13%]'>Received</TableHead>
-                <TableHead className='w-24'>Type</TableHead>
-                <TableHead>Message</TableHead>
-                {showProject ? (
-                  <TableHead className='hidden w-[16%] lg:table-cell'>
-                    Project
-                  </TableHead>
-                ) : null}
-                <TableHead className='w-[15%]'>From</TableHead>
-                <TableHead className='w-28'>State</TableHead>
-                {mode === 'archive' ? (
-                  <TableHead className='w-[12%]'>Archived</TableHead>
-                ) : null}
+                <ListColumnHeads columns={columns} />
                 {mode === 'archive' ? (
                   <TableHead className='w-20 text-right'>Actions</TableHead>
                 ) : null}
@@ -217,7 +213,10 @@ export function FeedbackTable({
             <TableBody>
               {reports.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columnCount} className='p-4'>
+                  <TableCell
+                    colSpan={columns.visible.length + 2}
+                    className='p-4'
+                  >
                     <EmptyState message={emptyMessage} />
                   </TableCell>
                 </TableRow>
@@ -228,7 +227,7 @@ export function FeedbackTable({
                       key={report.id}
                       report={report}
                       mode={mode}
-                      showProject={showProject}
+                      columns={columns}
                       pending={pendingId === report.id}
                       onOpen={() => select(report.id)}
                       onArchive={() =>
