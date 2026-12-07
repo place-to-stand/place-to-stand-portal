@@ -253,7 +253,7 @@ export const CAPABILITIES = {
     description:
       'The Feedback list, a project’s Feedback tab, its feedback settings in the project sheet, and turning a report into a task.',
     roles: ADMIN_ONLY,
-    surfaces: ['app'],
+    surfaces: ['app', 'mcp'],
   },
 
   // Directory

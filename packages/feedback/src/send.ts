@@ -34,7 +34,8 @@ export type FeedbackDraft = {
   email: string
   /** The hidden field people never see; bots fill it in. */
   website: string
-  screenshot: File | null
+  /** The pictures in order, each with where it came from. */
+  images: readonly { file: File; source: 'screenshot' | 'upload' }[]
   consoleLog: readonly ConsoleEntry[] | null
   /** Milliseconds from opening the panel to sending. */
   elapsedMs: number
@@ -102,7 +103,10 @@ export async function sendFeedback(
   set('posthogReplayUrl', draft.replay?.replayUrl)
   const consoleLog = draft.consoleLog ? consoleLogJson(draft.consoleLog) : null
   if (consoleLog) form.set('consoleLog', consoleLog)
-  if (draft.screenshot) form.set('screenshot', draft.screenshot)
+  for (const image of draft.images) {
+    form.append('image', image.file)
+    form.append('imageSource', image.source)
+  }
 
   let response: Response
   try {

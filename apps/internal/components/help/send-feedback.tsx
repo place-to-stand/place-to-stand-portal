@@ -6,6 +6,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
 import dynamic from 'next/dynamic'
@@ -13,6 +14,7 @@ import posthog from 'posthog-js'
 
 import type { SessionReplay } from '@placetostand/feedback'
 import { installFeedbackDiagnostics } from '@placetostand/feedback/diagnostics'
+import { isFeedbackTucked } from '@placetostand/feedback/resume'
 import { postHogSessionReplay } from '@placetostand/feedback/send'
 import { useBusinessName } from '@/components/providers/business-name'
 import { useTheme } from '@/components/providers/theme-provider'
@@ -43,6 +45,8 @@ const FeedbackWidget = dynamic(
 )
 
 /** This browser's PostHog recording, so a report links to what led up to it. */
+const subscribeNothing = () => () => {}
+
 const portalSessionReplay = (): SessionReplay | null =>
   postHogSessionReplay(posthog)
 
@@ -69,6 +73,13 @@ export function SendFeedbackProvider({
   useEffect(() => {
     if (projectId) installFeedbackDiagnostics()
   }, [projectId])
+  // A report left with its screenshot bar up comes back after a page load.
+  const tucked = useSyncExternalStore(
+    subscribeNothing,
+    () => Boolean(projectId && isFeedbackTucked(projectId)),
+    () => false
+  )
+  if (tucked && !loaded) setLoaded(true)
   const value = useMemo(
     () => ({
       available: Boolean(projectId),

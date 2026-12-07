@@ -1,5 +1,5 @@
-import { useId, type Ref } from 'react'
-import { Camera, LoaderCircle, Pencil, SquareTerminal, X } from 'lucide-react'
+import { useId, useState, type Ref } from 'react'
+import { LoaderCircle, SquareTerminal, X } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
 import { Input } from '@placetostand/ui/input'
@@ -8,7 +8,9 @@ import { SegmentedControl } from '@placetostand/ui/segmented-control'
 import { Switch } from '@placetostand/ui/switch'
 import { Textarea } from '@placetostand/ui/textarea'
 
+import { imageFiles } from './image-input'
 import { PANEL_SHELL } from './panel-shell'
+import { ShotList } from './shot-list'
 import type { WidgetAction, WidgetState } from './state'
 import type { FeedbackType } from './types'
 
@@ -22,28 +24,6 @@ const PLACEHOLDERS: Record<FeedbackType, string> = {
   bug: 'What happened? What did you expect?',
   request: 'What would make this better?',
   question: 'What would you like to know?',
-}
-
-/**
- * The screenshot's own shape, at least 4:3: a wide page shows whole at the
- * panel's width (as the editor's zoom expects), a phone's tall one its top.
- */
-const previewAspect = (width: number, height: number) =>
-  Math.max(4 / 3, width / Math.max(1, height))
-
-const PREVIEW_BOX =
-  'relative max-h-[28dvh] w-full overflow-hidden rounded-md border [@media(max-height:720px)]:max-h-[22dvh]'
-
-/** Where the screenshot will be, the same size, while it is being made. */
-function PreviewPlaceholder({ aspect }: { aspect: number }) {
-  return (
-    <div
-      className={`${PREVIEW_BOX} bg-muted flex animate-pulse items-center justify-center`}
-      style={{ aspectRatio: aspect }}
-    >
-      <LoaderCircle className='text-muted-foreground size-5 animate-spin' />
-    </div>
-  )
 }
 
 /** A quiet row for an attachment: what it is, a line under it, its controls. */
@@ -76,7 +56,7 @@ export function Panel({
   dispatch,
   side,
   askEmail,
-  previewUrl,
+  pen,
   canCaptureScreen,
   consoleSummary,
   recipient,
@@ -84,16 +64,20 @@ export function Panel({
   inert,
   thumbRef,
   formRef,
+  onAddShot,
+  onAddImages,
   onCaptureScreen,
   onSend,
   onClose,
+  onCancel,
 }: {
   state: WidgetState
   dispatch: (action: WidgetAction) => void
   side: 'left' | 'right'
   /** False when the site already said who is sending. */
   askEmail: boolean
-  previewUrl: string | null
+  /** The markup pen, for the thumbnails. */
+  pen: string
   canCaptureScreen: boolean
   /** "2 errors, 1 failed request", or null when there is nothing to send. */
   consoleSummary: string | null
@@ -103,28 +87,54 @@ export function Panel({
   hidden: boolean
   /** Out of reach while the editor is over it, even as it shows through. */
   inert?: boolean
-  /** The screenshot's thumbnail, which the editor grows out of. */
-  thumbRef: Ref<HTMLButtonElement>
+  /** Each picture's thumbnail, which the editor grows out of. */
+  thumbRef: (key: number, element: HTMLButtonElement | null) => void
   /** Measured as a report goes, so the thank-you can shrink from its height. */
   formRef: Ref<HTMLFormElement>
+  /** Put the panel away to take another screenshot. */
+  onAddShot: () => void
+  /** Images pasted or dropped into the panel. */
+  onAddImages: (files: File[]) => void
   onCaptureScreen: () => void
   onSend: () => void
+  /** Put away, keeping the draft. */
   onClose: () => void
+  /** Throw the draft away. */
+  onCancel: () => void
 }) {
   const id = useId()
   const set = (patch: Extract<WidgetAction, { kind: 'edit' }>['patch']) =>
     dispatch({ kind: 'edit', patch })
-  const { shot } = state
   const locked = state.sending
+  const [dropping, setDropping] = useState(false)
 
   return (
     <form
       ref={formRef}
-      className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 transition-none duration-200 data-hidden:invisible`}
+      className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 data-dropping:ring-ring/50 transition-none duration-200 data-dropping:ring-[3px] data-hidden:invisible`}
       data-side={side}
       data-hidden={hidden ? '' : undefined}
       inert={hidden || inert}
       aria-labelledby={`${id}-title`}
+      data-dropping={dropping ? '' : undefined}
+      onDragOver={event => {
+        if (locked || !event.dataTransfer.types.includes('Files')) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'copy'
+        setDropping(true)
+      }}
+      onDragLeave={event => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setDropping(false)
+        }
+      }}
+      onDrop={event => {
+        setDropping(false)
+        const files = imageFiles(event.dataTransfer.files)
+        if (locked || !files.length) return
+        event.preventDefault()
+        onAddImages(files)
+      }}
       onSubmit={event => {
         event.preventDefault()
         onSend()
@@ -164,6 +174,12 @@ export function Panel({
         value={state.message}
         disabled={locked}
         onChange={event => set({ message: event.target.value })}
+        onPaste={event => {
+          const files = imageFiles(event.clipboardData.files)
+          if (!files.length) return
+          event.preventDefault()
+          onAddImages(files)
+        }}
         onKeyDown={event => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
             event.preventDefault()
@@ -173,89 +189,19 @@ export function Panel({
       />
 
       <div className='flex flex-col gap-3'>
-        {shot.status === 'capturing' ||
-        (shot.status === 'ready' && !previewUrl) ? (
-          <div className='flex flex-col gap-2'>
-            <PreviewPlaceholder
-              aspect={
-                shot.status === 'ready'
-                  ? previewAspect(
-                      shot.shot.canvas.width,
-                      shot.shot.canvas.height
-                    )
-                  : previewAspect(window.innerWidth, window.innerHeight)
-              }
-            />
-            <AttachmentRow title='Screenshot' caption='Taking it now…' />
-          </div>
-        ) : shot.status === 'ready' && previewUrl ? (
-          <div className='flex flex-col gap-2'>
-            {/* Big enough to read without opening it; the editor grows out of it. */}
-            <button
-              ref={thumbRef}
-              type='button'
-              className={`${PREVIEW_BOX} focus-visible:border-ring focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-[3px] data-[off]:opacity-40`}
-              style={{
-                aspectRatio: previewAspect(
-                  shot.shot.canvas.width,
-                  shot.shot.canvas.height
-                ),
-              }}
-              data-off={state.includeShot ? undefined : ''}
-              aria-label='Mark up the screenshot'
-              onClick={() => dispatch({ kind: 'markup' })}
-            >
-              <img
-                src={previewUrl}
-                alt=''
-                className='size-full object-cover object-top'
-              />
-            </button>
-            <AttachmentRow
-              title={
-                state.marks.length ? 'Screenshot, marked up' : 'Screenshot'
-              }
-              caption='Sent only with your report.'
-            >
-              <RowActionButton
-                type='button'
-                label='Mark up'
-                icon={<Pencil />}
-                onClick={() => dispatch({ kind: 'markup' })}
-              />
-              <Switch
-                aria-label='Include the screenshot'
-                checked={state.includeShot}
-                onCheckedChange={includeShot => set({ includeShot })}
-              />
-            </AttachmentRow>
-          </div>
-        ) : (
-          <AttachmentRow
-            media={
-              <div className='bg-muted text-muted-foreground flex h-10 w-16 shrink-0 items-center justify-center rounded-md'>
-                <Camera className='size-4' />
-              </div>
-            }
-            title='No screenshot'
-            caption={
-              canCaptureScreen
-                ? 'This page can’t be captured directly.'
-                : 'This page can’t be captured.'
-            }
-          >
-            {canCaptureScreen ? (
-              <Button
-                type='button'
-                size='xs'
-                variant='outline'
-                onClick={onCaptureScreen}
-              >
-                Capture screen
-              </Button>
-            ) : null}
-          </AttachmentRow>
-        )}
+        <ShotList
+          shots={state.shots}
+          pen={pen}
+          capturing={state.capture !== null}
+          captureFailed={state.captureFailed}
+          canCaptureScreen={canCaptureScreen}
+          disabled={locked}
+          thumbRef={thumbRef}
+          onMarkup={key => dispatch({ kind: 'markup', key })}
+          onRemove={key => dispatch({ kind: 'removeShot', key })}
+          onAdd={onAddShot}
+          onCaptureScreen={onCaptureScreen}
+        />
 
         {state.type === 'bug' && consoleSummary ? (
           <AttachmentRow
@@ -310,14 +256,14 @@ export function Panel({
       ) : null}
 
       <div className='flex justify-end gap-2'>
-        <Button type='button' variant='ghost' onClick={onClose}>
+        <Button type='button' variant='ghost' onClick={onCancel}>
           Cancel
         </Button>
         <Button
           type='submit'
           disabled={
             locked ||
-            shot.status === 'capturing' ||
+            state.capture !== null ||
             state.message.trim().length === 0
           }
         >

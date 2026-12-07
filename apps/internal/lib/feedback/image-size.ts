@@ -2,6 +2,11 @@ import type { ScreenshotType } from './payload'
 
 /** The widest or tallest screenshot taken in (a 2x 4K screen is 7680). */
 const MAX_SCREENSHOT_SIDE = 8000
+/**
+ * And at most this many pixels: the widget sends none bigger, and six huge
+ * pictures from a tiny file would stall the browser that opens the report.
+ */
+const MAX_SCREENSHOT_PIXELS = 4096 * 4096
 
 const u16be = (b: Uint8Array, i: number) => (b[i]! << 8) | b[i + 1]!
 const u16le = (b: Uint8Array, i: number) => b[i]! | (b[i + 1]! << 8)
@@ -77,6 +82,7 @@ export function isScreenshotSizeAllowed(
     size.width > 0 &&
     size.height > 0 &&
     size.width <= MAX_SCREENSHOT_SIDE &&
-    size.height <= MAX_SCREENSHOT_SIDE
+    size.height <= MAX_SCREENSHOT_SIDE &&
+    size.width * size.height <= MAX_SCREENSHOT_PIXELS
   )
 }

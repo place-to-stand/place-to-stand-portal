@@ -2,8 +2,9 @@
 
 A feedback widget for client websites. A corner button (or the site's own menu
 item) opens a panel with a screenshot of the page already attached. The
-visitor can mark it up (draw, arrow, box, text, hide), leave it out, and send a
-bug, request or question to the portal, where it lands in Feedback.
+visitor can add more screenshots or paste and drop images in (up to six), mark
+any of them up (draw, arrow, box, text, hide) or remove them, and send a bug,
+request or question to the portal, where it lands in Feedback.
 
 It needs a portal to send to: the Place To Stand portal is open source, and
 each project in it has a widget key and a list of websites allowed to send.
@@ -36,12 +37,23 @@ that removes it.
 
 ## Screenshots
 
-Drawn from the page itself (`modern-screenshot`) as the panel opens, with the
-widget left out. Password fields, card fields and anything marked
-`data-feedback-private` are blurred. The screenshot is on for bugs and off for
-requests and questions until the visitor switches it on, and is only sent with
-the report. Where the page can't be drawn, "Capture screen" asks the browser for
-a screen capture instead.
+Drawn from the page itself (`modern-screenshot`), with the widget left out.
+The first is taken as the panel opens. **Add screenshot** puts the panel away
+and shows a small bar at the bottom of the page, above everything else
+(dialogs and sheets included), so the visitor can get the page ready, take the
+next one and repeat: one report can show each step of a flow. Images can also
+be pasted into the message box or dropped on the panel. Password fields, card
+fields and anything marked `data-feedback-private` are blurred. Pictures are
+only sent with the report, each sized so all six fit in one request. Where the
+page can't be drawn, "Capture screen" asks the browser for a screen capture
+instead.
+
+A report in progress (message and pictures) is kept in the browser tab, in
+IndexedDB, until it is sent or cancelled, so a flow across full page loads
+isn't lost; closing the panel keeps it, Cancel throws it away. A site that
+loads the widget only when it is opened can check `isFeedbackTucked(projectKey)`
+from `@placetostand/feedback/resume` on page load and load it straight away, so
+the screenshot bar comes back.
 
 ## Console errors
 
