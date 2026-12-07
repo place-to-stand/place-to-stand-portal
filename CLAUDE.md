@@ -417,6 +417,8 @@ Sep 2026.
 - Archive/restore via setting/clearing `deletedAt`
 - Never hard delete records (preserve historical data): there is no "Delete forever" anywhere (UI, server actions, API, CLI, MCP), only archive and restore
 
+**Email:** every email is a template in `packages/email/src/templates/`, listed in Reference → Emails (`apps/internal/lib/email/catalog.ts`), and sent with `sendEmail`, which takes only a `RenderedEmail` a template made. Supabase sends no mail (one listed exception, `SUPABASE_SENDS`): mint links with `admin.generateLink`, keep its security notices off in `supabase/config.toml` and the hosted project. `scripts/check-emails.mjs` (in `npm run lint`) enforces it.
+
 **Slug-based URLs:**
 
 - Projects: `[clientSlug]/[projectSlug]`

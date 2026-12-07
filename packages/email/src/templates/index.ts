@@ -8,6 +8,11 @@ export {
   passwordResetEmail,
   type PasswordResetEmailArgs,
 } from './password-reset'
+export {
+  twoFactorChangedEmail,
+  type TwoFactorChange,
+  type TwoFactorChangedEmailArgs,
+} from './two-factor-changed'
 export { portalInviteEmail, type PortalInviteEmailArgs } from './portal-invite'
 export {
   auditNotificationEmail,

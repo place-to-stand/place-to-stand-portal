@@ -9,6 +9,8 @@ import {
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
 
+import { notifyTwoFactorChanged } from '../_actions/auth-emails'
+
 // A hard navigation, as after sign-in: the server must read the new session
 // cookie (now aal2), and a client transition can keep the stale one.
 const go = (path: string) => window.location.assign(path)
@@ -26,7 +28,14 @@ export function TwoFactorStep({
   return step === 'code' ? (
     <TwoFactorCodeForm mfa={mfa} onDone={() => go(next)} />
   ) : (
-    <TwoFactorSetupForm mfa={mfa} issuer={issuer} onDone={() => go(next)} />
+    <TwoFactorSetupForm
+      mfa={mfa}
+      issuer={issuer}
+      onDone={() => {
+        // Before the navigation, which would cut the request off.
+        void notifyTwoFactorChanged('added').finally(() => go(next))
+      }}
+    />
   )
 }
 

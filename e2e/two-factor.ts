@@ -27,7 +27,7 @@ function base32Bytes(secret: string) {
 }
 
 /** The current 6-digit code for a TOTP secret (RFC 6238, SHA-1, 30 s). */
-function totpCode(secret: string, now = Date.now()) {
+export function totpCode(secret: string, now = Date.now()) {
   const counter = Buffer.alloc(8)
   counter.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)))
   const hash = createHmac('sha1', base32Bytes(secret)).update(counter).digest()

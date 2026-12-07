@@ -1,6 +1,11 @@
 import 'server-only'
 
-import { renderAuthEmail, type AuthEmail, type PortalName } from '@pts/email'
+import {
+  renderAuthEmail,
+  type AuthEmail,
+  type PortalName,
+  type TwoFactorChange,
+} from '@pts/email'
 
 import { getEmailSender } from '@/lib/business/identity'
 import { sendEmail } from '@/lib/email/send'
@@ -31,6 +36,20 @@ export async function sendPasswordChangedEmail(to: string) {
   await deliver(to, { kind: 'password-changed' })
 }
 
+/**
+ * Confirms a change to the account's authenticator apps that has already
+ * happened. Replaces Supabase's `mfa_factor_enrolled` / `mfa_factor_unenrolled`
+ * notices, which are off (`supabase/config.toml`). `portal` is where the
+ * account signs in: an admin's reset can be of a client's apps.
+ */
+export async function sendTwoFactorChangedEmail(
+  to: string,
+  change: TwoFactorChange,
+  portal: AuthEmailPortal = 'internal'
+) {
+  await deliver(to, { kind: 'two-factor-changed', change }, portal)
+}
+
 async function deliver(
   to: string,
   auth: AuthEmail,
@@ -38,12 +57,5 @@ async function deliver(
 ) {
   const { from, replyTo, brand } = await getEmailSender()
   const email = renderAuthEmail(auth, portal, replyTo, brand)
-  await sendEmail({
-    from,
-    to,
-    replyTo,
-    subject: email.subject,
-    text: email.text,
-    html: email.html,
-  })
+  await sendEmail({ from, to, replyTo, email })
 }

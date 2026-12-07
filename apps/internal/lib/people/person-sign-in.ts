@@ -6,7 +6,10 @@ import type { AppUser } from '@/lib/auth/session'
 import { assertAdmin } from '@/lib/auth/permissions'
 import { db } from '@/lib/db'
 import { contacts, users } from '@/lib/db/schema'
-import { sendPasswordResetEmail } from '@/lib/email/auth-emails'
+import {
+  sendPasswordResetEmail,
+  sendTwoFactorChangedEmail,
+} from '@/lib/email/auth-emails'
 import { appOrigin } from '@/lib/app-origin'
 import { serverEnv } from '@/lib/env.server'
 import { getSupabaseServiceClient } from '@/lib/supabase/service'
@@ -126,6 +129,8 @@ export async function resetPersonTwoFactor(
     return { error: 'Apps removed, but unable to sign them out. Try again.' }
   }
 
+  if (apps.length > 0) await sendResetNotice(person.userId)
+
   const event = userUpdatedEvent({
     fullName: person.name,
     changedFields: ['two-factor sign-in'],
@@ -141,4 +146,27 @@ export async function resetPersonTwoFactor(
     metadata: event.metadata,
   })
   return {}
+}
+
+/**
+ * Tells the person their apps were removed. Supabase's own notices are off
+ * (`supabase/config.toml`), so this is the only one.
+ * Logged, not returned: the reset already happened.
+ */
+async function sendResetNotice(userId: string) {
+  try {
+    const [signIn] = await db
+      .select({ email: users.email, role: users.role })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+    if (!signIn) return
+    await sendTwoFactorChangedEmail(
+      signIn.email,
+      'reset',
+      signIn.role === 'CLIENT' ? 'client' : 'internal'
+    )
+  } catch (error) {
+    console.error('Failed to send two-factor reset email', error)
+  }
 }

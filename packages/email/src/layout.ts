@@ -155,11 +155,25 @@ export type EmailLayoutArgs = {
 const DEFAULT_FOOTER_LEAD =
   "If you weren't expecting this message you can ignore it, or reply to"
 
+/**
+ * Only this file can make a `RenderedEmail`: the symbol is never exported, so
+ * an object literal elsewhere can't satisfy the type. That makes every send
+ * (`sendEmail` in both apps takes one) go through a layout here, and so
+ * through a template in `templates/` listed in Reference → Emails
+ * (`scripts/check-emails.mjs`).
+ */
+declare const rendered: unique symbol
+
 export type RenderedEmail = {
   subject: string
   text: string
   html: string
+  readonly [rendered]: true
 }
+
+/** The one place the brand is applied. */
+const stamp = (email: Omit<RenderedEmail, typeof rendered>): RenderedEmail =>
+  email as RenderedEmail
 
 /**
  * Both parts are built from the same content so they can't drift.
@@ -182,7 +196,7 @@ export function renderEmail(
     brand,
   }: EmailLayoutArgs
 ): RenderedEmail {
-  return {
+  return stamp({
     subject,
     text: renderText({
       heading,
@@ -203,7 +217,7 @@ export function renderEmail(
       replyTo,
       brand,
     }),
-  }
+  })
 }
 
 function renderText({
@@ -522,7 +536,7 @@ export function renderRichEmail(
     `${lead} ${replyTo}.`,
   ].join('\n')
 
-  return {
+  return stamp({
     subject,
     text,
     html: renderShell({
@@ -533,5 +547,5 @@ export function renderRichEmail(
       replyTo,
       brand,
     }),
-  }
+  })
 }

@@ -264,14 +264,39 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
-# Supabase's own password-changed notice is off because we send our own from
-# `@pts/email` — see `passwordChangedEmail`. Leaving both on means two messages
-# for one event, and the stock one is the unbranded, "contact support" copy this
-# replaces.
+# Supabase's own security notices are all off: every email the portals send
+# is one of our templates in `@pts/email`, listed in Reference → Emails
+# (`scripts/check-emails.mjs` fails on a notice left on here). Leaving both on
+# means two messages for one event, and the stock ones are the unbranded
+# "contact support" copy.
 #
-# This setting is local only. The hosted projects need the same notification
-# disabled under Authentication → Emails, or production still sends both.
+# Ours: password changed (`passwordChangedEmail`), an authenticator app added,
+# removed or reset (`twoFactorChangedEmail`). Google is linked only during a
+# client's own first setup and no one has a phone sign-in, so those have none.
+# A sign-in email change confirms from both addresses, which says enough.
+#
+# These settings are local only. The hosted projects need the same
+# notifications off under Authentication → Emails → Security, or production
+# still sends both.
 [auth.email.notification.password_changed]
+enabled = false
+
+[auth.email.notification.email_changed]
+enabled = false
+
+[auth.email.notification.phone_changed]
+enabled = false
+
+[auth.email.notification.identity_linked]
+enabled = false
+
+[auth.email.notification.identity_unlinked]
+enabled = false
+
+[auth.email.notification.mfa_factor_enrolled]
+enabled = false
+
+[auth.email.notification.mfa_factor_unenrolled]
 enabled = false
 
 [auth.sms]

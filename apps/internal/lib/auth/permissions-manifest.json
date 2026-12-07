@@ -1,6 +1,13 @@
 [
   {
     "type": "action",
+    "name": "notifyTwoFactorChanged",
+    "file": "apps/internal/app/(auth)/_actions/two-factor-notice.ts",
+    "kind": "public",
+    "capability": null
+  },
+  {
+    "type": "action",
     "name": "completePasswordReset",
     "file": "apps/internal/app/(auth)/_actions/update-password.ts",
     "kind": "capability",

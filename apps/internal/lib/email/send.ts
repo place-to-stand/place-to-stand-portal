@@ -1,5 +1,7 @@
 import 'server-only'
 
+import type { RenderedEmail } from '@pts/email'
+
 import { getResendClient } from '@/lib/email/resend'
 
 type OutboundEmail = {
@@ -7,9 +9,8 @@ type OutboundEmail = {
   to: string | string[]
   cc?: string[]
   replyTo?: string
-  subject: string
-  text: string
-  html: string
+  /** From a template in `@pts/email`: nothing else can make one. */
+  email: RenderedEmail
   /**
    * Resend deduplicates sends that share a key for 24 hours. Pass one when a
    * caller may legitimately retry after a lost response, so the retry cannot
@@ -50,9 +51,9 @@ async function sendViaResend(message: OutboundEmail): Promise<void> {
       to: message.to,
       cc: message.cc?.length ? message.cc : undefined,
       replyTo: message.replyTo,
-      subject: message.subject,
-      text: message.text,
-      html: message.html,
+      subject: message.email.subject,
+      text: message.email.text,
+      html: message.email.html,
     },
     message.idempotencyKey
       ? { idempotencyKey: message.idempotencyKey }
@@ -79,9 +80,9 @@ async function sendViaMailpit(message: OutboundEmail): Promise<void> {
           ? { Cc: message.cc.map(email => ({ Email: email })) }
           : {}),
         ...(message.replyTo ? { ReplyTo: [{ Email: message.replyTo }] } : {}),
-        Subject: message.subject,
-        Text: message.text,
-        HTML: message.html,
+        Subject: message.email.subject,
+        Text: message.email.text,
+        HTML: message.email.html,
       }),
     })
   } catch (cause) {

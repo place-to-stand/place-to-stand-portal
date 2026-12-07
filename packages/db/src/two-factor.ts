@@ -1,5 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 
+import type { DbClient } from './client'
+
 /**
  * Two-factor sign-in, in one place for both portals and the token surfaces.
  *
@@ -30,6 +32,21 @@ export type SignInStep = 'code' | 'setup'
  */
 export const hasTwoFactorSql = (userIdSql: SQL): SQL<boolean> =>
   sql<boolean>`exists (select 1 from auth.mfa_factors f where f.user_id = ${userIdSql} and f.factor_type = 'totp' and f.status = 'verified')`
+
+/**
+ * The user verified an authenticator app in the last ten minutes, on the
+ * database clock. Verifying is what stamps `updated_at`, so this is how a
+ * "you added an app" notice proves the change the browser says it made.
+ */
+export async function addedTwoFactorRecently(
+  db: DbClient,
+  userId: string
+): Promise<boolean> {
+  const [row] = await db.execute<{ ok: boolean }>(
+    sql`select exists (select 1 from auth.mfa_factors f where f.user_id = ${userId}::uuid and f.factor_type = 'totp' and f.status = 'verified' and f.updated_at > now() - interval '10 minutes') as ok`
+  )
+  return row?.ok === true
+}
 
 /**
  * The step a session still owes. `aal` comes from a token whose signature has
