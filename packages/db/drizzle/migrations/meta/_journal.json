@@ -1058,6 +1058,20 @@
       "when": 1796423243991,
       "tag": "0151_ms_risk_expires_on",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1796673470891,
+      "tag": "0152_security_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796673472420,
+      "tag": "0153_security_notice_triggers",
+      "breakpoints": true
     }
   ]
 }

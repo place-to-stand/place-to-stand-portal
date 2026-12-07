@@ -20,7 +20,6 @@ import { useBusinessName } from '@/components/providers/business-name'
 import { toast } from '@/components/ui/use-toast'
 import type { AppUser } from '@/lib/auth/session'
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
-import { notifyTwoFactorChanged } from '@/app/(auth)/_actions/two-factor-notice'
 
 const QUERY_KEY = ['twoFactorApps'] as const
 
@@ -51,7 +50,6 @@ export function AccountSecurity({ user }: { user: AppUser }) {
       return app
     },
     onSuccess: async app => {
-      void notifyTwoFactorChanged('removed')
       toast({ title: `${app.name} removed` })
       await queryClient.invalidateQueries({ queryKey: QUERY_KEY })
     },
@@ -135,7 +133,6 @@ export function AccountSecurity({ user }: { user: AppUser }) {
         onAdded={() => {
           setAdding(false)
           toast({ title: 'Authenticator app added' })
-          void notifyTwoFactorChanged('added')
           void queryClient.invalidateQueries({ queryKey: QUERY_KEY })
         }}
       />

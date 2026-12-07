@@ -1,13 +1,6 @@
 [
   {
     "type": "action",
-    "name": "notifyTwoFactorChanged",
-    "file": "apps/internal/app/(auth)/_actions/two-factor-notice.ts",
-    "kind": "public",
-    "capability": null
-  },
-  {
-    "type": "action",
     "name": "completePasswordReset",
     "file": "apps/internal/app/(auth)/_actions/update-password.ts",
     "kind": "capability",
@@ -1445,6 +1438,13 @@
     "type": "route",
     "name": "GET /api/cron/retry-submission-emails",
     "file": "apps/internal/app/api/cron/retry-submission-emails/route.ts",
+    "kind": "token",
+    "capability": null
+  },
+  {
+    "type": "route",
+    "name": "GET /api/cron/security-notices",
+    "file": "apps/internal/app/api/cron/security-notices/route.ts",
     "kind": "token",
     "capability": null
   },

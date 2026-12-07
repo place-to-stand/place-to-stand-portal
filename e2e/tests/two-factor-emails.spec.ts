@@ -1,11 +1,16 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { expect, test } from '@playwright/test'
 
 import { totpCode } from '../two-factor'
 
 /**
  * Authenticator app changes send our own emails (Reference → Emails), and
- * Supabase's stock notices stay off. Reads local Supabase's Mailpit.
- * Writes: E2E_WRITES only, local only.
+ * Supabase's stock notices stay off. The database records each change
+ * (triggers on auth.mfa_factors) and the every-minute job mails it; this
+ * runs the job itself, with CRON_SECRET from apps/internal/.env.local.
+ * Reads local Supabase's Mailpit. Writes: E2E_WRITES only, local only.
  */
 
 test.skip(!process.env.E2E_WRITES, 'set E2E_WRITES=1 on a throwaway database')
@@ -21,13 +26,30 @@ async function countMail(to: string, subject: string): Promise<number> {
   return body.messages_count
 }
 
+function cronSecret(): string {
+  const file = path.join(__dirname, '../../apps/internal/.env.local')
+  const match = readFileSync(file, 'utf8').match(/^CRON_SECRET=(.+)$/m)
+  if (!match) throw new Error('Set CRON_SECRET in apps/internal/.env.local')
+  return match[1].replace(/^"|"$/g, '')
+}
+
+/** Runs the every-minute job that mails the recorded notices. */
+async function runNoticeJob(baseURL: string | undefined) {
+  const response = await fetch(`${baseURL}/api/cron/security-notices`, {
+    headers: { Authorization: `Bearer ${cronSecret()}` },
+  })
+  expect(response.ok).toBe(true)
+}
+
 const ADDED = 'An authenticator app was added to your account'
 const REMOVED = 'An authenticator app was removed from your account'
 
 test('adding and removing an authenticator app each send our email', async ({
   page,
+  baseURL,
 }) => {
   // Global setup set the first app up on the two-factor step.
+  await runNoticeJob(baseURL)
   await expect.poll(() => countMail(admin, ADDED)).toBeGreaterThan(0)
   const added = await countMail(admin, ADDED)
   const removed = await countMail(admin, REMOVED)
@@ -41,6 +63,7 @@ test('adding and removing an authenticator app each send our email', async ({
   await dialog.getByLabel('6-digit code').fill(totpCode(secret))
   await dialog.getByRole('button', { name: 'Turn on' }).click()
   await expect(dialog).toBeHidden()
+  await runNoticeJob(baseURL)
   await expect.poll(() => countMail(admin, ADDED)).toBe(added + 1)
 
   const backup = page.getByRole('button', {
@@ -49,6 +72,7 @@ test('adding and removing an authenticator app each send our email', async ({
   await backup.click()
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(backup).toBeHidden()
+  await runNoticeJob(baseURL)
   await expect.poll(() => countMail(admin, REMOVED)).toBe(removed + 1)
 
   // Supabase's own notices are off (supabase/config.toml).

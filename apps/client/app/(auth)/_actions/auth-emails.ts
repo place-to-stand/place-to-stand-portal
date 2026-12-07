@@ -3,16 +3,10 @@
 import { z } from 'zod'
 
 import {
-  isOwnTwoFactorChange,
-  shouldSendTwoFactorNotice,
-} from '@pts/server/two-factor-notice'
-
-import {
   assertAuthEmailConfigured,
   sendMagicLinkEmail,
   sendPasswordChangedEmail,
   sendPasswordResetEmail,
-  sendTwoFactorChangedEmail,
 } from '@/lib/email/auth-emails'
 import { allowAuthEmail } from '@/lib/auth/throttle'
 import { appOrigin } from '@/lib/app-origin'
@@ -76,27 +70,6 @@ export async function notifyPasswordChanged(): Promise<AuthEmailResult> {
   }
 
   return GENERIC_RESULT
-}
-
-/**
- * Mails the signed-in person that they added or removed an authenticator
- * app. Same shape as `notifyPasswordChanged`: the browser made the change, so
- * the notice is asked for, and `shouldSendTwoFactorNotice` checks the ask.
- */
-// permission: public — mails only the signed-in session's own address, never one the caller names
-export async function notifyTwoFactorChanged(change: unknown): Promise<void> {
-  if (!isOwnTwoFactorChange(change)) return
-  try {
-    const {
-      data: { user },
-      error,
-    } = await getSupabaseServerClient().auth.getUser()
-    if (error || !user?.email) return
-    if (!(await shouldSendTwoFactorNotice(user.id, change))) return
-    await sendTwoFactorChangedEmail(user.email, change)
-  } catch (cause) {
-    console.error('Unable to send two-factor changed email', cause)
-  }
 }
 
 /**

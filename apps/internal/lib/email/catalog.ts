@@ -177,10 +177,7 @@ export function buildEmailTemplateCatalog({
       replyTo,
       brand,
       authVariants,
-      delivery: {
-        internal: INTERNAL_SDK_DELIVERY,
-        both: `Admin: ${INTERNAL_SDK_DELIVERY}. Client: ${CLIENT_HTTP_DELIVERY}.`,
-      },
+      delivery: { internal: INTERNAL_SDK_DELIVERY },
     }),
     {
       id: 'portal-invite',

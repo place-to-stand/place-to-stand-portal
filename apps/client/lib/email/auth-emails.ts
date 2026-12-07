@@ -6,7 +6,6 @@ import {
   sendEmail,
   type AuthEmail,
   type TransportConfig,
-  type TwoFactorChange,
 } from '@pts/email'
 
 import { emailBrandForBusiness, getBusiness } from '@/lib/business'
@@ -35,18 +34,6 @@ export async function sendMagicLinkEmail(
  */
 export async function sendPasswordChangedEmail(to: string): Promise<void> {
   await deliver(to, { kind: 'password-changed' })
-}
-
-/**
- * Confirms a change to the account's authenticator apps that has already
- * happened. Replaces Supabase's `mfa_factor_enrolled` / `mfa_factor_unenrolled`
- * notices, which are off (`supabase/config.toml`).
- */
-export async function sendTwoFactorChangedEmail(
-  to: string,
-  change: TwoFactorChange
-): Promise<void> {
-  await deliver(to, { kind: 'two-factor-changed', change })
 }
 
 /**

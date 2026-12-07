@@ -11,8 +11,6 @@ export {
   EMAIL_FONTS,
   escapeHtml,
   formatExpiryWindow,
-  renderEmail,
-  renderRichEmail,
   type EmailAction,
   type EmailBrand,
   type EmailLogo,

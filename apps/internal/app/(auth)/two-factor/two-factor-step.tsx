@@ -8,8 +8,6 @@ import {
 
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
 
-import { notifyTwoFactorChanged } from '../_actions/two-factor-notice'
-
 export function TwoFactorStep({
   step,
   next,
@@ -27,13 +25,6 @@ export function TwoFactorStep({
   return step === 'code' ? (
     <TwoFactorCodeForm mfa={mfa} onDone={onDone} />
   ) : (
-    <TwoFactorSetupForm
-      mfa={mfa}
-      issuer={issuer}
-      onDone={() => {
-        // Before the navigation, which would cut the request off.
-        void notifyTwoFactorChanged('added').finally(() => onDone())
-      }}
-    />
+    <TwoFactorSetupForm mfa={mfa} issuer={issuer} onDone={onDone} />
   )
 }

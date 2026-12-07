@@ -9,7 +9,6 @@ import { formatCalendarDate } from '@placetostand/ui/dates'
 import { listTwoFactorApps, type TwoFactorApp } from '@pts/portal-ui/two-factor'
 import { TwoFactorAddAppDialog } from '@pts/portal-ui/two-factor-dialog'
 
-import { notifyTwoFactorChanged } from '@/app/(auth)/_actions/auth-emails'
 import { getSupabaseBrowserClient } from '@/lib/supabase/client'
 
 /**
@@ -61,7 +60,6 @@ export function TwoFactorApps({
     setRemovingId(app.id)
     const { error } = await mfa.unenroll({ factorId: app.id })
     setRemovingId(null)
-    if (!error) void notifyTwoFactorChanged('removed')
     setNotice(
       error ? `Couldn’t remove ${app.name}. Try again.` : `${app.name} removed.`
     )
@@ -138,7 +136,6 @@ export function TwoFactorApps({
         onAdded={() => {
           setAdding(false)
           setNotice('Authenticator app added.')
-          void notifyTwoFactorChanged('added')
           void load()
         }}
       />

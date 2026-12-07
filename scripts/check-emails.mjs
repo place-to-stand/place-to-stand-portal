@@ -16,7 +16,9 @@
  *     `signInWithOtp`, `inviteUserByEmail`, `signUp`, `auth.resend`,
  *     `reauthenticate`, or `updateUser` with an `email`): mint the link with
  *     `admin.generateLink` and send it with a template instead,
- *   - or supabase/config.toml leaves one of Supabase's own security notices on.
+ *   - or supabase/config.toml leaves on a Supabase notice one of our
+ *     templates replaces (password changed, authenticator app added or
+ *     removed).
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -37,7 +39,7 @@ for (const file of readdirSync(join(root, templatesDir))) {
   if (!file.endsWith('.ts') || file === 'index.ts') continue
   const source = read(`${templatesDir}/${file}`)
   // Shared helpers (audit-shared.ts, submission-shared.ts) make no email.
-  if (!/export function \w+Email\(/.test(source)) continue
+  if (!/\b(renderEmail|renderRichEmail)\(/.test(source)) continue
   if (!catalog.includes(`'${templatesDir}/${file}'`)) {
     problems.push(
       `${templatesDir}/${file}: not in Reference → Emails. Add an entry with source '${templatesDir}/${file}' to apps/internal/lib/email/catalog.ts.`
@@ -55,7 +57,7 @@ const SKIP_DIRS = new Set([
   'drizzle',
 ])
 const isSource = file =>
-  /\.(ts|tsx|mts|mjs|js)$/.test(file) &&
+  /\.(ts|tsx|mts|cts|mjs|cjs|js|jsx)$/.test(file) &&
   !/\.test\.(ts|tsx|mts|mjs)$/.test(file) &&
   !file.endsWith('.d.ts')
 
@@ -73,7 +75,7 @@ const SELF = 'scripts/check-emails.mjs'
 /** [pattern, files allowed to match, what to do instead]. */
 const RULES = [
   [
-    /from ['"]resend['"]|require\(['"]resend['"]\)/,
+    /from ['"]resend['"]|(require|import)\(['"]resend['"]\)/,
     ['apps/internal/lib/email/resend.ts'],
     'Send with `sendEmail` (apps/internal/lib/email/send.ts).',
   ],
@@ -98,6 +100,11 @@ const RULES = [
     'Write a template in packages/email/src/templates/ and list it in Reference → Emails.',
   ],
   [
+    /\bas\s+(unknown\s+as\s+)?RenderedEmail\b/,
+    ['packages/email/src/layout.ts'],
+    'Only a template makes a RenderedEmail: write one in packages/email/src/templates/.',
+  ],
+  [
     /\b(resetPasswordForEmail|signInWithOtp|inviteUserByEmail|reauthenticate)\(|\.auth\.(resend|signUp)\(/,
     [],
     'Supabase would send its own mail: mint the link with `admin.generateLink` and send it with a template.',
@@ -114,7 +121,10 @@ function updatesEmail(source) {
       if (source[end] === '(') depth++
       else if (source[end] === ')' && --depth === 0) break
     }
-    const args = source.slice(match.index, end)
+    // `data: { … }` is user metadata, which sends nothing.
+    const args = source
+      .slice(match.index, end)
+      .replace(/\bdata\s*:\s*\{[^{}]*\}/g, '')
     if (/[{,]\s*email\s*[:,}]|\.\.\.\([^)]*\{\s*email\b/.test(args)) {
       hits.push(match.index)
     }
@@ -124,26 +134,56 @@ function updatesEmail(source) {
 
 /**
  * Mail Supabase still sends, each with why. Keep this short: every entry is
- * an email that isn't one of our templates.
+ * an email that isn't one of our templates. Keyed by the file that causes
+ * it, where one does.
  */
 const SUPABASE_SENDS = new Map([
   [
     'apps/internal/app/(dashboard)/_actions/update-profile.ts',
-    'Changing your own sign-in email in Account → Profile: Supabase mails the confirmation links. Its admin API can only mint a link that completes the change from the current address alone, so it stays with Supabase for now.',
+    'Changing your own sign-in email in Account → Profile: Supabase mails the confirmation links. Its admin API can only mint a link that completes the change from the current address alone (owner chose to keep it, Dec 7 2026).',
+  ],
+  [
+    'supabase/config.toml',
+    'Supabase notices with no template of ours: email or phone changed, Google linked or unlinked. Left as the hosted project sets them, rather than turned off unreplaced.',
   ],
 ])
 
-const lineOf = (source, index) => source.slice(0, index).split('\n').length
-
 /**
  * Comments blanked (newlines kept, so line numbers hold): a doc comment may
- * name what it avoids. Only block comments and whole-line `//`, so a `//`
- * inside a URL string survives.
+ * name what it avoids. Reads strings and template literals as strings, so a
+ * `/*` or `//` inside one is left alone.
  */
-const withoutComments = source =>
-  source
-    .replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '))
-    .replace(/^\s*\/\/.*$/gm, '')
+function withoutComments(source) {
+  let out = ''
+  let i = 0
+  while (i < source.length) {
+    const c = source[i]
+    const next = source[i + 1]
+    if (c === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i++
+    } else if (c === '/' && next === '*') {
+      const end = source.indexOf('*/', i + 2)
+      const stop = end < 0 ? source.length : end + 2
+      out += source.slice(i, stop).replace(/[^\n]/g, ' ')
+      i = stop
+    } else if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1
+      while (j < source.length && source[j] !== c) {
+        if (source[j] === '\\') j++
+        else if (c !== '`' && source[j] === '\n') break
+        j++
+      }
+      out += source.slice(i, j + 1)
+      i = j + 1
+    } else {
+      out += c
+      i++
+    }
+  }
+  return out
+}
+
+const lineOf = (source, index) => source.slice(0, index).split('\n').length
 
 for (const dir of SCAN) {
   for (const path of walk(join(root, dir))) {
@@ -168,13 +208,11 @@ for (const dir of SCAN) {
   }
 }
 
-// 5. Supabase's own security notices are off.
+// 5. Supabase's own notices are off where a template of ours replaces them.
+// Its others (email_changed, phone_changed, identity_linked,
+// identity_unlinked) have no template of ours and stay Supabase's.
 const NOTIFICATIONS = [
   'password_changed',
-  'email_changed',
-  'phone_changed',
-  'identity_linked',
-  'identity_unlinked',
   'mfa_factor_enrolled',
   'mfa_factor_unenrolled',
 ]

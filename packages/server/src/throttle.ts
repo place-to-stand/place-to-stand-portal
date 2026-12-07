@@ -53,18 +53,6 @@ const INVOICE_CHECKOUT: AttemptPolicy = {
   label: 'Invoice checkout throttled',
 }
 
-/**
- * A security notice a signed-in person asks for about their own account
- * (an authenticator app added or removed). It only ever mails their own
- * address, so this caps a loop rather than guarding anyone else.
- */
-const SECURITY_NOTICE: AttemptPolicy = {
-  kind: 'security-notice',
-  perSubjectLimit: 5,
-  perIpLimit: 20,
-  label: 'Security notice throttled',
-}
-
 /** Shown when sign-in is refused. Says nothing about whether the account exists. */
 export const SIGN_IN_THROTTLED_MESSAGE =
   'Too many attempts to sign in. Try again in a few minutes.'
@@ -121,11 +109,6 @@ export async function allowAuthEmail(email: string): Promise<boolean> {
  */
 export async function allowPasswordSignIn(email: string): Promise<boolean> {
   return allowAttempt(PASSWORD_SIGN_IN, normaliseEmail(email))
-}
-
-/** Call before mailing a signed-in user (by auth id) about their own account. */
-export async function allowSecurityNotice(userId: string): Promise<boolean> {
-  return allowAttempt(SECURITY_NOTICE, userId)
 }
 
 /** Call before creating a PaymentIntent for a shared invoice. */
