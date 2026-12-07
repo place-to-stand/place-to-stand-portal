@@ -13,10 +13,10 @@ const EVERY_MS = 10_000
  * 15 minutes for pages nobody has open.)
  */
 export function RunSync({
-  companyId,
+  contractId,
   running,
 }: {
-  companyId: string
+  contractId: string
   running: boolean
 }) {
   const router = useRouter()
@@ -24,14 +24,14 @@ export function RunSync({
   useEffect(() => {
     if (!running) return
     const timer = setInterval(() => {
-      void syncManagedRuns(companyId)
+      void syncManagedRuns(contractId)
         .then(({ finished, progressed }) => {
           if (finished || progressed) router.refresh()
         })
         .catch(() => {})
     }, EVERY_MS)
     return () => clearInterval(timer)
-  }, [companyId, router, running])
+  }, [contractId, router, running])
 
   return null
 }

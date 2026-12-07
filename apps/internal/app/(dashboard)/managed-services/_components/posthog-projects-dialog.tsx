@@ -24,12 +24,12 @@ type Row = { id: string; name: string }
 
 /** A monitored project's PostHog projects, by id (PostHog has no link yet). */
 export function PosthogProjectsDialog({
-  companyId,
+  contractId,
   project,
   open,
   onOpenChange,
 }: {
-  companyId: string
+  contractId: string
   project: { projectId: string; name: string; posthog: Row[] }
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -46,7 +46,7 @@ export function PosthogProjectsDialog({
     startTransition(async () => {
       const posthog = rows.filter(r => r.id.trim() || r.name.trim())
       const result = await savePosthogProjects({
-        companyId,
+        contractId,
         projectId: project.projectId,
         posthog,
       })

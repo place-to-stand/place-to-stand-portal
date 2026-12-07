@@ -6,6 +6,7 @@ import { Badge } from '@placetostand/ui/badge'
 import { BADGE_TINTS } from '@placetostand/ui/badge-tints'
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { EmptyState } from '@placetostand/ui/empty-state'
+import { msSelectionLabel } from '@/lib/managed-services/run-areas'
 import {
   Table,
   TableBody,
@@ -18,7 +19,6 @@ import {
 import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
 import { MS_CADENCE_LABELS } from '@/lib/managed-services/schedule'
 import {
-  msKindsLabel,
   msNextRun,
   type MsPlannedRun,
   type MsSchedule,
@@ -65,12 +65,12 @@ function RunStateBadge({ run }: { run: MsPlannedRun }) {
  * although its overlap rule skips it.
  */
 export function ScheduleView({
-  companyId,
+  contractId,
   schedules,
   undecided,
   upcoming,
 }: {
-  companyId: string
+  contractId: string
   schedules: MsSchedule[]
   undecided: string[]
   upcoming: MsPlannedRun[]
@@ -80,7 +80,11 @@ export function ScheduleView({
   const [open, setOpen] = useState<MsPlannedRun | null>(null)
   const byId = new Map(schedules.map(s => [s.id, s]))
   const names = (ids: string[]) =>
-    ids.map(id => msKindsLabel(byId.get(id)?.kinds ?? [])).join(', ')
+    ids
+      .map(id =>
+        byId.get(id) ? msSelectionLabel(byId.get(id)!.selection) : ''
+      )
+      .join(', ')
 
   const edit = (schedule: MsSchedule | undefined) => {
     if (!schedule) return
@@ -112,7 +116,7 @@ export function ScheduleView({
                     className={CLICKABLE_ROW_CLASS}
                   >
                     <TableCell className='truncate font-medium'>
-                      {msKindsLabel(s.kinds)}
+                      {msSelectionLabel(s.selection)}
                     </TableCell>
                     <TableCell>{MS_CADENCE_LABELS[s.cadence]}</TableCell>
                     <TableCell className='text-muted-foreground'>
@@ -181,7 +185,7 @@ export function ScheduleView({
                       </TableCell>
                       <TableCell>
                         <span className='block truncate'>
-                          {msKindsLabel(run.kinds)}
+                          {msSelectionLabel(run.selection)}
                         </span>
                         {run.overlaps.length && run.state !== 'cancelled' ? (
                           <span className='text-muted-foreground block truncate text-xs'>
@@ -209,7 +213,7 @@ export function ScheduleView({
       ) : null}
 
       <ScheduledRunDialog
-        companyId={companyId}
+        contractId={contractId}
         run={open}
         schedules={schedules}
         onClose={() => setOpen(null)}
@@ -217,7 +221,7 @@ export function ScheduleView({
       />
 
       <ScheduleDialog
-        companyId={companyId}
+        contractId={contractId}
         schedules={schedules}
         editing={editing}
         open={editOpen}

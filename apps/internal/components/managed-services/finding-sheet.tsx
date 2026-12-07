@@ -9,6 +9,8 @@ import { SheetFormFooter } from '@/components/sheets/sheet-form-footer'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { SheetNoticeSlot } from '@/components/sheets/sheet-notice-slot'
 import { SheetPresence } from '@/components/sheets/sheet-presence'
+import { MemoryRecordRow } from '@/components/managed-services/ms-record-rows'
+import { EntityList } from '@/components/sheets/entity-list'
 import { Form } from '@/components/ui/form'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useSheetFormControls } from '@/lib/hooks/use-sheet-form-controls'
@@ -17,6 +19,7 @@ import type { MsFindingDetail } from '@/lib/managed-services/types'
 import type { SheetSaveMode } from '@/lib/sheets/save-mode'
 
 import { FindingDecisionFields } from './finding-decision-fields'
+import { FindingTaskSection } from './finding-task-section'
 import {
   FindingEvidence,
   FindingHistory,
@@ -105,13 +108,22 @@ export function FindingSheet({
                 <SheetNoticeSlot />
                 <FindingSummary finding={finding} />
                 <Separator />
+                <FindingEvidence finding={finding} />
+                <Separator />
+                <FindingTaskSection finding={finding} disabled={isSaving} />
+                <Separator />
                 <FindingDecisionFields
                   form={form}
                   finding={finding}
                   disabled={isSaving}
                 />
-                <Separator />
-                <FindingEvidence finding={finding} />
+                {finding.memories.length ? (
+                  <EntityList title='Memories' isEmpty={false} emptyMessage=''>
+                    {finding.memories.map(m => (
+                      <MemoryRecordRow key={m.id} memory={m} />
+                    ))}
+                  </EntityList>
+                ) : null}
                 <Separator />
                 <FindingHistory finding={finding} />
               </form>

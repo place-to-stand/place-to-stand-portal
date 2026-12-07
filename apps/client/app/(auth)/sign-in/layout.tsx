@@ -4,7 +4,8 @@ export const dynamic = 'force-dynamic'
 
 import { redirect } from 'next/navigation'
 
-import { getCurrentUser } from '@/lib/auth/session'
+import { getCurrentUser, getSignInStep } from '@/lib/auth/session'
+import { twoFactorPath } from '@pts/db/two-factor'
 
 /**
  * The marketing site's "Client Login" link points straight here (linking the
@@ -21,6 +22,10 @@ export default async function SignInLayout({
 }) {
   if (await getCurrentUser()) {
     redirect('/')
+  }
+  // Signed in but owing a two-factor step: finish that.
+  if (await getSignInStep()) {
+    redirect(twoFactorPath())
   }
 
   return children

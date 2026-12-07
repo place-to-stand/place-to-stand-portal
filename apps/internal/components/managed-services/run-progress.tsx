@@ -8,17 +8,16 @@ import { Progress } from '@placetostand/ui/progress'
 
 import { syncManagedRuns } from '@/app/(dashboard)/managed-services/actions/runs'
 import { emitSheetRecordSaved } from '@/lib/sheets/record-saved'
-import { MS_RUN_KIND_LABELS } from '@/lib/managed-services/constants'
+import { msRunKindLabel } from '@/lib/managed-services/run-areas'
 import type { MsJobProgress, MsRunProgress } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
 /** How often an open running run checks the runner. */
 const POLL_MS = 10_000
 
-const JOB_LABELS: Record<MsJobProgress['job'], string> = {
-  ...MS_RUN_KIND_LABELS,
-  coordinator: 'Combined report',
-}
+/** An area's name (a job's, for runs before areas), or the coordinator's. */
+const jobLabel = (job: string) =>
+  job === 'coordinator' ? 'Combined report' : msRunKindLabel(job)
 
 /** e.g. "45s", "2m 10s". Runs time out within hours, so minutes suffice. */
 export function formatDuration(ms: number) {
@@ -71,7 +70,7 @@ export function RunProgressLine({
   return (
     <span className='text-muted-foreground'>
       Running · {timing(elapsed, expectedMs)}
-      {current ? ` · ${JOB_LABELS[current.job]}: ${phaseOf(current)}` : ''}
+      {current ? ` · ${jobLabel(current.job)}: ${phaseOf(current)}` : ''}
     </span>
   )
 }
@@ -114,13 +113,13 @@ const STATE_LABELS: Record<MsJobProgress['state'], string> = {
  */
 export function RunProgressPanel({
   runId,
-  companyId,
+  contractId,
   startedAt,
   expectedMs,
   progress,
 }: {
   runId: string
-  companyId: string
+  contractId: string
   startedAt: string
   expectedMs: number | null
   progress: MsRunProgress | null
@@ -130,7 +129,7 @@ export function RunProgressPanel({
 
   useEffect(() => {
     const timer = setInterval(() => {
-      void syncManagedRuns(companyId)
+      void syncManagedRuns(contractId)
         .then(({ finished, progressed }) => {
           if (!finished && !progressed) return
           emitSheetRecordSaved('run', runId)
@@ -139,7 +138,7 @@ export function RunProgressPanel({
         .catch(() => {})
     }, POLL_MS)
     return () => clearInterval(timer)
-  }, [companyId, router, runId])
+  }, [contractId, router, runId])
 
   // Time is a guide only; it never reads as finished while running.
   const percent = expectedMs
@@ -159,7 +158,7 @@ export function RunProgressPanel({
           {progress.jobs.map(j => (
             <li key={j.job} className='flex items-center gap-2 text-sm'>
               <JobIcon state={j.state} />
-              <span className='shrink-0'>{JOB_LABELS[j.job]}</span>
+              <span className='shrink-0'>{jobLabel(j.job)}</span>
               <span className='text-muted-foreground min-w-0 truncate'>
                 {j.state === 'running'
                   ? (phaseOf(j) ?? STATE_LABELS.running)

@@ -317,9 +317,9 @@ export const CAPABILITIES = {
     area: 'Projects & tasks',
     label: 'Managed services',
     description:
-      'Monitored clients, their runner reports, findings and memory.',
+      'Contracts, their runner reports, findings and memory. Read only over MCP.',
     roles: ADMIN_ONLY,
-    surfaces: ['app'],
+    surfaces: ['app', 'mcp'],
   },
   'reports.view': {
     area: 'Billing & reports',

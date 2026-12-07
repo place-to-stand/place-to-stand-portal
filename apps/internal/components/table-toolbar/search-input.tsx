@@ -7,6 +7,8 @@ import { Input } from '@placetostand/ui/input'
 import { FieldClearButton } from '@/components/ui/field-clear-button'
 import { cn } from '@/lib/utils'
 
+import { useFilterResetAt } from './optimistic-filter'
+
 const DEBOUNCE_MS = 300
 
 type SearchInputProps = {
@@ -43,6 +45,9 @@ export function SearchInput({
   // adjust-state-during-render pattern. An echo of our own send only drops
   // that entry (and older ones) from the queue and keeps the draft.
   const [prevCommitted, setPrevCommitted] = useState(committed)
+  const resetting = useFilterResetAt() !== null
+  const [prevResetting, setPrevResetting] = useState(resetting)
+  if (prevResetting !== resetting) setPrevResetting(resetting)
   if (prevCommitted !== committed) {
     setPrevCommitted(committed)
     const echo = inFlight.lastIndexOf(committed)
@@ -52,7 +57,14 @@ export function SearchInput({
     } else {
       setInFlight(inFlight.slice(echo + 1))
     }
-  } else if (!isPending && inFlight.length > 0) {
+  } else if (resetting && !prevResetting && (draft || committed)) {
+    // Reset in the filter bar: empty the box at once, as every other filter
+    // shows its default at once. The reset sends the empty search, so it
+    // counts as ours: text typed before it lands survives the echo and is
+    // sent once it has.
+    setDraft('')
+    setInFlight([''])
+  } else if (!isPending && !resetting && inFlight.length > 0) {
     // Every navigation settled without bringing the value back (another
     // filter change replaced it, or it failed): forget it, so `target`
     // falls back to the URL and the draft gets sent again.
@@ -73,12 +85,13 @@ export function SearchInput({
 
   useEffect(() => {
     const trimmed = draft.trim()
-    if (trimmed === target) return
+    // The reset already sends the empty search.
+    if (trimmed === target || resetting) return
 
     const timeout = setTimeout(() => send(trimmed), DEBOUNCE_MS)
 
     return () => clearTimeout(timeout)
-  }, [draft, target, send])
+  }, [draft, target, send, resetting])
 
   const flush = () => commit(draft.trim())
 

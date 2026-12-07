@@ -175,9 +175,9 @@ export const SHEET_ENTITIES: Record<SheetEntityKey, SheetEntityConfig> = {
     claimsPathname: () => false,
   },
   memory: {
-    // `memoryCompanyId=` prefills the create sheet's client (a client's
+    // `memoryContractId=` prefills the create sheet's contract (a contract's
     // Memory tab).
-    auxParams: ['memoryCompanyId'],
+    auxParams: ['memoryContractId'],
     claimsPathname: () => false,
   },
 }

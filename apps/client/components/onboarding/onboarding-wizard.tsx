@@ -6,7 +6,10 @@ import { Button } from '@placetostand/ui/button'
 import { Input } from '@placetostand/ui/input'
 import { Label } from '@placetostand/ui/label'
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button'
-import { getSupabaseBrowserClient } from '@/lib/supabase/client'
+import {
+  getSupabaseBrowserClient,
+  useGoogleSignIn,
+} from '@/lib/supabase/client'
 import { notifyPasswordChanged } from '@/app/(auth)/_actions/auth-emails'
 import { completeOnboarding } from '@/app/onboarding/_actions/complete-onboarding'
 
@@ -129,6 +132,7 @@ function ChooseSignInStep({
   onComplete,
 }: ChooseProps) {
   const [mode, setMode] = useState<'menu' | 'password'>('menu')
+  const googleSignIn = useGoogleSignIn()
 
   // Both failure shapes are knowable at render time, so neither needs an effect.
   // Google chooses which account signs in, so a mismatch can only be caught on
@@ -212,18 +216,20 @@ function ChooseSignInStep({
       )}
 
       <div className='space-y-3'>
-        <div className='space-y-1'>
-          <GoogleSignInButton
-            label='Connect your Google account'
-            redirectTo='/onboarding?step=link-return'
-            onError={onError}
-            linkExisting
-            loginHint={accountEmail}
-          />
-          <p className='text-muted-foreground text-xs'>
-            Use the Google account for {accountEmail}.
-          </p>
-        </div>
+        {googleSignIn && (
+          <div className='space-y-1'>
+            <GoogleSignInButton
+              label='Connect your Google account'
+              redirectTo='/onboarding?step=link-return'
+              onError={onError}
+              linkExisting
+              loginHint={accountEmail}
+            />
+            <p className='text-muted-foreground text-xs'>
+              Use the Google account for {accountEmail}.
+            </p>
+          </div>
+        )}
 
         <Button
           variant='outline'

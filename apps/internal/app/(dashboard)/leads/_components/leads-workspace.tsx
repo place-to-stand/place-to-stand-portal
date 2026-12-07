@@ -23,7 +23,11 @@ import { useViewerAccess } from '@/components/providers/viewer-access-provider'
 import { roleCan } from '@/lib/auth/capabilities'
 
 import { LEADS_TABS } from '../_lib/tabs'
-import { isLeadSourceType, splitLeadBoard } from '../_lib/board-filters'
+import {
+  isLeadSourceType,
+  resolveLeadAssigneeFilter,
+  splitLeadBoard,
+} from '../_lib/board-filters'
 import { LeadsBoardFilters } from './leads-board-filters'
 import { LeadsBoard } from './leads-board'
 import { LeadSheet } from './lead-sheet'
@@ -36,8 +40,7 @@ type LeadsWorkspaceProps = {
   senderName?: string
   /** True when the `?lead=` share link points at a lead that no longer exists. */
   leadNotFound?: boolean
-  /** A user id (only their leads) or `'all'`. */
-  assigneeFilter?: string
+  /** The signed-in user: the owner filter's default. */
   viewerId: string
 }
 
@@ -47,7 +50,6 @@ export function LeadsWorkspace({
   canManage,
   senderName,
   leadNotFound = false,
-  assigneeFilter = 'all',
   viewerId,
 }: LeadsWorkspaceProps) {
   const router = useRouter()
@@ -72,9 +74,13 @@ export function LeadsWorkspace({
     () => buildLeadLookup(initialColumns),
     [initialColumns]
   )
-  // Search and source filter the board in the browser: it already holds
-  // every lead, so typing never reloads the page.
+  // Search, owner and source filter the board in the browser: it already
+  // holds every lead, so a filter change never reloads the page.
   const searchParams = useSearchParams()
+  const assigneeFilter = resolveLeadAssigneeFilter(
+    searchParams.get('assignee'),
+    viewerId
+  )
   const search = searchParams.get('q')?.trim() || undefined
   const rawSource = searchParams.get('source')
   const source = isLeadSourceType(rawSource) ? rawSource : undefined

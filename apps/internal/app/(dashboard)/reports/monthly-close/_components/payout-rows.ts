@@ -113,11 +113,22 @@ export function buildPayoutTable(
       avatarUpdatedAt: row.avatarUrl ? row.updatedAt : null,
     })
     draft.hoursWorked = row.totalHours
-    draft.details.push({
-      label: `Payroll · ${formatHours(row.totalHours)} worked × ${formatCurrency(report.payroll.hourlyRate)}`,
-      column: 'payroll',
-      amount: row.amount,
-    })
+    // One line per client, like origination and closer. A close saved
+    // before the breakdown existed has no clients: one line for the person.
+    if (row.clients.length === 0) {
+      draft.details.push({
+        label: `Payroll · ${formatHours(row.totalHours)} worked × ${formatCurrency(report.payroll.hourlyRate)}`,
+        column: 'payroll',
+        amount: row.amount,
+      })
+    }
+    for (const client of row.clients) {
+      draft.details.push({
+        label: `Payroll · ${client.clientName} · ${formatHours(client.hours)}`,
+        column: 'payroll',
+        amount: client.amount,
+      })
+    }
   }
 
   for (const group of report.origination.rows) {

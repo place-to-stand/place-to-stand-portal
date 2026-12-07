@@ -21,6 +21,7 @@ import {
 } from '@placetostand/ui/table'
 
 import { SheetLink } from '@/components/ui/sheet-link'
+import { TruncationTooltip } from '@/components/ui/truncation-tooltip'
 import { useToast } from '@/components/ui/use-toast'
 import type { MsApp } from '@/lib/managed-services/types'
 
@@ -28,9 +29,12 @@ import { saveContractProjects } from '../actions/contracts'
 import { PosthogProjectsDialog } from './posthog-projects-dialog'
 import { ProjectChecklist } from './project-checklist'
 
+/** A cell's names on one line, clipped to the column; all of them on hover when cut off. */
 const list = (items: string[]) =>
   items.length ? (
-    items.join(', ')
+    <TruncationTooltip content={items.join(', ')}>
+      <span className='block truncate'>{items.join(', ')}</span>
+    </TruncationTooltip>
   ) : (
     <span className='text-muted-foreground'>None</span>
   )
@@ -41,13 +45,13 @@ const list = (items: string[]) =>
  * projects are set here.
  */
 export function SetupProjects({
-  companyId,
+  contractId,
   apps,
-  companyProjects,
+  projectOptions,
 }: {
-  companyId: string
+  contractId: string
   apps: MsApp[]
-  companyProjects: { id: string; name: string }[]
+  projectOptions: { id: string; name: string }[]
 }) {
   const { toast } = useToast()
   const [editing, setEditing] = useState(false)
@@ -58,7 +62,7 @@ export function SetupProjects({
   const save = () =>
     startTransition(async () => {
       const result = await saveContractProjects({
-        companyId,
+        contractId,
         projectIds: picked,
       })
       if (result.error) {
@@ -112,15 +116,19 @@ export function SetupProjects({
                   <TableCell>{list(app.vercel.map(v => v.name))}</TableCell>
                   <TableCell>{list(app.supabase.map(s => s.name))}</TableCell>
                   <TableCell>
-                    <button
-                      type='button'
-                      className='text-left hover:underline'
-                      onClick={() => setPosthogFor(app)}
+                    <TruncationTooltip
+                      content={app.posthog.map(p => p.name).join(', ')}
                     >
-                      {app.posthog.length
-                        ? app.posthog.map(p => p.name).join(', ')
-                        : 'Add'}
-                    </button>
+                      <button
+                        type='button'
+                        className='truncate-link block max-w-full text-left hover:underline'
+                        onClick={() => setPosthogFor(app)}
+                      >
+                        {app.posthog.length
+                          ? app.posthog.map(p => p.name).join(', ')
+                          : 'Add'}
+                      </button>
+                    </TruncationTooltip>
                   </TableCell>
                 </TableRow>
               ))
@@ -144,11 +152,12 @@ export function SetupProjects({
           <DialogHeader>
             <DialogTitle>Projects to monitor</DialogTitle>
             <DialogDescription>
-              The company’s projects. A full report covers every one picked.
+              The projects this contract can monitor. A full report covers every
+              one picked.
             </DialogDescription>
           </DialogHeader>
           <ProjectChecklist
-            projects={companyProjects}
+            projects={projectOptions}
             value={picked}
             onChange={setPicked}
             disabled={pending}
@@ -169,7 +178,7 @@ export function SetupProjects({
       </Dialog>
       {posthogFor ? (
         <PosthogProjectsDialog
-          companyId={companyId}
+          contractId={contractId}
           project={posthogFor}
           open
           onOpenChange={next => !next && setPosthogFor(null)}

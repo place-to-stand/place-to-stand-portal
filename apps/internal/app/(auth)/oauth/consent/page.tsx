@@ -13,8 +13,12 @@ import {
 } from '@pts/portal-ui/auth-shell'
 
 import { canUseInternalPortal } from '@/lib/auth/roles'
-import { getCurrentUser } from '@/lib/auth/session'
+import { getCurrentUser, signInPathFor } from '@/lib/auth/session'
 import { oauthClientName } from '@/lib/mcp/grants'
+import {
+  authorizationClientId,
+  recordTwoFactorApproval,
+} from '@/lib/mcp/two-factor-approvals'
 import { isAllowedRedirect } from '@/lib/mcp/redirects'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
 
@@ -58,7 +62,7 @@ export default async function OAuthConsentPage({
 
   if (!user) {
     const back = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId ?? '')}`
-    redirect(`/sign-in?redirect=${encodeURIComponent(back)}`)
+    redirect(await signInPathFor(back))
   }
 
   if (!authorizationId) {
@@ -126,8 +130,15 @@ export default async function OAuthConsentPage({
     )
   }
 
-  // Already consented: Supabase hands back the redirect straight away.
+  // Already consented: Supabase approves it straight away. This page needs
+  // a full two-factor sign-in, so record it as the action does.
   if (!('authorization_id' in data)) {
+    try {
+      const clientId = await authorizationClientId(authorizationId)
+      if (clientId) await recordTwoFactorApproval(user.id, clientId)
+    } catch (cause) {
+      console.error('Unable to record the two-factor approval', cause)
+    }
     redirect(data.redirect_url)
   }
 

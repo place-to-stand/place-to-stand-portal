@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { MsMemoryKind } from './types'
+import type { MsMemoryDetail, MsMemoryKind } from './types'
 
 /** The memory sheet's form, checked the same way in the sheet and on the server. */
 
@@ -16,7 +16,7 @@ export const MS_MEMORY_BODY_MAX_LENGTH = 2000
 export const MS_MEMORY_TITLE_MAX_LENGTH = 120
 
 export const memoryFormSchema = z.object({
-  companyId: z.uuid('Select a client'),
+  contractId: z.uuid('Select a contract'),
   kind: z.enum(MS_MEMORY_KIND_VALUES),
   title: z
     .string()
@@ -42,7 +42,7 @@ export const memoryFormSchema = z.object({
 export type MemoryFormValues = z.infer<typeof memoryFormSchema>
 
 export const MEMORY_FORM_FIELDS = [
-  'companyId',
+  'contractId',
   'kind',
   'title',
   'body',
@@ -52,13 +52,25 @@ export const MEMORY_FORM_FIELDS = [
 ] as const satisfies readonly (keyof MemoryFormValues)[]
 
 export const buildMemoryFormDefaults = (
-  companyId: string | undefined
-): MemoryFormValues => ({
-  companyId: companyId ?? '',
-  kind: 'DECISION',
-  title: '',
-  body: '',
-  repo: '',
-  path: '',
-  findingId: '',
-})
+  contractId: string | undefined,
+  memory?: MsMemoryDetail | null
+): MemoryFormValues =>
+  memory
+    ? {
+        contractId: memory.contractId,
+        kind: memory.kind,
+        title: memory.title,
+        body: memory.body,
+        repo: memory.scope.repo ?? '',
+        path: memory.scope.path ?? '',
+        findingId: memory.finding?.id ?? '',
+      }
+    : {
+        contractId: contractId ?? '',
+        kind: 'DECISION',
+        title: '',
+        body: '',
+        repo: '',
+        path: '',
+        findingId: '',
+      }

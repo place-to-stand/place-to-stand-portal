@@ -24,7 +24,7 @@ export default async function ManagedServicesPage() {
   return (
     <PageShell
       breadcrumbs={crumbsForNav('/managed-services')}
-      count={{ label: 'clients', total: clients.length }}
+      count={{ label: 'contracts', total: clients.length }}
       primaryAction={<NewContractDialog candidates={candidates} />}
     >
       <PagePanel className='space-y-4'>

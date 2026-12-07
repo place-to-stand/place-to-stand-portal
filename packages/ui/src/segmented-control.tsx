@@ -5,11 +5,14 @@ import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 
 import { cn } from './cn'
+import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 
 export type SegmentedOption<T extends string> = {
   value: T
   label: React.ReactNode
   disabled?: boolean
+  /** Shown above the option on hover or focus: what choosing it does. */
+  tooltip?: React.ReactNode
 }
 
 type SegmentedControlProps<T extends string> = {
@@ -97,27 +100,39 @@ function SegmentedControl<T extends string>({
           }}
         />
       ) : null}
-      {options.map(option => (
-        <Radio.Root
-          key={option.value}
-          value={option.value}
-          disabled={option.disabled}
-          data-slot='segmented-control-item'
-          className={cn(
-            'text-foreground dark:text-muted-foreground relative inline-flex h-[calc(100%-1px)] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] outline-none select-none',
-            'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
-            'not-data-checked:hover:bg-muted/60 not-data-checked:hover:text-foreground',
-            'data-checked:bg-background dark:data-checked:border-input dark:data-checked:bg-input/30 dark:data-checked:text-foreground data-checked:shadow-sm',
-            // Once the sliding highlight is placed, it draws the background.
-            'group-data-highlight/segmented:data-checked:border-transparent group-data-highlight/segmented:data-checked:bg-transparent group-data-highlight/segmented:data-checked:shadow-none dark:group-data-highlight/segmented:data-checked:border-transparent dark:group-data-highlight/segmented:data-checked:bg-transparent',
-            'data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:not-data-checked:hover:bg-transparent',
-            // The chosen option stays readable when the whole group is locked.
-            'data-checked:data-disabled:opacity-80'
-          )}
-        >
-          {option.label}
-        </Radio.Root>
-      ))}
+      {options.map(option => {
+        const radio = (
+          <Radio.Root
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+            data-slot='segmented-control-item'
+            className={cn(
+              'text-foreground dark:text-muted-foreground relative inline-flex h-[calc(100%-1px)] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] outline-none select-none',
+              'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
+              'not-data-checked:hover:bg-muted/60 not-data-checked:hover:text-foreground',
+              'data-checked:bg-background dark:data-checked:border-input dark:data-checked:bg-input/30 dark:data-checked:text-foreground data-checked:shadow-sm',
+              // Once the sliding highlight is placed, it draws the background.
+              'group-data-highlight/segmented:data-checked:border-transparent group-data-highlight/segmented:data-checked:bg-transparent group-data-highlight/segmented:data-checked:shadow-none dark:group-data-highlight/segmented:data-checked:border-transparent dark:group-data-highlight/segmented:data-checked:bg-transparent',
+              'data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:not-data-checked:hover:bg-transparent',
+              // The chosen option stays readable when the whole group is locked.
+              'data-checked:data-disabled:opacity-80'
+            )}
+          >
+            {option.label}
+          </Radio.Root>
+        )
+        return option.tooltip ? (
+          <Tooltip key={option.value} delayDuration={100}>
+            <TooltipTrigger asChild>{radio}</TooltipTrigger>
+            <TooltipContent side='top' className='max-w-64'>
+              {option.tooltip}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          radio
+        )
+      })}
     </RadioGroup>
   )
 }

@@ -1,4 +1,9 @@
-import { MS_SERVICE_VALUES, MS_SERVICES, type MsService } from './services'
+import {
+  MS_SERVICE_VALUES,
+  MS_SERVICES,
+  MS_TOKEN_LIFETIME_DAYS,
+  type MsService,
+} from './services'
 import type { MsApp, MsRunStatus } from './types'
 
 /**
@@ -19,10 +24,12 @@ export type MsConnection = {
 export type MsReviewPolicy = 'required' | 'not_required'
 
 export type MsContractSetup = {
-  companyId: string
+  contractId: string
   activatedAt: string | null
   baselineRunId: string | null
   reviewPolicy: MsReviewPolicy
+  /** Days an accepted risk stays accepted before it needs review again. */
+  acceptedRiskDays: number
   apps: MsApp[]
   connections: MsConnection[]
   schedules: number
@@ -128,3 +135,20 @@ export function msSetupSteps(setup: MsContractSetup): MsSetupStep[] {
 
 export const msCanActivate = (setup: MsContractSetup) =>
   !setup.activatedAt && msSetupSteps(setup).every(s => s.done)
+
+const DAY_MS = 24 * 60 * 60 * 1000
+/** How early "Replace soon" shows before a token's replace-by date. */
+const REPLACE_SOON_DAYS = 14
+
+/** When a token saved at `savedAt` should be replaced. */
+export const msTokenReplaceBy = (savedAt: string) =>
+  new Date(new Date(savedAt).getTime() + MS_TOKEN_LIFETIME_DAYS * DAY_MS)
+
+/** Whether a token is due for replacing: `due` once past its date. */
+export function msTokenDue(
+  savedAt: string,
+  now = new Date()
+): 'ok' | 'soon' | 'due' {
+  const left = msTokenReplaceBy(savedAt).getTime() - now.getTime()
+  return left <= 0 ? 'due' : left <= REPLACE_SOON_DAYS * DAY_MS ? 'soon' : 'ok'
+}

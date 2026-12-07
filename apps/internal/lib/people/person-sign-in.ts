@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 
 import type { AppUser } from '@/lib/auth/session'
 import { assertAdmin } from '@/lib/auth/permissions'
@@ -10,6 +10,8 @@ import { sendPasswordResetEmail } from '@/lib/email/auth-emails'
 import { appOrigin } from '@/lib/app-origin'
 import { serverEnv } from '@/lib/env.server'
 import { getSupabaseServiceClient } from '@/lib/supabase/service'
+import { logActivity } from '@/lib/activity/logger'
+import { userUpdatedEvent } from '@/lib/activity/events'
 
 type Person = {
   id: string
@@ -72,5 +74,71 @@ export async function sendPersonPasswordReset(
     `${origin}/auth/confirm?${params}`,
     signIn.role === 'CLIENT' ? 'client' : 'internal'
   )
+  return {}
+}
+
+/**
+ * Removes every authenticator app from the person's sign-in, for a lost
+ * phone, and signs them out everywhere. Their next sign-in needs only their
+ * password; staff are then asked to set an app up again (`@pts/db/two-factor`). Not for your own: removing
+ * your own apps is Account → Security, which needs your code.
+ */
+export async function resetPersonTwoFactor(
+  actor: AppUser,
+  contactId: string
+): Promise<{ error?: string }> {
+  assertAdmin(actor)
+  const person = await loadPerson(contactId)
+  if (!person?.userId) return { error: 'They can’t sign in yet.' }
+  if (person.userId === actor.id) {
+    return { error: 'Remove your own apps in Account → Security.' }
+  }
+
+  const mfa = getSupabaseServiceClient().auth.admin.mfa
+  const { data, error } = await mfa.listFactors({ userId: person.userId })
+  if (error) {
+    console.error('Failed to list two-factor apps', error)
+    return { error: 'Unable to reset two-factor sign-in.' }
+  }
+  const apps = data.factors.filter(factor => factor.factor_type === 'totp')
+  for (const app of apps) {
+    const { error: deleteError } = await mfa.deleteFactor({
+      id: app.id,
+      userId: person.userId,
+    })
+    if (deleteError) {
+      console.error('Failed to remove a two-factor app', deleteError)
+      return { error: 'Unable to reset two-factor sign-in.' }
+    }
+  }
+
+  // Whoever holds their phone or an open session must not keep a way in
+  // (or set up their own app in the gap): sign every session out.
+  try {
+    await db.execute(
+      sql`DELETE FROM auth.sessions WHERE user_id = ${person.userId}`
+    )
+    await db.execute(
+      sql`DELETE FROM auth.refresh_tokens WHERE user_id = ${person.userId}`
+    )
+  } catch (revokeError) {
+    console.error('Failed to sign out after a two-factor reset', revokeError)
+    return { error: 'Apps removed, but unable to sign them out. Try again.' }
+  }
+
+  const event = userUpdatedEvent({
+    fullName: person.name,
+    changedFields: ['two-factor sign-in'],
+    details: { twoFactorReset: true, appsRemoved: apps.length },
+  })
+  await logActivity({
+    actorId: actor.id,
+    actorRole: actor.role,
+    verb: event.verb,
+    summary: event.summary,
+    targetType: 'USER',
+    targetId: person.userId,
+    metadata: event.metadata,
+  })
   return {}
 }

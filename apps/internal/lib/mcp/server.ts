@@ -8,6 +8,7 @@ import { registerBillingTools } from './tools/billing'
 import { registerCompanyTools } from './tools/companies'
 import { registerDirectoryTools } from './tools/directory'
 import { registerLeadTools } from './tools/leads'
+import { registerManagedServiceTools } from './tools/managed-services'
 import { registerSubmissionTools } from './tools/submissions'
 import { registerTaskTools } from './tools/tasks'
 import { registerTimeLogTools } from './tools/time-logs'
@@ -27,4 +28,5 @@ export function registerMcpTools(server: McpServer) {
   registerTimeLogTools(server)
   registerBillingTools(server)
   registerArchiveTools(server)
+  registerManagedServiceTools(server)
 }

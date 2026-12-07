@@ -4,8 +4,10 @@ import { redirect } from 'next/navigation'
 
 import { AuthShell } from '@pts/portal-ui/auth-shell'
 
-import { getCurrentUser } from '@/lib/auth/session'
+import { getCurrentUser, getSignInStep } from '@/lib/auth/session'
+import { twoFactorPath } from '@pts/db/two-factor'
 import { serverEnv } from '@/lib/env.server'
+import { safeRedirectPath } from '@/lib/auth/safe-redirect'
 
 import { ClientPortalNotice } from './client-portal-notice'
 import { SignInForm } from './sign-in-form'
@@ -27,6 +29,11 @@ export default async function SignInPage({
     notice?: string
   }
   const redirectTo = resolvedSearchParams?.redirect
+
+  // Signed in but owing a two-factor step: finish that, not a new sign-in.
+  if (await getSignInStep()) {
+    redirect(twoFactorPath(safeRedirectPath(redirectTo)))
+  }
   const showClientPortalNotice =
     resolvedSearchParams?.notice === 'client-portal'
 

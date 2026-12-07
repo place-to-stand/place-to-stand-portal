@@ -439,6 +439,7 @@ export function SampleProjectList({
           value={range}
           onChange={setRange}
           isDefault={isDefaultRange}
+          defaultValue={currentMonthRange()}
           onClear={() => setRange(currentMonthRange())}
         />
       </FilterBar>

@@ -17,17 +17,20 @@ function DemoField({
   noun,
   hint,
   initial,
+  ground,
 }: {
   shape: 'square' | 'wide' | 'circle'
   noun: string
   hint: string
   initial: string | null
+  ground?: 'light' | 'dark'
 }) {
   // Nothing uploads here: a picked or dropped file previews locally.
   const [src, setSrc] = useState<string | null>(initial)
   return (
     <ImageUploadControls
       shape={shape}
+      ground={ground}
       image={
         src ? (
           // oxlint-disable-next-line next-js/no-img-element -- a local preview; next/image adds nothing
@@ -80,6 +83,24 @@ export function ImageUploadSpecimen() {
           shape='wide'
           noun='logo'
           hint='Wide image up to 256 KB.'
+          initial={null}
+        />
+      </Example>
+      <Example caption='wide · ground="light" (a logo made for light mode)'>
+        <DemoField
+          shape='wide'
+          noun='logo'
+          hint='For light backgrounds.'
+          ground='light'
+          initial={null}
+        />
+      </Example>
+      <Example caption='wide · ground="dark" (a logo made for dark mode)'>
+        <DemoField
+          shape='wide'
+          noun='logo'
+          hint='For dark backgrounds.'
+          ground='dark'
           initial={null}
         />
       </Example>

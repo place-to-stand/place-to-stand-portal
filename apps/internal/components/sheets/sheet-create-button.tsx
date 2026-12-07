@@ -21,7 +21,7 @@ type SheetCreateButtonProps = {
    * it); defaults to a plus.
    */
   icon?: ReactNode
-  /** Prefills the create sheet (`{ memoryCompanyId }`), as `openNew` does. */
+  /** Prefills the create sheet (`{ memoryContractId }`), as `openNew` does. */
   aux?: Record<string, string>
 }
 

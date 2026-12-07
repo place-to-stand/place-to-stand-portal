@@ -558,10 +558,6 @@ export const tasks = pgTable(
       .default(sql`now()`)
       .notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
-    acceptedAt: timestamp('accepted_at', {
-      withTimezone: true,
-      mode: 'string',
-    }),
     // Stamped when a task enters DONE, cleared when it leaves. updated_at can't
     // stand in for this: any later edit to a finished task would bump it and
     // drag the task back into "completed recently" windows.
@@ -2005,7 +2001,8 @@ export const productCatalogItems = pgTable(
  * has no row; the first save of the Business page creates it and sets
  * `confirmed_at`, and the portal shows admins a banner until then.
  * Logo and icon are small images kept as data URLs, served by the app, so an
- * install needs no storage bucket for them.
+ * install needs no storage bucket for them. Each has a light-mode version and
+ * an optional dark-mode one (`*_dark_data_url`) for dark grounds.
  */
 export const businessSettings = pgTable(
   'business_settings',
@@ -2039,6 +2036,8 @@ export const businessSettings = pgTable(
       .notNull(),
     logoDataUrl: text('logo_data_url'),
     iconDataUrl: text('icon_data_url'),
+    logoDarkDataUrl: text('logo_dark_data_url'),
+    iconDarkDataUrl: text('icon_dark_data_url'),
     confirmedAt: timestamp('confirmed_at', {
       withTimezone: true,
       mode: 'string',
@@ -2667,7 +2666,17 @@ export const managedServiceRating = pgEnum('managed_service_rating', [
 ])
 export const managedServiceFindingStatus = pgEnum(
   'managed_service_finding_status',
-  ['OPEN', 'RESOLVED', 'ACCEPTED_RISK', 'FALSE_POSITIVE']
+  // NOT_REPRODUCED: a flagged (unconfirmed) item later runs stopped raising.
+  // FIXED_IN_PRODUCTION: a person says it's fixed; the next scan that
+  // doesn't find it resolves it.
+  [
+    'OPEN',
+    'RESOLVED',
+    'ACCEPTED_RISK',
+    'FALSE_POSITIVE',
+    'NOT_REPRODUCED',
+    'FIXED_IN_PRODUCTION',
+  ]
 )
 export const managedServiceOccurrenceKind = pgEnum(
   'managed_service_occurrence_kind',
@@ -2701,12 +2710,19 @@ export const managedServiceMemoryKind = pgEnum('managed_service_memory_kind', [
   'ANSWER',
 ])
 
-/** One per client company: whether it is monitored and how. */
+/**
+ * A managed-services contract: what is monitored and how. It belongs to a
+ * client company (at most one each) or to none, for our internal projects.
+ */
 export const managedServiceConfigs = pgTable(
   'managed_service_configs',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    // Shown in the portal and used in its URL (/managed-services/<slug>).
+    name: text().notNull(),
+    slug: text().notNull(),
+    // The client company, or none for our own (internal) projects.
+    companyId: uuid('company_id'),
     enabled: boolean().default(true).notNull(),
     // The client's key in the runner (its env var prefix, e.g. "pts"), until
     // the runner reads client config from the portal.
@@ -2726,6 +2742,8 @@ export const managedServiceConfigs = pgTable(
     reviewPolicy: jsonb('review_policy').default({}).notNull(),
     // Log patterns the client has said are expected.
     knownNoise: jsonb('known_noise').default([]).notNull(),
+    // How long an accepted risk stays accepted before it reopens for review.
+    acceptedRiskDays: integer('accepted_risk_days').default(90).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`now()`)
       .notNull(),
@@ -2735,6 +2753,9 @@ export const managedServiceConfigs = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
   },
   table => [
+    uniqueIndex('managed_service_configs_slug_key')
+      .using('btree', table.slug.asc().nullsLast().op('text_ops'))
+      .where(sql`(deleted_at IS NULL)`),
     uniqueIndex('managed_service_configs_company_key')
       .using('btree', table.companyId.asc().nullsLast().op('uuid_ops'))
       .where(sql`(deleted_at IS NULL)`),
@@ -2850,9 +2871,14 @@ export const managedServiceSchedules = pgTable(
   'managed_service_schedules',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
-    // full_report, or any combination of the single jobs.
+    configId: uuid('config_id').notNull(),
+    // The areas it covers (code, intrusion, health; all three is a full
+    // report). Schedules saved before areas hold job names (full_report,
+    // security_scan, status, log_trace); the portal maps those on read.
     kinds: text().array().notNull(),
+    // The code area's scan: 'changes' (files changed since the last scan) or
+    // 'full' (the whole codebase).
+    codeScan: text('code_scan').default('full').notNull(),
     cadence: managedServiceCadence().notNull(),
     // The next slot; slots step from it on the same company wall time.
     nextRunAt: timestamp('next_run_at', {
@@ -2884,14 +2910,14 @@ export const managedServiceSchedules = pgTable(
     index('idx_managed_service_schedules_due')
       .using('btree', table.nextRunAt.asc().nullsLast())
       .where(sql`(deleted_at IS NULL)`),
-    index('idx_managed_service_schedules_company').using(
+    index('idx_managed_service_schedules_config').using(
       'btree',
-      table.companyId.asc().nullsLast().op('uuid_ops')
+      table.configId.asc().nullsLast().op('uuid_ops')
     ),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_schedules_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_schedules_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.createdBy],
@@ -2901,14 +2927,27 @@ export const managedServiceSchedules = pgTable(
   ]
 )
 
-/** One runner run: a full report or a single job. */
+/** One runner run: a report over some or all areas. */
 export const managedServiceRuns = pgTable(
   'managed_service_runs',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
-    // full_report | status | log_trace | security_scan
+    configId: uuid('config_id').notNull(),
+    // full_report (every area), or its areas joined with + (code,
+    // health+intrusion, ...). Runs before areas: status | log_trace |
+    // security_scan.
     kind: text().notNull(),
+    // The areas it covers; null for runs before areas (read from kind).
+    areas: text().array(),
+    // The code area's scan depth ('changes' | 'full'); null without code.
+    codeScan: text('code_scan'),
+    // When someone started reviewing the report (Start review, or the first
+    // decision on a finding), and who: New until then.
+    reviewStartedAt: timestamp('review_started_at', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+    reviewStartedBy: uuid('review_started_by'),
     // Null until the runner accepts the run.
     workflowRunId: text('workflow_run_id'),
     status: managedServiceRunStatus().default('RUNNING').notNull(),
@@ -2940,6 +2979,9 @@ export const managedServiceRuns = pgTable(
     models: jsonb().default({}).notNull(),
     // { "owner/repo": sha } scanned, so the next scan can be incremental.
     headShas: jsonb('head_shas'),
+    // The scan's deep-dive verdicts with a fingerprint of what each read, sent
+    // back with the next run so unchanged flags aren't judged again.
+    verdicts: jsonb(),
     costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
     costDetail: jsonb('cost_detail'),
     // While running: the runner's latest per-job progress.
@@ -2960,7 +3002,7 @@ export const managedServiceRuns = pgTable(
     uniqueIndex('managed_service_runs_schedule_slot_key')
       .using(
         'btree',
-        table.companyId.asc().nullsLast().op('uuid_ops'),
+        table.configId.asc().nullsLast().op('uuid_ops'),
         table.kind.asc().nullsLast().op('text_ops'),
         table.scheduledFor.asc().nullsLast().op('timestamptz_ops')
       )
@@ -2969,19 +3011,19 @@ export const managedServiceRuns = pgTable(
     uniqueIndex('managed_service_runs_one_running_key')
       .using(
         'btree',
-        table.companyId.asc().nullsLast().op('uuid_ops'),
+        table.configId.asc().nullsLast().op('uuid_ops'),
         table.kind.asc().nullsLast().op('text_ops')
       )
       .where(sql`(status = 'RUNNING'::managed_service_run_status)`),
-    index('idx_managed_service_runs_company_started').using(
+    index('idx_managed_service_runs_config_started').using(
       'btree',
-      table.companyId.asc().nullsLast().op('uuid_ops'),
+      table.configId.asc().nullsLast().op('uuid_ops'),
       table.startedAt.desc().nullsFirst()
     ),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_runs_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_runs_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.taskId],
@@ -2993,6 +3035,11 @@ export const managedServiceRuns = pgTable(
       foreignColumns: [users.id],
       name: 'managed_service_runs_requested_by_fkey',
     }).onDelete('set null'),
+    foreignKey({
+      columns: [table.reviewStartedBy],
+      foreignColumns: [users.id],
+      name: 'managed_service_runs_review_started_by_fkey',
+    }).onDelete('set null'),
   ]
 )
 
@@ -3001,18 +3048,22 @@ export const managedServiceFindings = pgTable(
   'managed_service_findings',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    configId: uuid('config_id').notNull(),
     // e.g. scan:owner/repo:rls-disabled, vercel:portal:production-build-failed
     key: text().notNull(),
     job: text().notNull(),
     // code | intrusion | health, as the runner tags it. Null for findings
     // recorded before it did (the portal derives those from job and key).
+    // job: the area that found it (runs before areas: the runner job).
     area: text(),
     // Latest values as last reported.
     severity: text().notNull(),
     title: text().notNull(),
     evidence: text().notNull(),
     suggestedFix: text('suggested_fix'),
+    // Grouped scan findings: every file behind it, as last reported. A
+    // decided finding reopens when a file is added.
+    files: text().array(),
     status: managedServiceFindingStatus().default('OPEN').notNull(),
     firstSeenRunId: uuid('first_seen_run_id'),
     lastSeenRunId: uuid('last_seen_run_id'),
@@ -3025,6 +3076,11 @@ export const managedServiceFindings = pgTable(
     decisionPrUrl: text('decision_pr_url'),
     decidedBy: uuid('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' }),
+    // An accepted risk's own review date, set in the sheet. Null uses the
+    // contract's accepted_risk_days from decided_at.
+    riskExpiresOn: date('risk_expires_on', { mode: 'string' }),
+    // The task made from this finding (Turn into task), at most one.
+    taskId: uuid('task_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`now()`)
       .notNull(),
@@ -3033,19 +3089,19 @@ export const managedServiceFindings = pgTable(
       .notNull(),
   },
   table => [
-    unique('managed_service_findings_company_key_key').on(
-      table.companyId,
+    unique('managed_service_findings_config_key_key').on(
+      table.configId,
       table.key
     ),
-    index('idx_managed_service_findings_company_status').using(
+    index('idx_managed_service_findings_config_status').using(
       'btree',
-      table.companyId.asc().nullsLast().op('uuid_ops'),
+      table.configId.asc().nullsLast().op('uuid_ops'),
       table.status.asc().nullsLast()
     ),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_findings_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_findings_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.firstSeenRunId],
@@ -3056,6 +3112,11 @@ export const managedServiceFindings = pgTable(
       columns: [table.lastSeenRunId],
       foreignColumns: [managedServiceRuns.id],
       name: 'managed_service_findings_last_seen_run_id_fkey',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [table.taskId],
+      foreignColumns: [tasks.id],
+      name: 'managed_service_findings_task_id_fkey',
     }).onDelete('set null'),
     foreignKey({
       columns: [table.decidedBy],
@@ -3115,7 +3176,7 @@ export const managedServiceMemories = pgTable(
   'managed_service_memories',
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    companyId: uuid('company_id').notNull(),
+    configId: uuid('config_id').notNull(),
     kind: managedServiceMemoryKind().notNull(),
     // A short name to scan the list by.
     title: text().notNull(),
@@ -3135,13 +3196,13 @@ export const managedServiceMemories = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'string' }),
   },
   table => [
-    index('idx_managed_service_memories_company')
-      .using('btree', table.companyId.asc().nullsLast().op('uuid_ops'))
+    index('idx_managed_service_memories_config')
+      .using('btree', table.configId.asc().nullsLast().op('uuid_ops'))
       .where(sql`(deleted_at IS NULL)`),
     foreignKey({
-      columns: [table.companyId],
-      foreignColumns: [companies.id],
-      name: 'managed_service_memories_company_id_fkey',
+      columns: [table.configId],
+      foreignColumns: [managedServiceConfigs.id],
+      name: 'managed_service_memories_config_id_fkey',
     }).onDelete('cascade'),
     foreignKey({
       columns: [table.findingId],

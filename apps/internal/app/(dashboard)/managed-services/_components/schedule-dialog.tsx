@@ -46,7 +46,7 @@ import {
 } from '@/lib/managed-services/schedule-plan'
 
 import { deleteManagedSchedule, saveManagedSchedule } from '../actions/runs'
-import { RunKindChips } from './run-kind-chips'
+import { AreaPicker } from './area-picker'
 import { ScheduleOverlapField } from './schedule-overlap-field'
 
 /**
@@ -55,13 +55,13 @@ import { ScheduleOverlapField } from './schedule-overlap-field'
  * which, and asks what happens on days both run.
  */
 export function ScheduleDialog({
-  companyId,
+  contractId,
   schedules,
   editing,
   open,
   onOpenChange,
 }: {
-  companyId: string
+  contractId: string
   schedules: MsSchedule[]
   editing: MsSchedule | null
   open: boolean
@@ -98,18 +98,18 @@ export function ScheduleDialog({
 
   const overlaps = useMemo(
     () =>
-      nextRunAt && state.kinds.length
+      nextRunAt && state.selection.areas.length
         ? msScheduleOverlaps(
             {
               id: editing?.id,
-              kinds: state.kinds,
+              selection: state.selection,
               cadence: state.cadence,
               nextRunAt,
             },
             schedules
           )
         : [],
-    [editing?.id, nextRunAt, schedules, state.cadence, state.kinds]
+    [editing?.id, nextRunAt, schedules, state.cadence, state.selection]
   )
   const overlap: MsOverlapChoice | null =
     !overlaps.length ||
@@ -122,10 +122,10 @@ export function ScheduleDialog({
     startTransition(async () => {
       if (!nextRunAt) return
       const result = await saveManagedSchedule({
-        companyId,
+        contractId,
         scheduleId: editing?.id,
         cadence: state.cadence,
-        kinds: state.kinds,
+        selection: state.selection,
         nextRunAt,
         overlap,
       })
@@ -147,7 +147,7 @@ export function ScheduleDialog({
     startTransition(async () => {
       if (!editing) return
       const result = await deleteManagedSchedule({
-        companyId,
+        contractId,
         scheduleId: editing.id,
       })
       setConfirmDelete(false)
@@ -174,7 +174,7 @@ export function ScheduleDialog({
             <DialogDescription>
               {editing
                 ? `Next run ${formatCalendarDate(editing.nextRunAt, MS_TIMESTAMP_STYLE)}. Saving restores any runs you cancelled.`
-                : 'Runs reports on their own. A client can have several schedules, each with its own reports and cadence.'}
+                : 'Runs reports on their own. A contract can have several schedules, each with its own reports and cadence.'}
             </DialogDescription>
           </DialogHeader>
           <DialogForm
@@ -238,10 +238,10 @@ export function ScheduleDialog({
               </p>
             </div>
             <div className='space-y-2'>
-              <p className='text-sm font-medium'>Reports</p>
-              <RunKindChips
-                value={state.kinds}
-                onChange={kinds => setState(s => ({ ...s, kinds }))}
+              <p className='text-sm font-medium'>Areas</p>
+              <AreaPicker
+                value={state.selection}
+                onChange={selection => setState(s => ({ ...s, selection }))}
                 disabled={pending}
               />
             </div>

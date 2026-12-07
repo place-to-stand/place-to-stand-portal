@@ -5,6 +5,7 @@ import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { createMemory } from '@/app/(dashboard)/managed-services/actions/create-memory'
+import { updateMemory } from '@/app/(dashboard)/managed-services/actions/update-memory'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import {
   buildMemoryFormDefaults,
@@ -18,32 +19,32 @@ import { useSaveAndStay } from '@/lib/sheets/use-save-and-stay'
 import { useSheetLifecycle } from '@/lib/sheets/use-sheet-lifecycle'
 
 /**
- * The memory sheet's form: create only for now (a saved memory shows
- * read-only). One Save, one insert; the result is a toast.
+ * The memory sheet's form: creates a memory, or edits a saved one (its
+ * contract stays). One Save, one write; the result is a toast.
  */
 export function useMemorySheet({
   open,
   onOpenChange,
   onComplete,
   memory,
-  initialCompanyId,
+  initialContractId,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onComplete: () => void
   memory: MsMemoryDetail | null
-  initialCompanyId?: string
+  initialContractId?: string
 }) {
   const { toast } = useToast()
   const form = useForm<MemoryFormValues>({
     resolver: zodResolver(memoryFormSchema) as Resolver<MemoryFormValues>,
-    defaultValues: buildMemoryFormDefaults(initialCompanyId),
+    defaultValues: buildMemoryFormDefaults(initialContractId, memory),
   })
 
   const resetFormState = useCallback(() => {
-    form.reset(buildMemoryFormDefaults(initialCompanyId))
+    form.reset(buildMemoryFormDefaults(initialContractId, memory))
     form.clearErrors()
-  }, [form, initialCompanyId])
+  }, [form, initialContractId, memory])
 
   const { isSaving, startSave, handleSheetOpenChange, unsavedChangesDialog } =
     useSheetLifecycle({
@@ -52,7 +53,7 @@ export function useMemorySheet({
       isDirty: form.formState.isDirty,
       onReset: resetFormState,
       resetKey: memory?.id ?? null,
-      // Saved memories are read-only, so there is no version to guard.
+      // Memories have no save-conflict guard yet.
       version: null,
     })
 
@@ -67,6 +68,28 @@ export function useMemorySheet({
       startSave(async () => {
         form.clearErrors()
         try {
+          if (memory) {
+            const result = await updateMemory({ ...values, id: memory.id })
+            for (const field of MEMORY_FORM_FIELDS) {
+              const message = result.fieldErrors?.[field]?.[0]
+              if (message) form.setError(field, { type: 'server', message })
+            }
+            if (!result.ok) {
+              if (result.error) {
+                toast({
+                  title: 'Unable to save memory',
+                  description: result.error,
+                  variant: 'destructive',
+                })
+              }
+              return
+            }
+            toast({ title: 'Memory saved' })
+            form.reset(values)
+            if (mode === 'close') onOpenChange(false)
+            onComplete()
+            return
+          }
           const result = await createMemory(values)
           for (const field of MEMORY_FORM_FIELDS) {
             const message = result.fieldErrors?.[field]?.[0]
@@ -103,7 +126,16 @@ export function useMemorySheet({
         }
       })
     },
-    [form, onComplete, onOpenChange, resetFormState, startSave, stay, toast]
+    [
+      form,
+      memory,
+      onComplete,
+      onOpenChange,
+      resetFormState,
+      startSave,
+      stay,
+      toast,
+    ]
   )
 
   return {

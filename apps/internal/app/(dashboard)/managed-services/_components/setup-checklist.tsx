@@ -54,8 +54,8 @@ export function SetupChecklist({
     return (
       <section className='flex items-center gap-2 rounded-lg border p-4 text-sm'>
         <CircleCheck className='text-success size-4' aria-hidden />
-        Active since {formatCalendarDate(setup.activatedAt, MS_TIMESTAMP_STYLE)}
-        . Its schedules run.
+        Active since {formatCalendarDate(setup.activatedAt)}. Schedules are
+        running.
       </section>
     )
   }
@@ -102,7 +102,7 @@ export function SetupChecklist({
                       act(
                         () =>
                           markContractBaseline({
-                            companyId: setup.companyId,
+                            contractId: setup.contractId,
                             runId: report.id,
                           }),
                         'Baseline marked reviewed'
@@ -126,7 +126,7 @@ export function SetupChecklist({
         disabled={pending || !msCanActivate(setup)}
         onClick={() =>
           act(
-            () => activateManagedContract({ companyId: setup.companyId }),
+            () => activateManagedContract({ contractId: setup.contractId }),
             'Contract activated'
           )
         }

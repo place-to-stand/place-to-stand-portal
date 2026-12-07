@@ -2,6 +2,7 @@ import { personAvatarSql, personNameSql } from '@pts/db/names'
 import 'server-only'
 
 import { cache } from 'react'
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Session, User } from '@supabase/supabase-js'
 import { and, eq, isNull, sql } from 'drizzle-orm'
@@ -11,6 +12,8 @@ import { db } from '@/lib/db'
 import { users } from '@/lib/db/schema'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
 import { isTokenRequest } from '@/lib/auth/token-request'
+import { REQUEST_PATH_HEADER } from '@/lib/auth/request-path'
+import { safeRedirectPath } from '@/lib/auth/safe-redirect'
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors/http'
 import { ensureUserProfile } from '@/lib/auth/profile'
 import { serverEnv } from '@/lib/env.server'
@@ -19,6 +22,13 @@ import { SALES_HOME_PATH } from '@/lib/auth/roles'
 import { currentMonthStartUtc } from '@/lib/queries/companies/billing/billing-terms'
 import { roleAsOfSql } from '@/lib/queries/users/role-terms'
 import { applyDueRoleTerms } from '@/lib/users/services/role'
+import {
+  hasTwoFactorSql,
+  twoFactorPath,
+  twoFactorRequired,
+  twoFactorStep,
+  type SignInStep,
+} from '@pts/db/two-factor'
 
 /**
  * The signed-in person: their sign-in row plus their name and photo, which
@@ -35,6 +45,8 @@ export type AppUser = {
   onboarding_completed_at: string | null
   full_name: string | null
   avatar_url: string | null
+  /** Must use two-factor sign-in (`@pts/db/two-factor`). */
+  two_factor_required: boolean
 }
 export type UserRole = Role
 
@@ -54,7 +66,41 @@ export const getSession = cache(async (): Promise<Session | null> => {
   return data.session ?? null
 })
 
+type SignInResolution = {
+  user: AppUser | null
+  /** Set when the session still owes a two-factor step; `user` is then not to be trusted with anything. */
+  step: SignInStep | null
+}
+
+const SIGNED_OUT: SignInResolution = { user: null, step: null }
+
+/**
+ * The signed-in user, or null. A session that still owes a two-factor step
+ * (a code, or setting an app up: `@pts/db/two-factor`) counts as signed out
+ * here, so every guard built on this refuses it. Pages send it on to
+ * `/two-factor` (`requirePage`); APIs answer 401.
+ */
 export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
+  const { user, step } = await resolveSignIn()
+  return step ? null : user
+})
+
+/** The two-factor step the current session still owes, if any. */
+export const getSignInStep = cache(
+  async (): Promise<SignInStep | null> => (await resolveSignIn()).step
+)
+
+/**
+ * Where to send a visitor who isn't fully signed in, coming back to `next`:
+ * the two-factor step when their session owes one, else the sign-in page.
+ */
+export async function signInPathFor(next: string): Promise<string> {
+  return (await getSignInStep())
+    ? twoFactorPath(next)
+    : `/sign-in?redirect=${encodeURIComponent(next)}`
+}
+
+const resolveSignIn = cache(async (): Promise<SignInResolution> => {
   const supabase = getSupabaseServerClient()
 
   // getClaims() verifies the session JWT's signature and expiry. With the
@@ -73,14 +119,14 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
 
   const authUserId = data?.claims.sub
   if (error || !authUserId) {
-    return null
+    return SIGNED_OUT
   }
 
   try {
     // Every Supabase user token carries session_id (password, link, invite,
     // refresh): one without it isn't a user session.
     const sessionId = data.claims.session_id
-    if (typeof sessionId !== 'string' || !sessionId) return null
+    if (typeof sessionId !== 'string' || !sessionId) return SIGNED_OUT
 
     // One query: the profile plus whether the session still exists.
     // getClaims() checks only the JWT's signature and expiry, so a token
@@ -91,15 +137,27 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
     const profile = await fetchUserProfile(authUserId, sessionId)
 
     if (!profile || !profile.sessionLive) {
-      return null
+      return SIGNED_OUT
     }
+
+    // `aal` is from the verified token, the factors from the database.
+    const resolved = (user: UserProfile | null): SignInResolution =>
+      user
+        ? {
+            user: mapProfileToAppUser(user),
+            step: twoFactorStep({
+              role: user.role,
+              hasTwoFactor: user.hasTwoFactor,
+              aal: data.claims.aal,
+            }),
+          }
+        : SIGNED_OUT
 
     // A scheduled role change has come into force: apply it before
     // trusting the role (the daily cron does the same for everyone).
     if (profile.roleInForce && profile.roleInForce !== profile.role) {
       await applyDueRoleTerms(authUserId)
-      const updated = await fetchUserProfileUncached(authUserId)
-      return updated ? mapProfileToAppUser(updated) : null
+      return resolved(await fetchUserProfileUncached(authUserId))
     }
 
     // Sync profile if Supabase auth email differs from database email
@@ -116,14 +174,14 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
       // Re-fetch to get updated email
       const updatedProfile = await fetchUserProfileUncached(authUserId)
       if (updatedProfile) {
-        return mapProfileToAppUser(updatedProfile)
+        return resolved(updatedProfile)
       }
     }
 
-    return mapProfileToAppUser(profile)
+    return resolved(profile)
   } catch (profileError) {
     console.error('Failed to load current user from Drizzle', profileError)
-    return null
+    return SIGNED_OUT
   }
 })
 
@@ -158,6 +216,8 @@ type UserProfile = {
   deletedAt: string | null
   disabledAt: string | null
   onboardingCompletedAt: string | null
+  /** A verified authenticator app (`@pts/db/two-factor`). */
+  hasTwoFactor: boolean
 }
 
 async function fetchUserProfile(
@@ -185,6 +245,7 @@ async function fetchUserProfile(
       deletedAt: users.deletedAt,
       disabledAt: users.disabledAt,
       onboardingCompletedAt: users.onboardingCompletedAt,
+      hasTwoFactor: hasTwoFactorSql(sql.raw('"users"."id"')),
     })
     .from(users)
     .where(
@@ -217,6 +278,7 @@ async function fetchUserProfileUncached(
       deletedAt: users.deletedAt,
       disabledAt: users.disabledAt,
       onboardingCompletedAt: users.onboardingCompletedAt,
+      hasTwoFactor: hasTwoFactorSql(sql.raw('"users"."id"')),
     })
     .from(users)
     .where(
@@ -235,26 +297,34 @@ async function fetchUserProfileUncached(
 
 /**
  * Resolve an AppUser straight from a user id, skipping the cookie-backed
- * Supabase session entirely. Callers that authenticate by some other means —
- * the CLI's bearer token, for one — need the same profile row and the same
- * disabled/deleted filtering without a request-scoped session to read from.
+ * Supabase session entirely, plus the two-factor step the caller's token
+ * still owes (from its verified `aal` claim). Callers that authenticate by
+ * some other means (the CLI's and the MCP server's bearer tokens) need the
+ * same profile row, the same disabled/deleted filtering and the same
+ * two-factor rule without a request-scoped session to read from.
  */
-export async function loadAppUserById(userId: string): Promise<AppUser | null> {
+export async function loadTokenSignIn(
+  userId: string,
+  aal: unknown
+): Promise<SignInResolution> {
   const profile = await fetchUserProfile(userId)
+  if (!profile) return SIGNED_OUT
 
-  if (!profile) {
-    return null
-  }
-
-  // Same as getCurrentUser: a scheduled role change that has come into
-  // force is applied before the role is trusted.
+  let current: UserProfile | null = profile
   if (profile.roleInForce && profile.roleInForce !== profile.role) {
     await applyDueRoleTerms(userId)
-    const updated = await fetchUserProfileUncached(userId)
-    return updated ? mapProfileToAppUser(updated) : null
+    current = await fetchUserProfileUncached(userId)
   }
+  if (!current) return SIGNED_OUT
 
-  return mapProfileToAppUser(profile)
+  return {
+    user: mapProfileToAppUser(current),
+    step: twoFactorStep({
+      role: current.role,
+      hasTwoFactor: current.hasTwoFactor,
+      aal,
+    }),
+  }
 }
 
 function mapProfileToAppUser(profile: UserProfile): AppUser {
@@ -269,6 +339,7 @@ function mapProfileToAppUser(profile: UserProfile): AppUser {
     deleted_at: profile.deletedAt ?? null,
     disabled_at: profile.disabledAt ?? null,
     onboarding_completed_at: profile.onboardingCompletedAt ?? null,
+    two_factor_required: twoFactorRequired(profile.role),
   }
 }
 
@@ -322,6 +393,14 @@ export const requirePage = async (capability: Capability) => {
   const user = await getCurrentUser()
 
   if (!user) {
+    // Mid-way through two-factor sign-in: finish it, then come back here.
+    if (await getSignInStep()) {
+      const back = (await headers()).get(REQUEST_PATH_HEADER)
+      guardRedirect(
+        twoFactorPath(back ? safeRedirectPath(back) : null),
+        'unauthenticated'
+      )
+    }
     // A session with no active user: sign it out, or /sign-in bounces back.
     guardRedirect('/auth/sign-out', 'unauthenticated')
   }

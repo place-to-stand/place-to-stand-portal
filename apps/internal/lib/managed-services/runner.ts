@@ -2,7 +2,9 @@ import 'server-only'
 
 import { serverEnv } from '@/lib/env.server'
 
-import type { MsRunKind, MsRunProgress } from './types'
+import type { MsArea } from './areas'
+import type { MsSelection } from './run-areas'
+import type { MsRunProgress } from './types'
 
 /**
  * The managed-services runner's API (pts-managed-services): start a run,
@@ -61,13 +63,46 @@ export type RunnerClient = {
   client: string
   profile?: Record<string, unknown>
   sealed?: string
+  /** What earlier runs and the team decided (see runner-request.ts). */
+  history?: RunnerHistory
 }
 
-/** Starts a run; returns the runner's workflow run id. */
-export async function startRunnerRun(client: RunnerClient, job: MsRunKind) {
+/**
+ * Sent with each run: the keys a person accepted or marked a false positive
+ * (the runner leaves them out of ratings; its models only see a count), the
+ * contract's memories (context for its models) and the last scan's verdicts
+ * (reused when nothing they read changed).
+ */
+export type RunnerHistory = {
+  decided: { key: string; status: 'ACCEPTED_RISK' | 'FALSE_POSITIVE' }[]
+  memories: {
+    kind: string
+    title: string
+    body: string
+    scope: Record<string, string>
+  }[]
+  verdicts: unknown[]
+}
+
+/**
+ * Starts a run over some areas; returns the runner's workflow run id. With
+ * code, `since` (the last scan's commit per repo) lets a changed-files scan
+ * read only what changed.
+ */
+export async function startRunnerRun(
+  client: RunnerClient,
+  selection: MsSelection,
+  since?: Record<string, string> | null
+) {
+  const code = selection.areas.includes('code')
   const body = await call('/api/run', {
     method: 'POST',
-    body: JSON.stringify({ ...client, job }),
+    body: JSON.stringify({
+      ...client,
+      areas: selection.areas,
+      ...(code ? { scanMode: selection.codeScan } : {}),
+      ...(code && selection.codeScan === 'changes' && since ? { since } : {}),
+    }),
   })
   if (typeof body.runId !== 'string') {
     throw new RunnerError('The runner didn’t return a run id.')
@@ -84,7 +119,7 @@ export type RunnerRun = {
   output?: RunnerOutput
   cost?: unknown
   error?: string
-  /** While running: each job's progress, from its workflow steps. */
+  /** While running: each area's progress, from its workflow steps. */
   progress?: MsRunProgress
 }
 
@@ -99,25 +134,31 @@ export type RunnerItem = {
   suggested_fix?: string | null
   verified?: string | null
   related_keys?: string[]
+  /** Grouped scan findings: every file behind it. */
+  files?: string[]
 }
 
 export type RunnerOutput = {
-  job: MsRunKind
+  /** full_report, the areas joined with "+", or (before areas) a job. */
+  job: string
+  areas?: MsArea[]
+  scanMode?: string | null
   model?: string
   synthModel?: string
   verifyModel?: string
   coordinatorModel?: string
   costUsd?: number
   headShas?: Record<string, string> | null
-  // Single jobs.
+  // Single jobs (runs before areas).
   result?: {
     rating: string
     rating_reason: string
     report_markdown: string
     findings: RunnerItem[]
     leads?: RunnerItem[]
+    unreachable?: string[]
   }
-  // Full report.
+  // Every report since areas (and full reports before).
   overall_rating?: string
   overall_reason?: string
   report_markdown?: string
@@ -126,12 +167,46 @@ export type RunnerOutput = {
   connections?: { keys: string[]; why: string }[]
   followups?: { request: string; why: string; outcome: string }[]
   followupsRejected?: { request: string; reason: string }[]
-  jobs?: { job: string; ok: boolean; error?: string; rating?: string }[]
+  jobs?: {
+    job: string
+    ok: boolean
+    error?: string
+    rating?: string
+    /** Services the area couldn't reach (it rates Yellow for it). */
+    unreachable?: string[]
+    /** Finding sources it read in full (scan, status, vercel, …). */
+    sources?: string[]
+    /** Code: the scan's depth. */
+    scanMode?: string | null
+  }[]
   scanHeadShas?: Record<string, string> | null
+  /** The scan's deep-dive verdicts, for the next run's history. */
+  verdicts?: unknown[] | null
 }
 
-export async function getRunnerRun(workflowRunId: string) {
+/** A run; `areas` tells the runner what to report progress on. */
+export async function getRunnerRun(
+  workflowRunId: string,
+  areas?: readonly MsArea[]
+) {
+  const query = areas?.length ? `?areas=${areas.join(',')}` : ''
   return (await call(
-    `/api/runs/${encodeURIComponent(workflowRunId)}`
+    `/api/runs/${encodeURIComponent(workflowRunId)}${query}`
   )) as RunnerRun
+}
+
+/**
+ * Whether a run's page in the Vercel dashboard still has its data: false
+ * once retention deleted it, or when the runner can't tell (including a
+ * runner deployed before it could answer).
+ */
+export async function getRunnerRunViewable(workflowRunId: string) {
+  try {
+    const body = await call(
+      `/api/runs/${encodeURIComponent(workflowRunId)}/viewable`
+    )
+    return body.viewable === true
+  } catch {
+    return false
+  }
 }

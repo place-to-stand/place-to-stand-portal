@@ -10,25 +10,76 @@ import { Badge } from '@placetostand/ui/badge'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { Separator } from '@placetostand/ui/separator'
 
+import { FindingRecordRow } from '@/components/managed-services/ms-record-rows'
+import { SheetRecordList } from '@/components/sheets/sheet-record-row'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
-import { MS_AREA_LABELS, msAreaSummaries } from '@/lib/managed-services/areas'
+import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
 import {
   MS_FOLLOWUP_RESULT_LABELS,
   MS_FOLLOWUP_RESULT_TINTS,
   msFollowupOutcome,
   msFollowupRequest,
+  msSeverityRank,
 } from '@/lib/managed-services/constants'
+import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 
-import { MsRatingBadge } from './ms-badges'
+import { MsOccurrenceBadge, MsRatingBadge } from './ms-badges'
 import { RunProgressPanel } from './run-progress'
-import {
-  MS_AREA_ICONS,
-  MS_JOB_ICONS,
-  MsInlineMarkdown,
-  MsReportMarkdown,
-} from './ms-parts'
+import { MS_AREA_ICONS, MsReportMarkdown } from './ms-parts'
+import { StartReview } from './start-review'
+
+/** Undecided findings, most severe first. Collapsible; starts closed. */
+function ReviewGroup({
+  title,
+  description,
+  items,
+  empty,
+}: {
+  title: string
+  description?: string
+  items: MsRunDetail['review']
+  empty?: string
+}) {
+  return (
+    <Accordion>
+      <AccordionItem value='review' className='border-b-0'>
+        <AccordionTrigger className='-my-1 py-1 text-sm font-semibold tracking-tight'>
+          {`${title} (${items.length})`}
+        </AccordionTrigger>
+        <AccordionContent className='flex flex-col gap-3 pt-3 pb-0'>
+          {description ? (
+            <p className='text-muted-foreground text-sm'>{description}</p>
+          ) : null}
+          {items.length ? (
+            <SheetRecordList>
+              {[...items]
+                .sort(
+                  (a, b) =>
+                    msSeverityRank(a.severity) - msSeverityRank(b.severity)
+                )
+                .map(f => (
+                  <FindingRecordRow
+                    key={f.id}
+                    finding={f}
+                    note={msSourceLabel(f.key)}
+                    badge={
+                      f.latestKind === 'FINDING' ? undefined : (
+                        <MsOccurrenceBadge kind={f.latestKind} />
+                      )
+                    }
+                  />
+                ))}
+            </SheetRecordList>
+          ) : (
+            <EmptyState message={empty ?? 'Nothing to review.'} />
+          )}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  )
+}
 
 const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
 
@@ -39,14 +90,15 @@ const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
  */
 export function RunReport({ run }: { run: MsRunDetail }) {
   const titleOf = (key: string) => run.items.find(i => i.key === key)?.title
-  const areas = msAreaSummaries(run.jobs, run.items).filter(a => a.ran)
+  const areas = run.areas.filter(a => a.ran)
+  const unreachable = areas.filter(a => a.unreachable.length)
 
   if (run.status === 'RUNNING') {
     return (
       <SheetSection>
         <RunProgressPanel
           runId={run.id}
-          companyId={run.companyId}
+          contractId={run.contractId}
           startedAt={run.startedAt}
           expectedMs={run.expectedMs}
           progress={run.progress}
@@ -93,30 +145,42 @@ export function RunReport({ run }: { run: MsRunDetail }) {
             )
           })}
         </div>
+        {unreachable.map(a => (
+          <p key={a.area} className='text-muted-foreground text-xs'>
+            {MS_AREA_LABELS[a.area]} is Yellow: {a.unreachable.join(' and ')}{' '}
+            couldn’t be reached.
+          </p>
+        ))}
+        {run.state === 'NEW' ? <StartReview runId={run.id} /> : null}
+        {run.live ? (
+          <p className='text-muted-foreground text-xs'>
+            Latest report: its grade follows the findings’ current decisions.
+          </p>
+        ) : run.state === 'STALE' ? (
+          <p className='text-muted-foreground text-xs'>
+            Stale: a newer report replaced it. Its grade is as it ran.
+          </p>
+        ) : null}
       </SheetSection>
 
-      {run.kind === 'full_report' ? (
+      {run.live ? (
         <>
           <Separator />
-          <SheetSection title='Needs attention' list>
-            {run.attention.length ? (
-              <ul className='flex flex-col gap-3'>
-                {run.attention.map((a, i) => {
-                  const Icon = a.job
-                    ? MS_JOB_ICONS[a.job]
-                    : CONCEPT_ICONS.report
-                  return (
-                    <li key={i} className='flex gap-3 text-sm'>
-                      <Icon className={`${MUTED_ICON} mt-0.5`} aria-hidden />
-                      <MsInlineMarkdown text={a.text} />
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : (
-              <EmptyState message='Nothing needs attention.' />
-            )}
-          </SheetSection>
+          <ReviewGroup
+            title='Findings from this report'
+            items={run.review.filter(f => f.inRun)}
+            empty='Everything in this report has a decision.'
+          />
+          {run.review.some(f => !f.inRun) ? (
+            <>
+              <Separator />
+              <ReviewGroup
+                title='Findings from earlier reports'
+                description='Still open, but this report didn’t find them again.'
+                items={run.review.filter(f => !f.inRun)}
+              />
+            </>
+          ) : null}
         </>
       ) : null}
 

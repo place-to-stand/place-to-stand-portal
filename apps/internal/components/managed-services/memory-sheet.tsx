@@ -1,6 +1,8 @@
 'use client'
 
-import { useCallback, useId, useMemo } from 'react'
+import { useCallback, useId, useMemo, useTransition } from 'react'
+
+import { formatCalendarDate } from '@placetostand/ui/dates'
 
 import { Input } from '@placetostand/ui/input'
 import { SegmentedControl } from '@placetostand/ui/segmented-control'
@@ -8,7 +10,9 @@ import { Separator } from '@placetostand/ui/separator'
 import { Textarea } from '@placetostand/ui/textarea'
 
 import { SheetFormFooter } from '@/components/sheets/sheet-form-footer'
+import { archiveMemory } from '@/app/(dashboard)/managed-services/actions/update-memory'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
+import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import {
   Form,
@@ -20,6 +24,7 @@ import {
 } from '@/components/ui/form'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { useToast } from '@/components/ui/use-toast'
 import { useSheetFormControls } from '@/lib/hooks/use-sheet-form-controls'
 import {
   MS_MEMORY_KIND_LABELS,
@@ -33,7 +38,6 @@ import type {
 import type { SheetSaveMode } from '@/lib/sheets/save-mode'
 
 import { MemoryAppliesToFields } from './memory-applies-to-fields'
-import { MemoryDetails } from './memory-details'
 import { useMemorySheet } from './use-memory-sheet'
 
 type Props = {
@@ -44,47 +48,46 @@ type Props = {
   memory: MsMemoryDetail | null
   clients: MsMemoryClient[]
   /** The client a Memory tab's Create button passes along. */
-  initialCompanyId?: string
+  initialContractId?: string
 }
 
 /**
- * A memory: what the runner should know about a client. New ones are a form
- * (client, kind, the memory, what it applies to); saved ones show read-only
- * until editing lands.
+ * A memory: what the runner should know about a client. A form (client,
+ * kind, the memory, what it applies to) to create one or edit a saved one;
+ * a saved one's contract stays, and Archive is in the header's menu.
  */
 export function MemorySheet(props: Props) {
-  const { open, memory } = props
-  const title = memory ? memory.title : 'Create memory'
-
-  return memory ? (
-    <Sheet
-      open={open}
-      onOpenChange={next => {
-        if (!next) props.onOpenChange(false)
-      }}
-    >
-      <SheetContent
-        hideCloseButton
-        columns={1}
-        className='flex w-full flex-col gap-0 overflow-hidden p-0'
-      >
-        <SheetFormHeader entity='memory' title={title} />
-        <MemoryDetails memory={memory} />
-      </SheetContent>
-    </Sheet>
-  ) : (
-    <MemoryCreateSheet {...props} title={title} />
-  )
+  const title = props.memory ? props.memory.title : 'Create memory'
+  return <MemoryFormSheet {...props} title={title} />
 }
 
-function MemoryCreateSheet({
+function MemoryFormSheet({
   open,
   onOpenChange,
   onComplete,
+  memory,
   clients,
-  initialCompanyId,
+  initialContractId,
   title,
 }: Props & { title: string }) {
+  const { toast } = useToast()
+  const [archiving, startArchive] = useTransition()
+  const archive = () =>
+    startArchive(async () => {
+      if (!memory) return
+      const result = await archiveMemory({ id: memory.id })
+      if (result.error) {
+        toast({
+          title: 'Unable to archive memory',
+          description: result.error,
+          variant: 'destructive',
+        })
+        return
+      }
+      toast({ title: 'Memory archived', description: memory.title })
+      onOpenChange(false)
+      onComplete()
+    })
   const formId = useId()
   const {
     form,
@@ -96,8 +99,8 @@ function MemoryCreateSheet({
     open,
     onOpenChange,
     onComplete,
-    memory: null,
-    initialCompanyId,
+    memory,
+    initialContractId,
   })
 
   const handleSave = useCallback(
@@ -113,11 +116,11 @@ function MemoryCreateSheet({
     isActive: open,
     canSave: !isSaving,
     onSave: handleSave,
-    historyKey: 'memory:new',
+    historyKey: memory?.id ?? 'memory:new',
   })
 
-  const companyId = form.watch('companyId')
-  const client = clients.find(c => c.id === companyId)
+  const contractId = form.watch('contractId')
+  const client = clients.find(c => c.id === contractId)
   const clientItems = useMemo(
     () => clients.map(c => ({ value: c.id, label: c.name })),
     [clients]
@@ -131,7 +134,19 @@ function MemoryCreateSheet({
           columns={1}
           className='flex w-full flex-col gap-0 overflow-hidden p-0'
         >
-          <SheetFormHeader entity='memory' title={title} />
+          <SheetFormHeader
+            entity='memory'
+            title={title}
+            menu={
+              memory ? (
+                <SheetRecordMenu
+                  noun='Memory'
+                  onRequestArchive={archive}
+                  archiveDisabled={archiving || isSaving}
+                />
+              ) : null
+            }
+          />
           <Form {...form}>
             <div className='flex-1 overflow-y-auto'>
               <form
@@ -147,10 +162,10 @@ function MemoryCreateSheet({
                   <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                     <FormField
                       control={form.control}
-                      name='companyId'
+                      name='contractId'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel entity='company'>Client</FormLabel>
+                          <FormLabel>Contract</FormLabel>
                           <FormControl>
                             <SearchableCombobox
                               name={field.name}
@@ -165,9 +180,10 @@ function MemoryCreateSheet({
                               }}
                               onBlur={field.onBlur}
                               items={clientItems}
-                              searchPlaceholder='Search clients…'
+                              searchPlaceholder='Search contracts…'
                               emptyMessage='No monitored clients.'
-                              disabled={isSaving}
+                              // A saved memory stays with its contract.
+                              disabled={isSaving || Boolean(memory)}
                             />
                           </FormControl>
                           <FormMessage />
@@ -233,6 +249,13 @@ function MemoryCreateSheet({
                   />
                 </SheetSection>
 
+                {memory ? (
+                  <p className='text-muted-foreground text-xs'>
+                    Added by {memory.createdBy},{' '}
+                    {formatCalendarDate(memory.createdAt)}.
+                  </p>
+                ) : null}
+
                 <Separator />
                 <MemoryAppliesToFields
                   form={form}
@@ -243,7 +266,7 @@ function MemoryCreateSheet({
             </div>
             <SheetFormFooter
               formId={formId}
-              saveLabel={isSaving ? 'Saving...' : 'Create'}
+              saveLabel={isSaving ? 'Saving...' : memory ? 'Save' : 'Create'}
               onSave={handleSave}
               submitDisabled={isSaving}
               submitDisabledReason={null}
@@ -251,7 +274,7 @@ function MemoryCreateSheet({
               redo={redo}
               canUndo={canUndo}
               canRedo={canRedo}
-              isEditing={false}
+              isEditing={Boolean(memory)}
             />
           </Form>
         </SheetContent>

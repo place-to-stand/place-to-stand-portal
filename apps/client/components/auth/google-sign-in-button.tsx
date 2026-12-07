@@ -4,7 +4,10 @@ import { useState } from 'react'
 
 import { buttonVariants } from '@placetostand/ui/button'
 import { cn } from '@/lib/utils'
-import { getSupabaseBrowserClient } from '@/lib/supabase/client'
+import {
+  getSupabaseBrowserClient,
+  useGoogleSignIn,
+} from '@/lib/supabase/client'
 
 type Props = {
   /** Relative path to land on after the callback exchanges the code. */
@@ -59,6 +62,7 @@ export function GoogleSignInButton({
   className = DEFAULT_CLASS,
 }: Props) {
   const [isPending, setIsPending] = useState(false)
+  const googleSignIn = useGoogleSignIn()
 
   async function handleClick() {
     setIsPending(true)
@@ -91,6 +95,8 @@ export function GoogleSignInButton({
       setIsPending(false)
     }
   }
+
+  if (!googleSignIn) return null
 
   return (
     <button

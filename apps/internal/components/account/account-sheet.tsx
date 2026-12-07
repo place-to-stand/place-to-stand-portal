@@ -1,7 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useId, useRef } from 'react'
-import { CircleUserRound, Plug, SlidersHorizontal } from 'lucide-react'
+import {
+  CircleUserRound,
+  Plug,
+  ShieldCheck,
+  SlidersHorizontal,
+} from 'lucide-react'
 
 import { Separator } from '@placetostand/ui/separator'
 
@@ -17,6 +22,7 @@ import type { SheetSaveMode } from '@/lib/sheets/save-mode'
 
 import { AccountPreferences } from './account-preferences'
 import { AccountProfileFields } from './account-profile-fields'
+import { AccountSecurity } from './account-security'
 import { PersonalIntegrations } from './personal-integrations'
 import {
   useAccountProfile,
@@ -25,8 +31,8 @@ import {
 
 /**
  * Account: everything that is the signed-in person's own, for every role.
- * Profile is a form saved by the footer; their integrations and preferences
- * act on their own click. Workspace settings (Business, Billing, the
+ * Profile is a form saved by the footer; their sign-in security, integrations
+ * and preferences act on their own click. Workspace settings (Business, Billing, the
  * agency's integrations) are Admin → Settings.
  *
  * Opened from the user menu, the command palette or `?account=<section>`,
@@ -57,17 +63,20 @@ export function AccountSheet({ user }: { user: AppUser }) {
     historyKey: `account:${user.id}`,
   })
 
+  const securityRef = useRef<HTMLElement>(null)
   const integrationsRef = useRef<HTMLElement>(null)
   const preferencesRef = useRef<HTMLElement>(null)
 
   // A link to a section (an OAuth return, "Go to integrations") lands on it.
   useEffect(() => {
     const target =
-      section === 'integrations'
-        ? integrationsRef
-        : section === 'preferences'
-          ? preferencesRef
-          : null
+      section === 'security'
+        ? securityRef
+        : section === 'integrations'
+          ? integrationsRef
+          : section === 'preferences'
+            ? preferencesRef
+            : null
     if (!target) return
     // After the slide-in, so it scrolls the sheet and not the page.
     const timer = setTimeout(
@@ -124,6 +133,16 @@ export function AccountSheet({ user }: { user: AppUser }) {
                     onUploadingChange={profile.setIsAvatarUploading}
                   />
                 </form>
+              </SheetSection>
+              <Separator />
+              <SheetSection
+                ref={securityRef}
+                title='Security'
+                icon={ShieldCheck}
+                description='How you sign in. Each change applies at once.'
+                className='scroll-mt-6'
+              >
+                <AccountSecurity user={user} />
               </SheetSection>
               <Separator />
               <SheetSection

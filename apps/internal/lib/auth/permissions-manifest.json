@@ -77,6 +77,13 @@
     "capability": null
   },
   {
+    "type": "page",
+    "name": "/two-factor",
+    "file": "apps/internal/app/(auth)/two-factor/page.tsx",
+    "kind": "public",
+    "capability": null
+  },
+  {
     "type": "action",
     "name": "bulkSetTaskAssignee",
     "file": "apps/internal/app/(dashboard)/_actions/board-bulk.ts",
@@ -463,43 +470,43 @@
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/findings",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/findings/page.tsx",
+    "name": "/managed-services/[contractSlug]/findings",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/findings/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/memory",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/memory/page.tsx",
+    "name": "/managed-services/[contractSlug]/memory",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/memory/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/page.tsx",
+    "name": "/managed-services/[contractSlug]",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/runs",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/runs/page.tsx",
+    "name": "/managed-services/[contractSlug]/runs",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/runs/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/schedule",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/schedule/page.tsx",
+    "name": "/managed-services/[contractSlug]/schedule",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/schedule/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
   {
     "type": "page",
-    "name": "/managed-services/[companySlug]/setup",
-    "file": "apps/internal/app/(dashboard)/managed-services/[companySlug]/setup/page.tsx",
+    "name": "/managed-services/[contractSlug]/setup",
+    "file": "apps/internal/app/(dashboard)/managed-services/[contractSlug]/setup/page.tsx",
     "kind": "capability",
     "capability": "portal.sign_in"
   },
@@ -541,6 +548,13 @@
   {
     "type": "action",
     "name": "saveReviewPolicy",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "saveAcceptedRiskDays",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
     "kind": "capability",
     "capability": "managed_services.manage"
@@ -603,8 +617,50 @@
   },
   {
     "type": "action",
+    "name": "checkWorkflowRunLink",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
     "name": "saveFindingDecision",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/save-finding-decision.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "startReportReview",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/start-review.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "turnFindingIntoTask",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/turn-finding-into-task.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "updateMemory",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/update-memory.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "archiveMemory",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/update-memory.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "verifyFindingNow",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/verify-finding.ts",
     "kind": "admin",
     "capability": null
   },
@@ -667,6 +723,13 @@
   {
     "type": "action",
     "name": "sendPersonPasswordResetAction",
+    "file": "apps/internal/app/(dashboard)/people/actions.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "resetPersonTwoFactorAction",
     "file": "apps/internal/app/(dashboard)/people/actions.ts",
     "kind": "admin",
     "capability": null
@@ -1800,9 +1863,16 @@
   },
   {
     "type": "route",
+    "name": "GET /api/public/business/[kind]/png",
+    "file": "apps/internal/app/api/public/business/[kind]/png/route.ts",
+    "kind": "public",
+    "capability": null
+  },
+  {
+    "type": "route",
     "name": "GET /api/public/business/[kind]",
     "file": "apps/internal/app/api/public/business/[kind]/route.ts",
-    "kind": "delegated",
+    "kind": "public",
     "capability": null
   },
   {

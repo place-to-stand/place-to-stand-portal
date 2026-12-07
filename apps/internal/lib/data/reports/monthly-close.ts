@@ -28,11 +28,11 @@ import type {
   PartnerPayoutData,
   PartnerPayoutRow,
   PayrollData,
-  PayrollRow,
   PrepaidBillingData,
   PrepaidBillingRow,
   SalesTaxData,
 } from './types'
+import { groupPayrollByPerson } from './payroll'
 
 /** Hours are NUMERIC(8,2) — settle float noise before comparing/subtracting. */
 const round2 = (value: number): number => Math.round(value * 100) / 100
@@ -97,19 +97,8 @@ export const fetchMonthlyCloseReport = cache(
       fetchReportBounds(),
     ])
 
-    // Payroll
-    const payrollData: PayrollRow[] = payrollRows.map(row => {
-      const totalHours = toFiniteNumber(row.totalHours)
-      return {
-        userId: row.userId,
-        fullName: row.fullName,
-        email: row.email,
-        avatarUrl: row.avatarUrl,
-        updatedAt: row.updatedAt,
-        totalHours,
-        amount: totalHours * rates.payrollPerHour,
-      }
-    })
+    // Payroll — one row per person, with the clients behind their hours.
+    const payrollData = groupPayrollByPerson(payrollRows, rates.payrollPerHour)
 
     const payrollTotalHours = payrollData.reduce(
       (sum, row) => sum + row.totalHours,

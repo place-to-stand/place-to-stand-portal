@@ -78,6 +78,9 @@ type PayrollQueryRow = {
   email: string
   avatarUrl: string | null
   updatedAt: string
+  /** Null only for a CLIENT project with no company (should not happen). */
+  companyId: string | null
+  clientName: string | null
   totalHours: string | null
 }
 
@@ -134,8 +137,10 @@ type Net30QueryRow = {
  * excluded because it isn't billable and therefore can't fund a payroll
  * payout from the partner formula.
  *
- * Returns raw hours — the caller multiplies by the period's payroll rate
- * from the partner rate schedule.
+ * One row per person per client company, so the close can show which
+ * clients each person's hours went to. Returns raw hours — the caller sums
+ * them per person and multiplies by the period's payroll rate from the
+ * partner rate schedule.
  */
 export async function fetchEmployeePayroll(
   startDate: string,
@@ -148,11 +153,14 @@ export async function fetchEmployeePayroll(
       email: users.email,
       avatarUrl: personAvatarSql,
       updatedAt: users.updatedAt,
+      companyId: companies.id,
+      clientName: companies.name,
       totalHours: sql<string | null>`SUM(${timeLogs.hours})`,
     })
     .from(timeLogs)
     .innerJoin(users, eq(timeLogs.userId, users.id))
     .innerJoin(projects, eq(projects.id, timeLogs.projectId))
+    .leftJoin(companies, eq(companies.id, projects.companyId))
     .where(
       and(
         sql`${roleAsOfSql(startDate)} = 'ADMIN'`,
@@ -169,7 +177,9 @@ export async function fetchEmployeePayroll(
       personNameSql,
       users.email,
       personAvatarSql,
-      users.updatedAt
+      users.updatedAt,
+      companies.id,
+      companies.name
     )
 
   return rows as PayrollQueryRow[]

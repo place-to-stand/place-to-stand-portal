@@ -16,7 +16,10 @@ import {
   type SubmissionEmailKind,
 } from '@/lib/queries/form-submission-delivery'
 
-import { emailBrandFor, getBusinessIdentity } from '@/lib/business/identity'
+import {
+  emailBrandForBusiness,
+  getBusinessIdentity,
+} from '@/lib/business/identity'
 
 import { addToMarketingAudience } from './audience'
 import { resolveFormEmailAddresses, resolvePortalOrigin } from './addresses'
@@ -133,7 +136,7 @@ export async function deliverSubmissionEmails(
   const { from, teamInbox } = resolveFormEmailAddresses(business)
 
   const emails = renderSubmissionEmails(row, {
-    brand: emailBrandFor(business),
+    brand: await emailBrandForBusiness(business),
     portalOrigin: resolvePortalOrigin(),
     teamInbox,
     repeat: await resolveRepeat(row.contactEmail),
@@ -246,7 +249,7 @@ export async function deliverAddedDetails(
 
     const business = await getBusinessIdentity()
     const email = renderAuditDetailsEmail(row, {
-      brand: emailBrandFor(business),
+      brand: await emailBrandForBusiness(business),
       portalOrigin: resolvePortalOrigin(),
     })
     if (!email) return 'skipped'

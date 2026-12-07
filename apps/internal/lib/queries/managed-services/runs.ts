@@ -4,13 +4,13 @@ import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
-  companies,
+  managedServiceConfigs,
   managedServiceFindings,
   managedServiceRunFindings,
   managedServiceRuns,
 } from '@/lib/db/schema'
 import type {
-  MsJob,
+  MsOccurrenceKind,
   MsRunDetail,
   MsRunJob,
   MsRunKind,
@@ -18,8 +18,16 @@ import type {
   MsRunRow,
 } from '@/lib/managed-services/types'
 import { msAreaSummaries } from '@/lib/managed-services/areas'
+import {
+  msLatestReportId,
+  msReportState,
+  msReviewStarted,
+} from '@/lib/managed-services/report-state'
+import { msRunAreas, type MsCodeScan } from '@/lib/managed-services/run-areas'
 
-import { listAreaItems } from './area-items'
+import { listAreaItems, listLiveAreaItems } from './area-items'
+import { findingLatestKind } from './finding-fields'
+import { listReviewCounts } from './review-counts'
 
 /** How many recent runs of a kind the running estimate looks at. */
 const ESTIMATE_SAMPLE = 5
@@ -28,7 +36,7 @@ const ESTIMATE_SAMPLE = 5
  * How long a client's runs of each kind usually take: the median of its
  * last few that completed. A kind it never completed has no estimate.
  */
-async function expectedDurations(companyId: string) {
+async function expectedDurations(contractId: string) {
   const rows = await db
     .select({
       kind: managedServiceRuns.kind,
@@ -37,7 +45,7 @@ async function expectedDurations(companyId: string) {
     .from(managedServiceRuns)
     .where(
       and(
-        eq(managedServiceRuns.companyId, companyId),
+        eq(managedServiceRuns.configId, contractId),
         eq(managedServiceRuns.status, 'COMPLETED'),
         isNotNull(managedServiceRuns.completedAt)
       )
@@ -57,11 +65,14 @@ async function expectedDurations(companyId: string) {
   return new Map([...byKind].map(([kind, xs]) => [kind, median(xs)]))
 }
 
-export async function listRuns(companyId: string): Promise<MsRunRow[]> {
+export async function listRuns(contractId: string): Promise<MsRunRow[]> {
   const rows = await db
     .select({
       id: managedServiceRuns.id,
       kind: managedServiceRuns.kind,
+      runAreas: managedServiceRuns.areas,
+      codeScan: managedServiceRuns.codeScan,
+      reviewStartedAt: managedServiceRuns.reviewStartedAt,
       status: managedServiceRuns.status,
       trigger: managedServiceRuns.trigger,
       rating: managedServiceRuns.overallRating,
@@ -75,22 +86,41 @@ export async function listRuns(companyId: string): Promise<MsRunRow[]> {
       newItems: sql<number>`(select count(*)::int from ${managedServiceFindings} f where f.first_seen_run_id = managed_service_runs.id)`,
     })
     .from(managedServiceRuns)
-    .where(eq(managedServiceRuns.companyId, companyId))
+    .where(eq(managedServiceRuns.configId, contractId))
     .orderBy(desc(managedServiceRuns.startedAt))
-  const [areaItems, expected] = await Promise.all([
+  const [areaItems, expected, counts] = await Promise.all([
     listAreaItems(rows.filter(r => r.kind === 'full_report').map(r => r.id)),
     rows.some(r => r.status === 'RUNNING')
-      ? expectedDurations(companyId)
+      ? expectedDurations(contractId)
       : new Map<string, number>(),
+    listReviewCounts([contractId]),
   ])
-  return rows.map(r => ({
+  const liveItems =
+    (await listLiveAreaItems([contractId])).get(contractId) ?? []
+  const latestId = msLatestReportId(rows)
+  const { toReview, lastDecidedAt } = counts.get(contractId)!
+  return rows.map(({ runAreas, reviewStartedAt, ...r }) => ({
     ...r,
+    covers: msRunAreas({ kind: r.kind, areas: runAreas }),
+    codeScan: r.codeScan as MsCodeScan | null,
     progress:
       r.status === 'RUNNING' ? (r.progress as MsRunProgress | null) : null,
     expectedMs: r.status === 'RUNNING' ? (expected.get(r.kind) ?? null) : null,
     kind: r.kind as MsRunKind,
     jobs: r.jobs as MsRunJob[],
-    areas: msAreaSummaries(r.jobs as MsRunJob[], areaItems.get(r.id) ?? []),
+    areas:
+      r.id === latestId
+        ? msAreaSummaries(r.jobs as MsRunJob[], liveItems, { live: true })
+        : msAreaSummaries(r.jobs as MsRunJob[], areaItems.get(r.id) ?? []),
+    state:
+      r.kind === 'full_report'
+        ? msReportState(
+            r,
+            latestId,
+            toReview,
+            msReviewStarted({ ...r, reviewStartedAt }, lastDecidedAt)
+          )
+        : null,
   }))
 }
 
@@ -102,11 +132,14 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
   const [found] = await db
     .select({
       run: managedServiceRuns,
-      companyName: companies.name,
-      companySlug: companies.slug,
+      contractName: managedServiceConfigs.name,
+      contractSlug: managedServiceConfigs.slug,
     })
     .from(managedServiceRuns)
-    .innerJoin(companies, eq(companies.id, managedServiceRuns.companyId))
+    .innerJoin(
+      managedServiceConfigs,
+      eq(managedServiceConfigs.id, managedServiceRuns.configId)
+    )
     .where(eq(managedServiceRuns.id, id))
   if (!found) return null
 
@@ -120,6 +153,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
       severity: managedServiceRunFindings.severity,
       title: managedServiceRunFindings.title,
       firstSeenRunId: managedServiceFindings.firstSeenRunId,
+      status: managedServiceFindings.status,
     })
     .from(managedServiceRunFindings)
     .innerJoin(
@@ -130,13 +164,26 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
 
   const r = found.run
   const expected =
-    r.status === 'RUNNING' ? await expectedDurations(r.companyId) : null
+    r.status === 'RUNNING' ? await expectedDurations(r.configId) : null
+  const latestId =
+    r.kind === 'full_report' ? await latestReportId(r.configId) : null
+  const live = latestId === r.id
+  const [review, liveItems, counts] = live
+    ? await Promise.all([
+        listReviewQueue(r.configId),
+        listLiveAreaItems([r.configId]).then(m => m.get(r.configId) ?? []),
+        listReviewCounts([r.configId]),
+      ])
+    : [[], [], null]
+  const inRun = new Set(items.map(i => i.findingId))
   return {
     id: r.id,
-    companyId: r.companyId,
-    companyName: found.companyName,
-    companySlug: found.companySlug ?? '',
+    contractId: r.configId,
+    contractName: found.contractName,
+    contractSlug: found.contractSlug,
     kind: r.kind as MsRunKind,
+    covers: msRunAreas(r),
+    codeScan: r.codeScan as MsCodeScan | null,
     workflowRunId: r.workflowRunId,
     status: r.status,
     progress:
@@ -158,8 +205,59 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
     jobs: r.jobs as MsRunJob[],
     items: items.map(({ firstSeenRunId, ...i }) => ({
       ...i,
-      job: i.job as MsJob,
       isNew: firstSeenRunId === r.id,
     })),
+    state:
+      r.kind === 'full_report'
+        ? msReportState(
+            r,
+            latestId,
+            review.length,
+            msReviewStarted(r, counts?.get(r.configId)?.lastDecidedAt ?? null)
+          )
+        : null,
+    live,
+    areas: live
+      ? msAreaSummaries(r.jobs as MsRunJob[], liveItems, { live: true })
+      : msAreaSummaries(r.jobs as MsRunJob[], items),
+    review: review.map(f => ({ ...f, inRun: inRun.has(f.id) })),
   }
+}
+
+/** The contract's latest completed full report. */
+async function latestReportId(contractId: string) {
+  const [row] = await db
+    .select({ id: managedServiceRuns.id })
+    .from(managedServiceRuns)
+    .where(
+      and(
+        eq(managedServiceRuns.configId, contractId),
+        eq(managedServiceRuns.kind, 'full_report'),
+        eq(managedServiceRuns.status, 'COMPLETED')
+      )
+    )
+    .orderBy(desc(managedServiceRuns.startedAt))
+    .limit(1)
+  return row?.id ?? null
+}
+
+/** Every open, undecided finding on the contract, most recently seen first. */
+async function listReviewQueue(contractId: string) {
+  const f = managedServiceFindings
+  const rows = await db
+    .select({
+      id: f.id,
+      title: f.title,
+      key: f.key,
+      job: f.job,
+      severity: f.severity,
+      latestKind: findingLatestKind(),
+    })
+    .from(f)
+    .where(and(eq(f.configId, contractId), eq(f.status, 'OPEN')))
+    .orderBy(desc(f.updatedAt))
+  return rows.map(row => ({
+    ...row,
+    latestKind: row.latestKind as MsOccurrenceKind,
+  }))
 }

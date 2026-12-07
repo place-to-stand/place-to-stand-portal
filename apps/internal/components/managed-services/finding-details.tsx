@@ -14,10 +14,11 @@ import { SheetRecordList } from '@/components/sheets/sheet-record-row'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import {
-  MS_RUN_KIND_LABELS,
   MS_TIMESTAMP_STYLE,
   msFollowupOutcome,
 } from '@/lib/managed-services/constants'
+import { toTitleCase } from '@/lib/managed-services/title-case'
+import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsFindingDetail } from '@/lib/managed-services/types'
 
 import { MsOccurrenceBadge, MsSeverityBadge } from './ms-badges'
@@ -27,9 +28,7 @@ import { MS_KV_GRID, MsKv } from './ms-parts'
 export function FindingSummary({ finding }: { finding: MsFindingDetail }) {
   return (
     <SheetSection>
-      <dl className={MS_KV_GRID}>
-        <MsKv label='Client' value={finding.companyName} />
-        <MsKv label='Job' value={MS_RUN_KIND_LABELS[finding.job]} />
+      <dl className='grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4'>
         <MsKv
           label='Severity'
           value={<MsSeverityBadge severity={finding.severity} />}
@@ -38,37 +37,36 @@ export function FindingSummary({ finding }: { finding: MsFindingDetail }) {
           label='Latest result'
           value={<MsOccurrenceBadge kind={finding.latestKind} />}
         />
-        <MsKv
-          label='First seen'
-          value={formatCalendarDate(finding.firstSeenAt, MS_TIMESTAMP_STYLE)}
-        />
+        <MsKv label='Source' value={msSourceLabel(finding.key)} />
         <MsKv
           label='Last seen'
           value={formatCalendarDate(finding.lastSeenAt, MS_TIMESTAMP_STYLE)}
-        />
-        <MsKv
-          wide
-          label='Key'
-          value={<code className='text-xs'>{finding.key}</code>}
         />
       </dl>
     </SheetSection>
   )
 }
 
+/** The runner's own words, set apart from the section title as data. */
+const RUNNER_TEXT =
+  'text-muted-foreground border-border border-l-2 pl-3 text-sm leading-relaxed break-words whitespace-pre-wrap'
+
 export function FindingEvidence({ finding }: { finding: MsFindingDetail }) {
   return (
     <>
+      {/* The title again: the one in the sheet header is easy to miss. */}
+      <SheetSection title='Finding'>
+        <p className={RUNNER_TEXT}>{toTitleCase(finding.title)}</p>
+      </SheetSection>
+      <Separator />
       <SheetSection title='Evidence'>
-        <p className='text-sm whitespace-pre-wrap'>{finding.evidence}</p>
+        <p className={RUNNER_TEXT}>{finding.evidence}</p>
       </SheetSection>
       {finding.suggestedFix ? (
         <>
           <Separator />
           <SheetSection title='Suggested fix'>
-            <p className='text-sm whitespace-pre-wrap'>
-              {finding.suggestedFix}
-            </p>
+            <p className={RUNNER_TEXT}>{finding.suggestedFix}</p>
           </SheetSection>
         </>
       ) : null}
@@ -93,7 +91,21 @@ export function FindingHistory({ finding }: { finding: MsFindingDetail }) {
             Found in reports ({finding.history.length})
           </span>
         </AccordionTrigger>
-        <AccordionContent className='pt-4 pb-0'>
+        <AccordionContent className='flex flex-col gap-4 pt-4 pb-0'>
+          <dl className={MS_KV_GRID}>
+            <MsKv
+              wide
+              label='Key'
+              value={<code className='text-xs'>{finding.key}</code>}
+            />
+            <MsKv
+              label='First seen'
+              value={formatCalendarDate(
+                finding.firstSeenAt,
+                MS_TIMESTAMP_STYLE
+              )}
+            />
+          </dl>
           <SheetRecordList>
             {finding.history.map(h => (
               <RunRecordRow
