@@ -2,6 +2,7 @@ import 'server-only'
 
 import { serverEnv } from '@/lib/env.server'
 
+import type { MsIncomplete, MsServiceStatus } from './run-health'
 import type { MsArea } from './areas'
 import type { MsSelection } from './run-areas'
 import type { MsRunProgress } from './types'
@@ -82,6 +83,18 @@ export type RunnerHistory = {
     scope: Record<string, string>
   }[]
   verdicts: unknown[]
+  /**
+   * Open (and fixed-in-production) scan findings a model judged, so a full
+   * scan re-checks each one even when its reviewers don't raise it again.
+   */
+  open: {
+    key: string
+    severity: string
+    title: string
+    evidence: string
+    suggested_fix: string
+    files: string[]
+  }[]
 }
 
 /**
@@ -178,6 +191,8 @@ export type RunnerOutput = {
     sources?: string[]
     /** Code: the scan's depth. */
     scanMode?: string | null
+    /** What didn't finish in this area, in plain words. */
+    incomplete?: MsIncomplete[]
   }[]
   scanHeadShas?: Record<string, string> | null
   /** What the code scan actually did (see managed_service_runs.scan_trace). */
@@ -187,7 +202,11 @@ export type RunnerOutput = {
     basis?: Record<string, string | null>
     deepDives?: number
     deepDivesReused?: number
+    /** Open findings from earlier runs re-checked this run. */
+    rechecked?: number
   } | null
+  /** The services' public status pages when the run finished. */
+  serviceStatus?: MsServiceStatus[] | null
   /** The scan's deep-dive verdicts, for the next run's history. */
   verdicts?: unknown[] | null
 }

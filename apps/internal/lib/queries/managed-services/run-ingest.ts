@@ -20,6 +20,7 @@ import type { MsOccurrenceKind } from '@/lib/managed-services/types'
 import { reopenNote, reopenReason } from '@/lib/managed-services/finding-reopen'
 
 import { closeGoneFindings } from './finding-carry'
+import { runJobsOf } from './run-jobs'
 
 type Item = RunnerItem & { job: string; kind: MsOccurrenceKind }
 
@@ -134,28 +135,7 @@ export async function ingestRunnerRun(
 
   const full = isReport(o)
   const res = o.result
-  const jobs = full
-    ? (o.jobs ?? []).map(
-        ({ job, ok, error, rating, unreachable, sources, scanMode }) => ({
-          job,
-          ok,
-          error,
-          rating,
-          ...(unreachable?.length ? { unreachable } : {}),
-          ...(sources ? { sources } : {}),
-          ...(scanMode ? { scanMode } : {}),
-        })
-      )
-    : [
-        {
-          job: run.kind,
-          ok: true,
-          rating: res!.rating,
-          ...(res!.unreachable?.length
-            ? { unreachable: res!.unreachable }
-            : {}),
-        },
-      ]
+  const jobs = runJobsOf(o, run.kind, full)
   const markdown = (full ? o.report_markdown : res!.report_markdown) ?? null
   await tx
     .update(managedServiceRuns)
@@ -182,6 +162,7 @@ export async function ingestRunnerRun(
       },
       headShas: o.scanHeadShas ?? o.headShas ?? null,
       verdicts: Array.isArray(o.verdicts) ? o.verdicts : null,
+      serviceStatus: Array.isArray(o.serviceStatus) ? o.serviceStatus : null,
       // Keeps the `since` saved at the start; adds what the runner reports.
       ...(o.scanTrace
         ? {
