@@ -1,11 +1,13 @@
 'use client'
 
+import Link from 'next/link'
 import { ChevronDownIcon } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -76,6 +78,9 @@ export function UserMenu({ email, fullName, scopedClients }: UserMenuProps) {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href='/security' />}>
+          Security
+        </DropdownMenuItem>
         <ThemeToggleMenuItem />
         <SignOutMenuItem />
       </DropdownMenuContent>

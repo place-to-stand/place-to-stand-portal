@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { savedSecret, twoFactorToken } from '../two-factor'
+
 /**
  * A task written with a bearer token (no cookie), assigned to someone else,
  * must save, answer success and run its side effects. MCP and the CLI share
@@ -62,7 +64,8 @@ async function accessToken(email: string) {
   })
   const session = (await verify.json()) as { access_token?: string }
   expect(session.access_token, 'session from the link').toBeTruthy()
-  return session.access_token!
+  // The CLI asks for the authenticator code after signing in.
+  return twoFactorToken(url, key, session.access_token!, savedSecret('admin'))
 }
 
 test('a token task write assigned to someone else succeeds with its side effects', async ({

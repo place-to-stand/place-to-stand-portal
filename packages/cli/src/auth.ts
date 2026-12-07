@@ -1,7 +1,12 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import {
+  createClient,
+  type Session,
+  type SupabaseClient,
+} from '@supabase/supabase-js'
 
 import { ApiError, fetchPortalMeta } from './api.js'
 import { writeCredentials, type StoredCredentials } from './config.js'
+import { promptLine } from './prompt.js'
 
 /**
  * Authentication happens directly against Supabase rather than through the
@@ -36,15 +41,58 @@ export async function signIn(
     throw new ApiError('Sign-in did not return a session.', 401)
   }
 
+  const session = await completeTwoFactor(supabase, data.session)
   const credentials: StoredCredentials = {
     email,
-    accessToken: data.session.access_token,
-    refreshToken: data.session.refresh_token,
+    accessToken: session.access_token,
+    refreshToken: session.refresh_token,
   }
 
   await writeCredentials(apiUrl, credentials)
 
   return credentials
+}
+
+const CODE_ATTEMPTS = 3
+
+/**
+ * The second step of signing in, for someone with an authenticator app: the
+ * portal refuses a token from a password (or a browser sign-in) alone. Asks
+ * for the code and returns the upgraded session; with no app set up, returns
+ * the session as it is.
+ */
+export async function completeTwoFactor(
+  supabase: SupabaseClient,
+  session: Session
+): Promise<Session> {
+  const apps = (session.user.factors ?? []).filter(
+    factor => factor.factor_type === 'totp' && factor.status === 'verified'
+  )
+  if (!apps.length) return session
+
+  for (let attempt = 1; attempt <= CODE_ATTEMPTS; attempt += 1) {
+    const code = (
+      await promptLine('Code from your authenticator app: ')
+    ).replace(/\D/g, '')
+
+    // Any of their apps will do: try each.
+    for (const app of apps) {
+      const { data, error } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: app.id,
+        code,
+      })
+      if (!error && data) {
+        const { data: current } = await supabase.auth.getSession()
+        if (current.session) return current.session
+      }
+    }
+
+    if (attempt < CODE_ATTEMPTS) {
+      process.stderr.write('That code didn’t work. Try the newest one.\n')
+    }
+  }
+
+  throw new ApiError('That code didn’t work. Run `pts login` again.', 401)
 }
 
 /**

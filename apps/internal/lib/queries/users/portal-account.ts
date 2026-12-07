@@ -1,4 +1,5 @@
 import { personAvatarSql, personNameSql } from '@pts/db/names'
+import { twoFactorRequired } from '@pts/db/two-factor'
 import 'server-only'
 
 import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm'
@@ -20,6 +21,10 @@ export type PortalAccountSummary = {
   disabledAt: string | null
   deletedAt: string | null
   lastSignInAt: string | null
+  /** Authenticator apps set up for two-factor sign-in. */
+  twoFactorApps: number
+  /** Their role must use two-factor sign-in. */
+  twoFactorRequired: boolean
   /** A role change dated after this month, still to come. */
   scheduledRole: {
     role: 'ADMIN' | 'SALES' | 'CLIENT'
@@ -49,6 +54,7 @@ export async function getPortalAccountSummary(
         createdAt: users.createdAt,
         disabledAt: users.disabledAt,
         deletedAt: users.deletedAt,
+        twoFactorApps: sql<number>`(select count(*)::int from auth.mfa_factors f where f.user_id = ${sql.raw('"users"."id"')} and f.factor_type = 'totp' and f.status = 'verified')`,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -77,6 +83,7 @@ export async function getPortalAccountSummary(
 
   return {
     ...row,
+    twoFactorRequired: twoFactorRequired(row.role),
     lastSignInAt: lastSignIns.get(userId) ?? null,
     scheduledRole: scheduled ?? null,
   }
