@@ -25,6 +25,7 @@ says `Changelog: none`.
 - **Send feedback:** add several screenshots to one report, paste or drop in images, and mark up or remove each. The panel steps aside while you get the page ready for the next shot.
 - **Feedback:** reports show every picture sent, and Turn into task attaches all of them.
 - **Managed services:** a run's details show the reports run, the code scanned, who started it, the commits it read, what changed files compared against and verdicts reused.
+- **Managed services:** a run warns when a check didn't finish and when GitHub, Vercel, Supabase or PostHog had problems while it ran.
 - **Managed services:** the Pull request reviews setting moved from Services to Findings in a contract's Setup.
 
 ## Week of November 30, 2026

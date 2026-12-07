@@ -6,6 +6,7 @@
 import type { MsArea, MsAreaSummary } from './areas'
 import type { MsReportState } from './report-state'
 import type { MsCodeScan } from './run-areas'
+import type { MsIncomplete, MsServiceStatus } from './run-health'
 
 export type MsRating = 'GREEN' | 'YELLOW' | 'RED'
 /** The runner jobs runs named before areas (old runs and findings). */
@@ -196,6 +197,8 @@ export type MsRunTrace = {
   since: { repo: string; sha: string | null; basis: string | null }[] | null
   /** Deep-dive verdicts, and how many were reused from the last scan. */
   verdicts: { total: number; reused: number } | null
+  /** Open findings from earlier runs this full scan re-checked; null before it. */
+  rechecked: number | null
   /**
    * Runs from before scan_trace: `since` and `verdicts` are worked out from
    * the previous run, not saved with this one.
@@ -219,6 +222,10 @@ export type MsRunDetail = {
   expectedMs: number | null
   trigger: 'MANUAL' | 'SCHEDULED'
   trace: MsRunTrace
+  /** Parts of the run that didn't finish (empty when everything ran). */
+  incomplete: MsIncomplete[]
+  /** The services' status pages when it finished (empty before it). */
+  services: MsServiceStatus[]
   error: string | null
   rating: MsRating | null
   reason: string | null

@@ -26,6 +26,7 @@ import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 
 import { MsOccurrenceBadge, MsRatingBadge } from './ms-badges'
+import { RunGaps } from './run-gaps'
 import { RunProgressPanel } from './run-progress'
 import { MS_AREA_ICONS, MsReportMarkdown } from './ms-parts'
 import { StartReview } from './start-review'
@@ -145,6 +146,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
             )
           })}
         </div>
+        <RunGaps run={run} />
         {unreachable.map(a => (
           <p key={a.area} className='text-muted-foreground text-xs'>
             {MS_AREA_LABELS[a.area]} is Yellow: {a.unreachable.join(' and ')}{' '}

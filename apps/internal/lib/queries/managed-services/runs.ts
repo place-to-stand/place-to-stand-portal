@@ -24,6 +24,10 @@ import {
   msReviewStarted,
 } from '@/lib/managed-services/report-state'
 import { msRunAreas, type MsCodeScan } from '@/lib/managed-services/run-areas'
+import {
+  msIncompleteOf,
+  msServiceStatusOf,
+} from '@/lib/managed-services/run-health'
 
 import { listAreaItems, listLiveAreaItems } from './area-items'
 import { findingLatestKind } from './finding-fields'
@@ -193,6 +197,8 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
     expectedMs: expected?.get(r.kind) ?? null,
     trigger: r.trigger,
     trace,
+    incomplete: msIncompleteOf(r.jobs),
+    services: msServiceStatusOf(r.serviceStatus),
     error: r.error,
     rating: r.overallRating,
     reason: r.overallReason,
