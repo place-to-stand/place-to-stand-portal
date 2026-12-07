@@ -120,13 +120,6 @@
   },
   {
     "type": "action",
-    "name": "saveListView",
-    "file": "apps/internal/app/(dashboard)/_actions/save-list-view.ts",
-    "kind": "capability",
-    "capability": "portal.sign_in"
-  },
-  {
-    "type": "action",
     "name": "signOut",
     "file": "apps/internal/app/(dashboard)/_actions/sign-out.ts",
     "kind": "public",
@@ -1678,6 +1671,13 @@
     "file": "apps/internal/app/api/leads/options/route.ts",
     "kind": "capability",
     "capability": "leads.tasks"
+  },
+  {
+    "type": "route",
+    "name": "PUT /api/list-views",
+    "file": "apps/internal/app/api/list-views/route.ts",
+    "kind": "capability",
+    "capability": "portal.sign_in"
   },
   {
     "type": "route",

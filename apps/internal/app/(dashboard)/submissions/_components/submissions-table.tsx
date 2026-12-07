@@ -20,6 +20,7 @@ import {
 } from '@/components/table/list-columns'
 import {
   submissionListColumns,
+  submissionListView,
   type SubmissionColumnId,
 } from '../_lib/list-columns'
 import { Badge } from '@placetostand/ui/badge'
@@ -194,7 +195,10 @@ export function SubmissionsTable({
       }),
   }
 
-  const columns = useListColumns('submissions', submissionListColumns({ mode }))
+  const columns = useListColumns(
+    submissionListView(mode),
+    submissionListColumns({ mode })
+  )
 
   // Sort changes route through useListParams so they reset offset paging;
   // row-selection and page pushes keep the local helper.
@@ -386,7 +390,9 @@ export function SubmissionsTable({
               {submissions.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={columns.visible.length + 2}
+                    colSpan={
+                      columns.visible.length + (mode === 'archive' ? 2 : 1)
+                    }
                     className='p-4'
                   >
                     <EmptyState message={emptyMessage} />

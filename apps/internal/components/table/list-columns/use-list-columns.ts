@@ -45,20 +45,39 @@ export function useListColumns<Id extends string>(
   const saved = settingsFor(view)
   const all = resolveListColumns(columns, saved)
 
+  /**
+   * Saves only what differs from the page's defaults, so a later change to
+   * a default (a column's order, or one hidden at first) still reaches
+   * people who changed something else. Ids this page doesn't show (a
+   * column only another role sees) keep their saved values.
+   */
   const commit = (next: ResolvedListColumn<Id>[]) => {
-    const settings: ListViewSettings = {
-      order: next.filter(column => !column.pinned).map(column => column.id),
-      visibility: {},
-      widths: {},
-    }
+    const here = new Set<string>(columns.map(column => column.id))
+    const keep = <T>(record: Record<string, T> | undefined) =>
+      Object.fromEntries(
+        Object.entries(record ?? {}).filter(([id]) => !here.has(id))
+      ) as Record<string, T>
+    const visibility = keep(saved?.visibility)
+    const widths = keep(saved?.widths)
     for (const column of next) {
       if (column.pinned) continue
-      settings.visibility![column.id] = column.visible
+      if (column.visible === Boolean(column.hiddenByDefault)) {
+        visibility[column.id] = column.visible
+      }
       if (column.resized && column.currentWidth !== undefined) {
-        settings.widths![column.id] = column.currentWidth
+        widths[column.id] = column.currentWidth
       }
     }
-    change(view, isDefaultListView(columns, settings) ? null : settings)
+    const order = next.filter(column => !column.pinned).map(column => column.id)
+    const defaultOrder = columns
+      .filter(column => !column.pinned)
+      .map(column => column.id)
+    const settings: ListViewSettings = {
+      ...(order.join() !== defaultOrder.join() && { order }),
+      ...(Object.keys(visibility).length > 0 && { visibility }),
+      ...(Object.keys(widths).length > 0 && { widths }),
+    }
+    change(view, Object.keys(settings).length === 0 ? null : settings)
   }
 
   return {
@@ -88,7 +107,9 @@ export function useListColumns<Id extends string>(
     setVisible: (id, visible) =>
       commit(
         all.map(column =>
-          column.id === id && !column.pinned ? { ...column, visible } : column
+          column.id === id && !column.pinned && column.width !== undefined
+            ? { ...column, visible }
+            : column
         )
       ),
     reorder: ids => {

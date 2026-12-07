@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import {
   isDefaultListView,
+  listColumnsFor,
   listColumnsMinWidth,
   parseListViewSettings,
   resolveListColumns,
@@ -103,5 +104,24 @@ test('isDefaultListView spots settings that change nothing', () => {
   assert.equal(
     isDefaultListView(columns, { visibility: { notes: true } }),
     false
+  )
+})
+
+test('the flex column always shows, whatever was saved', () => {
+  const columns = listColumnsFor([
+    { id: 'name', label: 'Name', pinned: true, width: 120 },
+    { id: 'notes', label: 'Notes' },
+    { id: 'when', label: 'When', width: 100 },
+  ])
+  const resolved = resolveListColumns(columns, {
+    visibility: { notes: false, when: false },
+  })
+  assert.deepEqual(
+    resolved.map(column => [column.id, column.visible]),
+    [
+      ['name', true],
+      ['notes', true],
+      ['when', false],
+    ]
   )
 })

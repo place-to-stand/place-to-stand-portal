@@ -1,4 +1,4 @@
-import { listColumnsFor } from '@/lib/list-columns/columns'
+import { listColumnsFor, type ListViewKey } from '@/lib/list-columns/columns'
 
 export type SubmissionColumnId =
   | 'received'
@@ -51,4 +51,9 @@ export function submissionListColumns({
       show: archive,
     },
   ])
+}
+
+/** The archive saves its own layout: it adds Archived and hides Company. */
+export function submissionListView(mode: 'active' | 'archive'): ListViewKey {
+  return mode === 'archive' ? 'submissions-archive' : 'submissions'
 }

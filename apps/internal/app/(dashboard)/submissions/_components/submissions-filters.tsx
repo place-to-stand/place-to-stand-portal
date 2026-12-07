@@ -2,7 +2,7 @@
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { ListColumnsMenu } from '@/components/table/list-columns'
-import { submissionListColumns } from '../_lib/list-columns'
+import { submissionListColumns, submissionListView } from '../_lib/list-columns'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { useListParams } from '@/hooks/use-list-params'
@@ -91,7 +91,7 @@ export function SubmissionsFilters({
     <FilterBar
       columns={
         <ListColumnsMenu
-          view='submissions'
+          view={submissionListView(mode)}
           columns={submissionListColumns({ mode })}
         />
       }

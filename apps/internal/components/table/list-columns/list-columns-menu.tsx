@@ -8,6 +8,7 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
+  type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core'
 import {
@@ -109,6 +110,21 @@ function SortableColumns<Id extends string>({
     })
   )
   const ids = movable.map(column => column.id)
+  const label = (id: unknown) =>
+    movable.find(column => column.id === id)?.label ?? String(id)
+  const position = (id: unknown) =>
+    `position ${ids.indexOf(id as Id) + 1} of ${ids.length}`
+  // Read aloud by name, not id ("Picked up Tags").
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up ${label(active.id)}.`,
+    onDragOver: ({ active, over }) =>
+      over ? `${label(active.id)} is at ${position(over.id)}.` : undefined,
+    onDragEnd: ({ active, over }) =>
+      over
+        ? `${label(active.id)} dropped at ${position(over.id)}.`
+        : `${label(active.id)} put back.`,
+    onDragCancel: ({ active }) => `${label(active.id)} put back.`,
+  }
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
@@ -120,6 +136,7 @@ function SortableColumns<Id extends string>({
 
   return (
     <DndContext
+      accessibility={{ announcements }}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={onDragEnd}
@@ -190,6 +207,8 @@ function ColumnRow<Id extends string>({
   columns: ListColumnsState<Id>
   grip?: React.ReactNode
 }) {
+  // The first column and the one that takes the room left over always show.
+  const fixed = column.pinned || column.width === undefined
   return (
     <div className='flex items-center gap-1 rounded-sm pr-2'>
       {/* The pinned column keeps the grip's room, so the boxes line up. */}
@@ -197,12 +216,12 @@ function ColumnRow<Id extends string>({
       <label
         className={cn(
           'flex min-w-0 flex-1 items-center gap-2 py-1.5 text-sm',
-          column.pinned ? 'text-muted-foreground' : 'cursor-pointer'
+          fixed ? 'text-muted-foreground' : 'cursor-pointer'
         )}
       >
         <Checkbox
           checked={column.visible}
-          disabled={column.pinned}
+          disabled={fixed}
           onCheckedChange={checked =>
             columns.setVisible(column.id, Boolean(checked))
           }

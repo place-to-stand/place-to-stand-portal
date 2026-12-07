@@ -1032,8 +1032,8 @@ export const userRoleTerms = pgTable(
 
 /**
  * One person's layout of one list page: which columns show, their order and
- * their widths. A preference, not a record: Reset clears `settings` instead
- * of archiving the row. Shape: `ListViewSettings` in the internal app's
+ * their widths. A preference, not a record: Reset (or a layout back at the
+ * defaults) deletes the row, so it has no `deletedAt`. Shape: `ListViewSettings` in the internal app's
  * `lib/list-columns/`.
  */
 export const userViewPreferences = pgTable(

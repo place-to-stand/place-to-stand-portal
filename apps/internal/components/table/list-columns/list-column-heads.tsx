@@ -151,7 +151,10 @@ function ColumnResizeHandle({
         )
       }
     }
+    let ended = false
     const end = () => {
+      if (ended) return
+      ended = true
       handle.removeEventListener('pointermove', move)
       handle.removeEventListener('pointerup', end)
       handle.removeEventListener('pointercancel', end)
@@ -161,6 +164,9 @@ function ColumnResizeHandle({
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', end)
     handle.addEventListener('pointercancel', end)
+    // Capture lost without a pointerup (the head unmounted mid-drag): end
+    // the drag so the resize cursor doesn't stay on the page.
+    handle.addEventListener('lostpointercapture', end, { once: true })
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
@@ -184,7 +190,7 @@ function ColumnResizeHandle({
       aria-orientation='vertical'
       aria-label={`Resize ${column.label}`}
       aria-valuenow={start}
-      aria-valuemin={column.minWidth ?? MIN_COLUMN_WIDTH}
+      aria-valuemin={clampColumnWidth(column, 0)}
       aria-valuemax={MAX_COLUMN_WIDTH}
       // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-tabindex -- the window splitter takes focus
       tabIndex={0}

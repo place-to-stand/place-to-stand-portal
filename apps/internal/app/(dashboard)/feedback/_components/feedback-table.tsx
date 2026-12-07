@@ -5,7 +5,7 @@ import {
   listTableProps,
   useListColumns,
 } from '@/components/table/list-columns'
-import { feedbackListColumns } from '../_lib/list-columns'
+import { feedbackListColumns, feedbackListView } from '../_lib/list-columns'
 import { useArchivedToast } from '@/components/table/use-archived-toast'
 
 import { useCallback, useState, useTransition } from 'react'
@@ -183,7 +183,7 @@ export function FeedbackTable({
       ? 'No archived reports.'
       : 'No feedback yet.'
   const columns = useListColumns(
-    'feedback',
+    feedbackListView({ mode, showProject }),
     feedbackListColumns({ mode, showProject })
   )
 
@@ -214,7 +214,9 @@ export function FeedbackTable({
               {reports.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={columns.visible.length + 2}
+                    colSpan={
+                      columns.visible.length + (mode === 'archive' ? 2 : 1)
+                    }
                     className='p-4'
                   >
                     <EmptyState message={emptyMessage} />

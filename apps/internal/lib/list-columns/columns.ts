@@ -22,7 +22,11 @@ export const LIST_VIEWS = [
   'time-logs',
   'hour-blocks',
   'submissions',
+  'submissions-archive',
   'feedback',
+  'feedback-archive',
+  'project-feedback',
+  'project-feedback-archive',
   'leads-archive',
   'managed-findings',
   'managed-reports',
@@ -91,22 +95,23 @@ const columnIdSchema = z
   .max(64)
   .regex(/^[a-z][a-zA-Z0-9_-]*$/)
 
-export const listViewSettingsSchema = z
-  .object({
-    order: z.array(columnIdSchema).max(MAX_IDS).optional(),
-    visibility: z
-      .record(columnIdSchema, z.boolean())
-      .refine(value => Object.keys(value).length <= MAX_IDS)
-      .optional(),
-    widths: z
-      .record(
-        columnIdSchema,
-        z.number().int().min(MIN_COLUMN_WIDTH).max(MAX_COLUMN_WIDTH)
-      )
-      .refine(value => Object.keys(value).length <= MAX_IDS)
-      .optional(),
-  })
-  .strict()
+const settingsShape = z.object({
+  order: z.array(columnIdSchema).max(MAX_IDS).optional(),
+  visibility: z
+    .record(columnIdSchema, z.boolean())
+    .refine(value => Object.keys(value).length <= MAX_IDS)
+    .optional(),
+  widths: z
+    .record(
+      columnIdSchema,
+      z.number().int().min(MIN_COLUMN_WIDTH).max(MAX_COLUMN_WIDTH)
+    )
+    .refine(value => Object.keys(value).length <= MAX_IDS)
+    .optional(),
+})
+
+/** What a save may write: nothing beyond the known fields. */
+export const listViewSettingsSchema = settingsShape.strict()
 
 export const listViewKeySchema = z.enum(LIST_VIEWS)
 
@@ -117,7 +122,9 @@ export function clampColumnWidth(column: ListColumn, width: number) {
 
 /** Reads a saved value defensively: anything malformed counts as no choice. */
 export function parseListViewSettings(value: unknown): ListViewSettings {
-  const parsed = listViewSettingsSchema.safeParse(value)
+  // Not strict: a field a newer version added (during a deploy, or after a
+  // rollback) is dropped rather than throwing the whole layout away.
+  const parsed = settingsShape.safeParse(value)
   return parsed.success ? parsed.data : {}
 }
 
@@ -164,9 +171,13 @@ export function resolveListColumns<Id extends string>(
     const resized = !flex && saved !== undefined
     return {
       ...column,
-      visible: column.pinned
-        ? true
-        : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
+      // The pinned column and the one that takes the room left over always
+      // show: without the latter, a fixed table spreads the slack over the
+      // select box and Actions.
+      visible:
+        column.pinned || flex
+          ? true
+          : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
       currentWidth: flex
         ? undefined
         : clampColumnWidth(column, resized ? saved : (column.width ?? 0)),

@@ -113,7 +113,12 @@ export function ProjectsTableSection({
             ))}
             {projects.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.visible.length + 2} className='p-4'>
+                <TableCell
+                  colSpan={
+                    columns.visible.length + (mode === 'archive' ? 2 : 1)
+                  }
+                  className='p-4'
+                >
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>

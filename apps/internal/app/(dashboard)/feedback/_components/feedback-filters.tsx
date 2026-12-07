@@ -2,7 +2,7 @@
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { ListColumnsMenu } from '@/components/table/list-columns'
-import { feedbackListColumns } from '../_lib/list-columns'
+import { feedbackListColumns, feedbackListView } from '../_lib/list-columns'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { useListParams } from '@/hooks/use-list-params'
@@ -61,7 +61,7 @@ export function FeedbackFilters({
     <FilterBar
       columns={
         <ListColumnsMenu
-          view='feedback'
+          view={feedbackListView({ mode, showProject })}
           columns={feedbackListColumns({ mode, showProject })}
         />
       }

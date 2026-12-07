@@ -9,12 +9,36 @@ import {
   type ReactNode,
 } from 'react'
 
-import { saveListView } from '@/app/(dashboard)/_actions/save-list-view'
 import { useToast } from '@/components/ui/use-toast'
 import type { ListViewKey, ListViewSettings } from '@/lib/list-columns/columns'
 
 /** Wait after the last change before saving, so a run of clicks saves once. */
 const SAVE_DELAY_MS = 600
+
+/**
+ * Sends one list's layout. `keepalive` lets a save started as the tab
+ * closes still reach the server.
+ */
+async function saveListView(
+  view: ListViewKey,
+  settings: ListViewSettings | null
+): Promise<string | null> {
+  try {
+    const response = await fetch('/api/list-views', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ view, settings }),
+      keepalive: true,
+    })
+    if (response.ok) return null
+    const body = (await response.json().catch(() => null)) as {
+      error?: string
+    } | null
+    return body?.error ?? 'Unable to save your columns.'
+  } catch {
+    return 'Check your connection and try again.'
+  }
+}
 
 type ListColumnsContextValue = {
   settingsFor: (view: ListViewKey) => ListViewSettings | undefined
@@ -51,12 +75,12 @@ export function ListColumnsProvider({
     if (!entry) return
     clearTimeout(entry.timer)
     pending.current.delete(view)
-    void saveListView(view, entry.next).then(result => {
-      if (!result.ok) {
+    void saveListView(view, entry.next).then(error => {
+      if (error) {
         toast({
           variant: 'destructive',
           title: 'Unable to save your columns',
-          description: result.error,
+          description: error,
         })
       }
     })

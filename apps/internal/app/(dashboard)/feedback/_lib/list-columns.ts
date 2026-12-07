@@ -1,4 +1,4 @@
-import { listColumnsFor } from '@/lib/list-columns/columns'
+import { listColumnsFor, type ListViewKey } from '@/lib/list-columns/columns'
 
 export type FeedbackColumnId =
   | 'received'
@@ -30,4 +30,19 @@ export function feedbackListColumns({
     { id: 'state', label: 'State', width: 120 },
     { id: 'archived', label: 'Archived', width: 112, show: mode === 'archive' },
   ])
+}
+
+/**
+ * Each place this list shows saves its own layout: their columns differ
+ * (Project on /feedback only, Archived on the archives).
+ */
+export function feedbackListView({
+  mode,
+  showProject,
+}: {
+  mode: 'active' | 'archive'
+  showProject: boolean
+}): ListViewKey {
+  const base = showProject ? 'feedback' : 'project-feedback'
+  return mode === 'archive' ? `${base}-archive` : base
 }

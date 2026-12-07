@@ -242,7 +242,12 @@ export function CompaniesTable({
             })}
             {companies.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={13} className='p-4'>
+                <TableCell
+                  colSpan={
+                    columns.visible.length + (mode === 'archive' ? 2 : 1)
+                  }
+                  className='p-4'
+                >
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>
