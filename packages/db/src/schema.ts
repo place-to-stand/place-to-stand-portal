@@ -3028,6 +3028,10 @@ export const managedServiceRuns = pgTable(
     // comparison basis ("since abc1234", "last 7 days"; null: full scan) and
     // how many deep-dive verdicts it reused. Null for runs before it.
     scanTrace: jsonb('scan_trace'),
+    // The public status pages of the services the run relies on (GitHub,
+    // Vercel, Supabase, PostHog) when it finished: [{ service, state,
+    // description, issues, url }]. Null for runs before it.
+    serviceStatus: jsonb('service_status'),
     costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
     costDetail: jsonb('cost_detail'),
     // While running: the runner's latest per-job progress.

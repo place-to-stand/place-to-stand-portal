@@ -118,6 +118,7 @@ export async function getRunTrace(run: TraceRun): Promise<MsRunTrace> {
         }))
       : null,
     verdicts: verdicts ? { total: saved?.deepDives ?? own.size, reused } : null,
+    rechecked: saved?.rechecked ?? null,
     estimated: { since: estimateSince, verdicts: estimateVerdicts },
   }
 }
@@ -141,5 +142,6 @@ function savedTrace(value: unknown) {
     deepDives: typeof t.deepDives === 'number' ? t.deepDives : undefined,
     reused:
       typeof t.deepDivesReused === 'number' ? t.deepDivesReused : undefined,
+    rechecked: typeof t.rechecked === 'number' ? t.rechecked : undefined,
   }
 }

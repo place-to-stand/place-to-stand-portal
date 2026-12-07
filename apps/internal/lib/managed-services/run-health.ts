@@ -1,0 +1,78 @@
+/**
+ * How healthy a run itself was: the parts that didn't finish, and the status
+ * pages of the services it relies on when it ran. Both come from the runner;
+ * these helpers read them from a run's stored JSON. Pure: client components
+ * import it.
+ */
+
+/** A part of a run that didn't finish (see the runner's src/jobs/incomplete.ts). */
+export type MsIncomplete = {
+  area: string
+  part: string
+  /** e.g. "Code: GitHub activity". */
+  label: string
+  /** Plain words: what went wrong. */
+  reason: string
+  /** It ran, but not all of it. */
+  partial: boolean
+}
+
+export type MsServiceState = 'operational' | 'degraded' | 'outage' | 'unknown'
+
+/** A service's public status page when the run finished. */
+export type MsServiceStatus = {
+  service: string
+  state: MsServiceState
+  description: string
+  issues: string[]
+  url: string
+}
+
+const STATES: readonly MsServiceState[] = [
+  'operational',
+  'degraded',
+  'outage',
+  'unknown',
+]
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v)
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+
+/** Every part that didn't finish, from a run's stored `jobs`. */
+export function msIncompleteOf(jobs: unknown): MsIncomplete[] {
+  if (!Array.isArray(jobs)) return []
+  return jobs.flatMap(j =>
+    isObject(j) && Array.isArray(j.incomplete)
+      ? j.incomplete.filter(isObject).map(x => ({
+          area: text(x.area),
+          part: text(x.part),
+          label: text(x.label) || text(x.part) || 'A check',
+          reason: text(x.reason) || 'it failed without saying why',
+          partial: x.partial === true,
+        }))
+      : []
+  )
+}
+
+/** The services' status, from a run's stored `service_status`. */
+export function msServiceStatusOf(value: unknown): MsServiceStatus[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(isObject).map(s => ({
+    service: text(s.service) || 'A service',
+    state: STATES.includes(s.state as MsServiceState)
+      ? (s.state as MsServiceState)
+      : 'unknown',
+    description: text(s.description),
+    issues: Array.isArray(s.issues) ? s.issues.map(text).filter(Boolean) : [],
+    url: text(s.url),
+  }))
+}
+
+export const MS_SERVICE_STATE_LABELS: Record<MsServiceState, string> = {
+  operational: 'Normal',
+  degraded: 'Degraded',
+  outage: 'Outage',
+  unknown: 'Unknown',
+}

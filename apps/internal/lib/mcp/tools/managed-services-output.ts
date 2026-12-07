@@ -147,6 +147,10 @@ export const runDetail = (r: MsRunDetail) => ({
   completedAt: iso(r.completedAt),
   progress: r.progress,
   attention: r.attention,
+  // Parts of the run that didn't finish: what they cover wasn't checked.
+  incomplete: r.incomplete,
+  // The services' own status pages when the run finished.
+  services: r.services,
   report: r.reportMarkdown,
   items: r.items.map(i => ({
     findingId: i.findingId,
