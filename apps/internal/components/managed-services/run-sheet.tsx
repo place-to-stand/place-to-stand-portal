@@ -19,13 +19,18 @@ import {
   MS_TIMESTAMP_STYLE,
   msWorkflowRunUrl,
 } from '@/lib/managed-services/constants'
-import { msRunKindLabel } from '@/lib/managed-services/run-areas'
+import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
+import {
+  MS_CODE_SCAN_LABELS,
+  msRunKindLabel,
+} from '@/lib/managed-services/run-areas'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
 import { MsRatingBadge, MsReportStateBadge } from './ms-badges'
 import { MS_KV_GRID, MsKv, msDuration } from './ms-parts'
 import { RunReport } from './run-report'
+import { RunTraceDetails } from './run-trace'
 
 /**
  * The run's Vercel Workflows page, once the runner confirms it still has
@@ -133,6 +138,25 @@ export function RunSheet({
               <SheetSection title='Run details'>
                 <div className='flex flex-col gap-6'>
                   <dl className={MS_KV_GRID}>
+                    <MsKv
+                      label='Reports run'
+                      value={
+                        run.covers.length
+                          ? run.covers.map(a => MS_AREA_LABELS[a]).join(', ')
+                          : null
+                      }
+                    />
+                    {run.covers.includes('code') ? (
+                      <MsKv
+                        label='Code scanned'
+                        value={
+                          run.codeScan
+                            ? MS_CODE_SCAN_LABELS[run.codeScan]
+                            : 'Not recorded'
+                        }
+                      />
+                    ) : null}
+                    <RunTraceDetails run={run} />
                     <MsKv
                       wide
                       label='Workflow run'

@@ -1062,15 +1062,22 @@
     {
       "idx": 152,
       "version": "7",
-      "when": 1796673470891,
-      "tag": "0152_security_notices",
+      "when": 1796669178350,
+      "tag": "0152_managed_service_runs_scan_trace",
       "breakpoints": true
     },
     {
       "idx": 153,
       "version": "7",
-      "when": 1796673472420,
-      "tag": "0153_security_notice_triggers",
+      "when": 1796675088974,
+      "tag": "0153_security_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1796675090815,
+      "tag": "0154_security_notice_triggers",
       "breakpoints": true
     }
   ]

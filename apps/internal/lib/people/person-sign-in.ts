@@ -100,7 +100,7 @@ export async function resetPersonTwoFactor(
   // their own app in the gap), and one "reset" notice is recorded, or none
   // of it happens. Deleted here rather than through Supabase's admin API so
   // the notice can't be lost to a failure half way; the flag tells the
-  // trigger (migration 0153) not to record a "removed" per app as well.
+  // trigger (migration 0154) not to record a "removed" per app as well.
   let appsRemoved: number
   try {
     appsRemoved = await db.transaction(async tx => {

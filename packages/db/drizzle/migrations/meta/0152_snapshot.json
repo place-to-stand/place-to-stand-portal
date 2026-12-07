@@ -1,5 +1,5 @@
 {
-  "id": "af84c7a7-2d52-42af-91ba-b63fc4c8b273",
+  "id": "ffc763be-3bec-4a93-9495-b2ec19f723b1",
   "prevId": "0eb69edf-c601-4f67-8a3b-7877bd8c501a",
   "version": "7",
   "dialect": "postgresql",
@@ -5045,6 +5045,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "scan_trace": {
+          "name": "scan_trace",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cost_usd": {
           "name": "cost_usd",
           "type": "numeric(10, 4)",
@@ -7194,79 +7200,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.security_notices": {
-      "name": "security_notices",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "claimed_at": {
-          "name": "claimed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_security_notices_unsent": {
-          "name": "idx_security_notices_unsent",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "(sent_at IS NULL)",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "security_notices_kind_check": {
-          "name": "security_notices_kind_check",
-          "value": "\"security_notices\".\"kind\" in ('two_factor_added', 'two_factor_removed', 'two_factor_reset')"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.tags": {

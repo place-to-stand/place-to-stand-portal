@@ -268,7 +268,7 @@ otp_expiry = 3600
 # off, so one event sends one message, ours (Reference → Emails):
 #   password_changed       -> passwordChangedEmail, sent by the change itself
 #   mfa_factor_enrolled    -> twoFactorChangedEmail, from a database trigger on
-#   mfa_factor_unenrolled     auth.mfa_factors (migration 0153) and the
+#   mfa_factor_unenrolled     auth.mfa_factors (migration 0154) and the
 #                             /api/cron/security-notices job, so a change made
 #                             straight through Supabase's API still gets one
 # `scripts/check-emails.mjs` fails if one of these is on. Supabase's other
