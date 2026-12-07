@@ -15,7 +15,14 @@ import {
 } from '@/components/table/record-row-action'
 import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { EmptyValue } from '@/components/table/empty-value'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import { invoiceListColumns, type InvoiceColumnId } from '../_lib/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { isInvoiceSortValue } from '@/lib/invoices/filters'
 import {
@@ -183,24 +190,8 @@ export function InvoicesTableSection({
   })
   const rawSort = getParam('sort')
   const sort = rawSort && isInvoiceSortValue(rawSort) ? rawSort : undefined
-  // The same sortable headers as Companies and the other lists.
-  const sortHead = (
-    field: string,
-    label: string,
-    className: string,
-    align?: 'right'
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sort}
-      defaultSort='issued:desc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-      align={align}
-    >
-      {label}
-    </SortableTableHead>
-  )
+  const columns = useListColumns('invoices', invoiceListColumns())
+  const cells = invoiceCells({ onRefresh })
   // The same send, mark sent, revert and void the invoice sheet runs.
   const statusActions = useInvoiceStatusActions({
     linkHint: 'Copy the public link from the Share link column.',
@@ -213,24 +204,17 @@ export function InvoicesTableSection({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[60rem]'
+          {...listTableProps(columns, 32 + (mode === 'archive' ? 80 : 128))}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
               <SelectAllHead />
-              {/* Wide enough for the icon and INV-0000 (or Draft) at the
-                  60rem floor, with room for a fifth digit. */}
-              {sortHead('number', 'Invoice #', 'w-[12%]')}
-              {/* Unsized on purpose: in a fixed layout the one auto column
-                absorbs the slack, so Actions stays at its own width. */}
-              {sortHead('client', 'Client', '')}
-              {sortHead('status', 'Status', 'w-[8%]')}
-              {sortHead('total', 'Total', 'w-[10%]', 'right')}
-              {/* p-0 plus the button's px-2: pl-2 lines the label up with
-                  the cells' md:pl-4, clear of the right-aligned Total. */}
-              {sortHead('hours', 'Hours', 'w-[9%] pl-2')}
-              {sortHead('issued', 'Issued', 'w-[11%]')}
-              {sortHead('share', 'Share link', 'w-[15%]')}
+              <ListColumnHeads
+                columns={columns}
+                sort={sort}
+                defaultSort='issued:desc'
+                onSortChange={next => update({ sort: next })}
+              />
               {/* Sized to the row's buttons: up to three status actions
                   (send, mark sent or revert, void), or Restore on the
                   Archive tab. Archive itself is in the right-click menu and
@@ -247,7 +231,6 @@ export function InvoicesTableSection({
           </TableHeader>
           <TableBody>
             {invoiceList.map(invoice => {
-              const client = invoice.client
               const isArchived = Boolean(invoice.deleted_at)
               const isDeleting = isPending && pendingDeleteId === invoice.id
               const isRestoring = isPending && pendingRestoreId === invoice.id
@@ -304,74 +287,11 @@ export function InvoicesTableSection({
                       id={invoice.id}
                       label={invoice.invoice_number ?? 'draft invoice'}
                     />
-                    <TableCell className='text-sm font-medium'>
-                      <div className='flex items-center gap-2'>
-                        <ENTITY_ICONS.invoice
-                          aria-hidden
-                          className={cn(
-                            'h-4 w-4 shrink-0',
-                            ENTITY_ACCENTS.invoice.icon
-                          )}
-                        />
-                        {invoice.invoice_number ? (
-                          invoice.invoice_number
-                        ) : (
-                          <Badge variant='secondary'>Draft</Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex min-w-0 items-center gap-2 text-sm'>
-                        <ENTITY_ICONS.client
-                          className={cn(
-                            ENTITY_ACCENTS.client.icon,
-                            'h-4 w-4 shrink-0'
-                          )}
-                        />
-                        {client ? (
-                          client.company_id ? (
-                            <SheetLink
-                              sheet={{
-                                entity: 'company',
-                                id: client.company_id,
-                              }}
-                              title={client.name}
-                            >
-                              {client.name}
-                            </SheetLink>
-                          ) : (
-                            <span className='truncate'>{client.name}</span>
-                          )
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </div>
-                      {client?.deleted_at ? (
-                        <p className='text-destructive text-xs'>
-                          Client archived
-                        </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>
-                      <InvoiceStatusBadge status={invoice.status} />
-                    </TableCell>
-                    <TableCell className='text-right text-sm tabular-nums'>
-                      {formatCurrency(invoice.total)}
-                    </TableCell>
-                    <TableCell label='Hours' className='md:pl-4'>
-                      <InvoiceHourBlocksCell
-                        hourBlocks={invoice.hour_blocks ?? []}
-                      />
-                    </TableCell>
-                    <TableCell
-                      label='Issued'
-                      className='text-muted-foreground text-sm'
-                    >
-                      {formatDate(invoice.issued_date)}
-                    </TableCell>
-                    <TableCell label='Share link'>
-                      <ShareLinkCell invoice={invoice} onRefresh={onRefresh} />
-                    </TableCell>
+                    <ListColumnCells
+                      columns={columns}
+                      cells={cells}
+                      row={invoice}
+                    />
                     <TableCell className='text-right max-md:ml-auto'>
                       <RecordRowActions>
                         {showRestore ? (
@@ -416,7 +336,7 @@ export function InvoicesTableSection({
             })}
             {invoiceList.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className='p-4'>
+                <TableCell colSpan={columns.visible.length + 2} className='p-4'>
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>
@@ -427,4 +347,83 @@ export function InvoicesTableSection({
       {statusActions.dialogs}
     </div>
   )
+}
+
+/** One cell per column, keyed by column id. */
+function invoiceCells({
+  onRefresh,
+}: {
+  onRefresh: () => void
+}): ListCells<InvoiceWithClient, InvoiceColumnId> {
+  return {
+    number: invoice => (
+      <TableCell className='text-sm font-medium'>
+        <div className='flex items-center gap-2'>
+          <ENTITY_ICONS.invoice
+            aria-hidden
+            className={cn('h-4 w-4 shrink-0', ENTITY_ACCENTS.invoice.icon)}
+          />
+          {invoice.invoice_number ? (
+            invoice.invoice_number
+          ) : (
+            <Badge variant='secondary'>Draft</Badge>
+          )}
+        </div>
+      </TableCell>
+    ),
+    client: invoice => (
+      <TableCell>
+        <div className='flex min-w-0 items-center gap-2 text-sm'>
+          <ENTITY_ICONS.client
+            className={cn(ENTITY_ACCENTS.client.icon, 'h-4 w-4 shrink-0')}
+          />
+          {invoice.client ? (
+            invoice.client.company_id ? (
+              <SheetLink
+                sheet={{
+                  entity: 'company',
+                  id: invoice.client.company_id,
+                }}
+                title={invoice.client.name}
+              >
+                {invoice.client.name}
+              </SheetLink>
+            ) : (
+              <span className='truncate'>{invoice.client.name}</span>
+            )
+          ) : (
+            <EmptyValue />
+          )}
+        </div>
+        {invoice.client?.deleted_at ? (
+          <p className='text-destructive text-xs'>Client archived</p>
+        ) : null}
+      </TableCell>
+    ),
+    status: invoice => (
+      <TableCell>
+        <InvoiceStatusBadge status={invoice.status} />
+      </TableCell>
+    ),
+    total: invoice => (
+      <TableCell className='text-right text-sm tabular-nums'>
+        {formatCurrency(invoice.total)}
+      </TableCell>
+    ),
+    hours: invoice => (
+      <TableCell label='Hours' className='md:pl-4'>
+        <InvoiceHourBlocksCell hourBlocks={invoice.hour_blocks ?? []} />
+      </TableCell>
+    ),
+    issued: invoice => (
+      <TableCell label='Issued' className='text-muted-foreground text-sm'>
+        {formatDate(invoice.issued_date)}
+      </TableCell>
+    ),
+    share: invoice => (
+      <TableCell label='Share link'>
+        <ShareLinkCell invoice={invoice} onRefresh={onRefresh} />
+      </TableCell>
+    ),
+  }
 }

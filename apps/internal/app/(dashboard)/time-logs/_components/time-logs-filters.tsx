@@ -3,6 +3,8 @@
 import { useOptimistic } from 'react'
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { timeLogListColumns } from '../_lib/list-columns'
 import { FilterCombobox } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
@@ -55,6 +57,9 @@ export function TimeLogsFilters({
 
   return (
     <FilterBar
+      columns={
+        <ListColumnsMenu view='time-logs' columns={timeLogListColumns()} />
+      }
       search={
         <SearchInput
           value={params.q ?? ''}

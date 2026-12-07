@@ -22,7 +22,14 @@ import {
 } from '@/components/table/record-row-action'
 import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { PaginationControls } from '@/components/ui/pagination-controls'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import { timeLogListColumns, type TimeLogColumnId } from '../_lib/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { PersonAvatar } from '@/components/ui/user-avatar'
 import { LinkedRecordsHoverCell } from '@/components/ui/linked-records-hover-cell'
@@ -83,24 +90,7 @@ export function TimeLogsTable({
       basePath ?? (mode === 'archive' ? '/time-logs/archive' : '/time-logs'),
     resetKeys: ['page'],
   })
-  // The same sortable headers as Companies and the other lists.
-  const sortHead = (
-    field: string,
-    label: string,
-    className: string,
-    align?: 'center'
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sort}
-      defaultSort='date:desc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-      align={align}
-    >
-      {label}
-    </SortableTableHead>
-  )
+  const columns = useListColumns('time-logs', timeLogListColumns())
   const editor = useTimeLogEditContext()
   const actions = useTimeLogRowActions()
   const isArchive = mode === 'archive'
@@ -139,19 +129,17 @@ export function TimeLogsTable({
             density='compact'
             layout='fixed'
             stack
-            className='md:min-w-[64rem]'
+            {...listTableProps(columns, isArchive ? 32 + 80 : 32)}
           >
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                {sortHead('hours', 'Hours', 'w-[8%]')}
-                {sortHead('date', 'Date', 'w-[10%]')}
-                {sortHead('person', 'Person', 'w-[9%]', 'center')}
-                {sortHead('client', 'Client', 'w-[24%]')}
-                {/* Unsized on purpose: in a fixed layout the one auto column absorbs the
-                slack, so the fixed columns keep their widths. */}
-                {sortHead('project', 'Project', '')}
-                {sortHead('tasks', 'Tasks', 'w-[6%]', 'center')}
+                <ListColumnHeads
+                  columns={columns}
+                  sort={sort}
+                  defaultSort='date:desc'
+                  onSortChange={next => update({ sort: next })}
+                />
                 {/* Edit is a row click and Archive is in the right-click
                     menu and the bulk bar; the Archive tab keeps Restore. */}
                 {isArchive ? (
@@ -192,103 +180,11 @@ export function TimeLogsTable({
                         id={item.id}
                         label={`${formatHours(item.hours)} on ${item.projectName}`}
                       />
-                      {/* Hours first: it's what you scan a time log for. */}
-                      <TableCell className='text-sm font-medium tabular-nums'>
-                        <span className='flex w-fit items-center gap-2'>
-                          <ENTITY_ICONS.timeLog
-                            className={cn(
-                              ENTITY_ACCENTS.timeLog.icon,
-                              'h-4 w-4 shrink-0'
-                            )}
-                          />
-                          {formatHours(item.hours)}
-                        </span>
-                      </TableCell>
-                      <TableCell label='Date' className='text-sm tabular-nums'>
-                        {formatCalendarDate(item.loggedOn)}
-                      </TableCell>
-                      <TableCell label='Person'>
-                        <div className='flex items-center justify-center'>
-                          <PersonAvatar
-                            userId={item.userId}
-                            name={item.userName ?? 'Unknown'}
-                            hasPhoto={Boolean(item.userAvatarUrl)}
-                          />
-                        </div>
-                      </TableCell>
-                      <TableCell label='Client' className='text-sm'>
-                        {item.clientName ? (
-                          <div className='flex min-w-0 items-center gap-2'>
-                            <ENTITY_ICONS.client
-                              className={cn(
-                                ENTITY_ACCENTS.client.icon,
-                                'h-4 w-4 shrink-0'
-                              )}
-                            />
-                            {item.companyId ? (
-                              <SheetLink
-                                sheet={{
-                                  entity: 'company',
-                                  id: item.companyId,
-                                }}
-                                title={item.clientName}
-                              >
-                                {item.clientName}
-                              </SheetLink>
-                            ) : (
-                              <span
-                                className='truncate'
-                                title={item.clientName}
-                              >
-                                {item.clientName}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </TableCell>
-                      <TableCell label='Project' className='text-sm'>
-                        <div className='flex min-w-0 items-center gap-2'>
-                          <ENTITY_ICONS.project
-                            className={cn(
-                              ENTITY_ACCENTS.project.icon,
-                              'h-4 w-4 shrink-0'
-                            )}
-                          />
-                          {/* A project opens its board, not its sheet. */}
-                          {projectTasksHref(item) ? (
-                            <Link
-                              href={projectTasksHref(item)!}
-                              title={item.projectName}
-                              className={cellLinkClass}
-                            >
-                              {item.projectName}
-                            </Link>
-                          ) : (
-                            <span className='truncate' title={item.projectName}>
-                              {item.projectName}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell
-                        label='Tasks'
-                        className='text-sm tabular-nums md:text-center'
-                      >
-                        <LinkedRecordsHoverCell
-                          withIcon
-                          count={item.tasks.length}
-                          icon={ENTITY_ICONS.task}
-                          iconClassName={ENTITY_ACCENTS.task.icon}
-                          ariaLabel={`${item.tasks.length} ${item.tasks.length === 1 ? 'task' : 'tasks'}`}
-                          items={item.tasks.map(task => ({
-                            id: task.id,
-                            label: task.title,
-                            sheet: { entity: 'task', id: task.id },
-                          }))}
-                        />
-                      </TableCell>
+                      <ListColumnCells
+                        columns={columns}
+                        cells={TIME_LOG_CELLS}
+                        row={item}
+                      />
                       {isArchive ? (
                         <TableCell className='text-right max-md:ml-auto'>
                           <RecordRowActions>
@@ -350,4 +246,101 @@ export function TimeLogsTable({
       ) : null}
     </div>
   )
+}
+
+/** One cell per column, keyed by column id. */
+const TIME_LOG_CELLS: ListCells<DashboardTimeLogEntry, TimeLogColumnId> = {
+  hours: item => (
+    <TableCell className='text-sm font-medium tabular-nums'>
+      <span className='flex w-fit items-center gap-2'>
+        <ENTITY_ICONS.timeLog
+          className={cn(ENTITY_ACCENTS.timeLog.icon, 'h-4 w-4 shrink-0')}
+        />
+        {formatHours(item.hours)}
+      </span>
+    </TableCell>
+  ),
+  date: item => (
+    <TableCell label='Date' className='text-sm tabular-nums'>
+      {formatCalendarDate(item.loggedOn)}
+    </TableCell>
+  ),
+  person: item => (
+    <TableCell label='Person'>
+      <div className='flex items-center justify-center'>
+        <PersonAvatar
+          userId={item.userId}
+          name={item.userName ?? 'Unknown'}
+          hasPhoto={Boolean(item.userAvatarUrl)}
+        />
+      </div>
+    </TableCell>
+  ),
+  client: item => (
+    <TableCell label='Client' className='text-sm'>
+      {item.clientName ? (
+        <div className='flex min-w-0 items-center gap-2'>
+          <ENTITY_ICONS.client
+            className={cn(ENTITY_ACCENTS.client.icon, 'h-4 w-4 shrink-0')}
+          />
+          {item.companyId ? (
+            <SheetLink
+              sheet={{
+                entity: 'company',
+                id: item.companyId,
+              }}
+              title={item.clientName}
+            >
+              {item.clientName}
+            </SheetLink>
+          ) : (
+            <span className='truncate' title={item.clientName}>
+              {item.clientName}
+            </span>
+          )}
+        </div>
+      ) : (
+        <EmptyValue />
+      )}
+    </TableCell>
+  ),
+  project: item => (
+    <TableCell label='Project' className='text-sm'>
+      <div className='flex min-w-0 items-center gap-2'>
+        <ENTITY_ICONS.project
+          className={cn(ENTITY_ACCENTS.project.icon, 'h-4 w-4 shrink-0')}
+        />
+        {/* A project opens its board, not its sheet. */}
+        {projectTasksHref(item) ? (
+          <Link
+            href={projectTasksHref(item)!}
+            title={item.projectName}
+            className={cellLinkClass}
+          >
+            {item.projectName}
+          </Link>
+        ) : (
+          <span className='truncate' title={item.projectName}>
+            {item.projectName}
+          </span>
+        )}
+      </div>
+    </TableCell>
+  ),
+  tasks: item => (
+    <TableCell label='Tasks' className='text-sm tabular-nums md:text-center'>
+      <LinkedRecordsHoverCell
+        withIcon
+        count={item.tasks.length}
+        icon={ENTITY_ICONS.task}
+        iconClassName={ENTITY_ACCENTS.task.icon}
+        ariaLabel={`${item.tasks.length} ${item.tasks.length === 1 ? 'task' : 'tasks'}`}
+        items={item.tasks.map(task => ({
+          id: task.id,
+          label: task.title,
+          sheet: { entity: 'task', id: task.id },
+        }))}
+      />
+    </TableCell>
+  ),
 }
