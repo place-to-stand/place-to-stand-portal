@@ -180,6 +180,29 @@ export type MsFindingDetail = MsFindingRow & {
   }[]
 }
 
+/** How to trace a run back (the run sheet's details). */
+export type MsRunTrace = {
+  /** Who started a manual run. */
+  requestedBy: string | null
+  /** The schedule slot a scheduled run filled. */
+  scheduledFor: string | null
+  /** The commit each repo's scan read. */
+  commits: { repo: string; sha: string }[]
+  /**
+   * Changed-files scans, per repo: the commit it was compared against (null:
+   * none) and the runner's basis ("since abc1234", "last 7 days"; null when
+   * not reported). Null for full scans.
+   */
+  since: { repo: string; sha: string | null; basis: string | null }[] | null
+  /** Deep-dive verdicts, and how many were reused from the last scan. */
+  verdicts: { total: number; reused: number } | null
+  /**
+   * Runs from before scan_trace: `since` and `verdicts` are worked out from
+   * the previous run, not saved with this one.
+   */
+  estimated: { since: boolean; verdicts: boolean }
+}
+
 export type MsRunDetail = {
   id: string
   contractId: string
@@ -195,6 +218,7 @@ export type MsRunDetail = {
   progress: MsRunProgress | null
   expectedMs: number | null
   trigger: 'MANUAL' | 'SCHEDULED'
+  trace: MsRunTrace
   error: string | null
   rating: MsRating | null
   reason: string | null

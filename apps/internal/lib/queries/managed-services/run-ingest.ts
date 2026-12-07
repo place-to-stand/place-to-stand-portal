@@ -182,6 +182,12 @@ export async function ingestRunnerRun(
       },
       headShas: o.scanHeadShas ?? o.headShas ?? null,
       verdicts: Array.isArray(o.verdicts) ? o.verdicts : null,
+      // Keeps the `since` saved at the start; adds what the runner reports.
+      ...(o.scanTrace
+        ? {
+            scanTrace: sql`coalesce(${managedServiceRuns.scanTrace}, '{}'::jsonb) || ${JSON.stringify(o.scanTrace)}::jsonb`,
+          }
+        : {}),
       costUsd: o.costUsd === undefined ? null : String(o.costUsd),
       costDetail: r.cost ?? null,
       updatedAt: now,

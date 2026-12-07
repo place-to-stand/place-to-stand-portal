@@ -28,6 +28,7 @@ import { msRunAreas, type MsCodeScan } from '@/lib/managed-services/run-areas'
 import { listAreaItems, listLiveAreaItems } from './area-items'
 import { findingLatestKind } from './finding-fields'
 import { listReviewCounts } from './review-counts'
+import { getRunTrace } from './run-trace'
 
 /** How many recent runs of a kind the running estimate looks at. */
 const ESTIMATE_SAMPLE = 5
@@ -168,6 +169,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
   const latestId =
     r.kind === 'full_report' ? await latestReportId(r.configId) : null
   const live = latestId === r.id
+  const trace = await getRunTrace(r)
   const [review, liveItems, counts] = live
     ? await Promise.all([
         listReviewQueue(r.configId),
@@ -190,6 +192,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
       r.status === 'RUNNING' ? (r.progress as MsRunProgress | null) : null,
     expectedMs: expected?.get(r.kind) ?? null,
     trigger: r.trigger,
+    trace,
     error: r.error,
     rating: r.overallRating,
     reason: r.overallReason,

@@ -1,5 +1,5 @@
 {
-  "id": "0e6ee8fc-6883-41f8-a3fe-ec7c363f1d7c",
+  "id": "ffc763be-3bec-4a93-9495-b2ec19f723b1",
   "prevId": "0eb69edf-c601-4f67-8a3b-7877bd8c501a",
   "version": "7",
   "dialect": "postgresql",
@@ -1574,111 +1574,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.feedback_report_images": {
-      "name": "feedback_report_images",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "report_id": {
-          "name": "report_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "storage_path": {
-          "name": "storage_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mime_type": {
-          "name": "mime_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "size": {
-          "name": "size",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "feedback_report_images_report_position_key": {
-          "name": "feedback_report_images_report_position_key",
-          "columns": [
-            {
-              "expression": "report_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "feedback_report_images_report_id_fkey": {
-          "name": "feedback_report_images_report_id_fkey",
-          "tableFrom": "feedback_report_images",
-          "tableTo": "feedback_reports",
-          "columnsFrom": [
-            "report_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "feedback_report_images_source_check": {
-          "name": "feedback_report_images_source_check",
-          "value": "source IN ('screenshot', 'upload')"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.feedback_reports": {
@@ -5146,6 +5041,12 @@
         },
         "verdicts": {
           "name": "verdicts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scan_trace": {
+          "name": "scan_trace",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
