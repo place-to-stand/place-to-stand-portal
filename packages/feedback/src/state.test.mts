@@ -1,42 +1,140 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { initialState, reducer } from './state'
+import type { Shot } from './compose'
+import { initialState, MAX_SHOTS, reducer, type WidgetState } from './state'
 
 const open = () => reducer(initialState, { kind: 'open' })
+const shot = (): Shot => ({ canvas: {} as HTMLCanvasElement, unit: 1 })
+const captured = (state: WidgetState) =>
+  reducer(state, {
+    kind: 'captured',
+    token: state.capture!.token,
+    shot: shot(),
+  })
 
-test('opening starts a capture and attaches the screenshot for bugs', () => {
+test('opening takes the first screenshot by itself', () => {
   const state = open()
   assert.equal(state.view, 'form')
-  assert.deepEqual(state.shot, { status: 'capturing', token: 1 })
-  assert.equal(state.includeShot, true)
-})
-
-test('requests and questions start without the screenshot until switched on', () => {
-  let state = reducer(open(), { kind: 'edit', patch: { type: 'request' } })
-  assert.equal(state.includeShot, false)
-  state = reducer(state, { kind: 'edit', patch: { includeShot: true } })
-  state = reducer(state, { kind: 'edit', patch: { type: 'question' } })
-  assert.equal(state.includeShot, true, 'a switch the visitor set stays')
+  assert.deepEqual(state.capture, { token: 1, auto: true })
+  const next = captured(state)
+  assert.equal(next.shots.length, 1)
+  assert.equal(next.shots[0]?.auto, true)
+  assert.equal(next.capture, null)
 })
 
 test('a capture from an earlier open is ignored', () => {
   const first = open()
-  const closed = reducer(first, { kind: 'close' })
-  const second = reducer(closed, { kind: 'open' })
+  const second = reducer(reducer(first, { kind: 'close' }), { kind: 'open' })
   const stale = reducer(second, { kind: 'captured', token: 1, shot: null })
-  assert.equal(stale.shot.status, 'capturing')
+  assert.equal(stale, second)
   const fresh = reducer(second, { kind: 'captured', token: 2, shot: null })
-  assert.equal(fresh.shot.status, 'failed')
+  assert.equal(fresh.captureFailed, true)
+  assert.equal(fresh.shots.length, 0)
 })
 
-test('an unsent message comes back; a sent one does not', () => {
-  let state = reducer(open(), { kind: 'edit', patch: { message: 'Hi' } })
+test('opening again retakes the automatic screenshot but keeps the rest', () => {
+  let state = captured(open())
+  state = reducer(state, { kind: 'tuck' })
+  state = captured(reducer(state, { kind: 'take' }))
+  assert.equal(
+    state.view,
+    'form',
+    'a screenshot from the bar brings the panel back'
+  )
+  assert.equal(state.shots.length, 2)
   state = reducer(reducer(state, { kind: 'close' }), { kind: 'open' })
-  assert.equal(state.message, 'Hi')
-  state = reducer(state, { kind: 'sent', token: state.token, id: 'x' })
+  assert.equal(state.shots.length, 1, 'the old automatic one went')
+  assert.equal(state.shots[0]?.auto, false)
+  assert.equal(state.capture, null, 'nothing retaken when shots were kept')
+})
+
+test('marking up the automatic screenshot keeps it', () => {
+  let state = captured(open())
+  const key = state.shots[0]!.key
+  state = reducer(state, { kind: 'markup', key })
+  assert.equal(state.view, 'editing')
+  state = reducer(state, {
+    kind: 'markupDone',
+    marks: [{ kind: 'box', x: 0, y: 0, w: 9, h: 9 }],
+  })
+  assert.equal(state.shots[0]?.auto, false)
   state = reducer(reducer(state, { kind: 'close' }), { kind: 'open' })
-  assert.equal(state.message, '')
+  assert.equal(state.shots.length, 1)
+})
+
+test('no more than the most images a report can carry', () => {
+  let state = captured(open())
+  state = reducer(state, {
+    kind: 'addShots',
+    shots: Array.from({ length: 10 }, shot),
+    source: 'upload',
+  })
+  assert.equal(state.shots.length, MAX_SHOTS)
+  assert.equal(reducer(state, { kind: 'take' }), state)
+  const keys = new Set(state.shots.map(item => item.key))
+  assert.equal(keys.size, MAX_SHOTS, 'every picture has its own key')
+})
+
+test('removing a picture leaves the others', () => {
+  let state = reducer(captured(open()), {
+    kind: 'addShots',
+    shots: [shot(), shot()],
+    source: 'upload',
+  })
+  const [first, second] = state.shots
+  state = reducer(state, { kind: 'removeShot', key: second!.key })
+  assert.deepEqual(
+    state.shots.map(item => item.key),
+    [first!.key, state.shots[1]!.key]
+  )
+  assert.equal(state.shots.length, 2)
+})
+
+test('cancel throws the draft away; close keeps it', () => {
+  let state = reducer(captured(open()), {
+    kind: 'edit',
+    patch: { message: 'Hi', email: 'a@example.com' },
+  })
+  state = reducer(state, {
+    kind: 'addShots',
+    shots: [shot()],
+    source: 'upload',
+  })
+  const closed = reducer(reducer(state, { kind: 'close' }), { kind: 'open' })
+  assert.equal(closed.message, 'Hi')
+  assert.equal(closed.shots.length, 1)
+  const discarded = reducer(reducer(state, { kind: 'discard' }), {
+    kind: 'open',
+  })
+  assert.equal(discarded.message, '')
+  assert.equal(discarded.shots.length, 0)
+  assert.equal(discarded.email, 'a@example.com', 'the email is remembered')
+})
+
+test('a saved draft comes back only into an untouched widget', () => {
+  const draft = {
+    type: 'request' as const,
+    message: 'Saved',
+    email: '',
+    includeConsole: true,
+    shots: [
+      {
+        key: 7,
+        source: 'upload' as const,
+        auto: false,
+        shot: shot(),
+        marks: [],
+      },
+    ],
+    tucked: true,
+  }
+  const restored = reducer(initialState, { kind: 'restore', draft })
+  assert.equal(restored.view, 'tucked', 'the bar comes back after a reload')
+  assert.equal(restored.message, 'Saved')
+  assert.equal(restored.nextKey, 8)
+  const busy = reducer(open(), { kind: 'edit', patch: { message: 'Typing' } })
+  assert.equal(reducer(busy, { kind: 'restore', draft }), busy)
 })
 
 test('a report that lands after the panel closed stays out of sight', () => {

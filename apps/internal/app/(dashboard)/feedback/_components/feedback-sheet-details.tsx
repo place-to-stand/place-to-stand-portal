@@ -76,27 +76,49 @@ export function FeedbackReportFacts({
   )
 }
 
-/** What the reporter saw, first: most reports are read from the picture. */
+/** What the reporter saw, first: most reports are read from the pictures. */
 export function FeedbackReportScreenshot({
   shown,
 }: {
   shown: FeedbackReportRecord
 }) {
-  if (!shown.screenshotPath) return null
+  const { images } = shown
+  if (!images.length) return null
+  const several = images.length > 1
   return (
-    <a
-      href={`/api/storage/feedback-screenshot/${shown.id}`}
-      target='_blank'
-      rel='noopener noreferrer'
-      className='bg-muted/50 block overflow-hidden rounded-md border'
-    >
-      {/* oxlint-disable-next-line next-js/no-img-element -- a private, signed-in image route; next/image can't optimise it */}
-      <img
-        src={`/api/storage/feedback-screenshot/${shown.id}`}
-        alt='What the reporter saw'
-        className='h-auto w-full'
-      />
-    </a>
+    <div className='flex flex-col gap-3'>
+      {images.map((image, index) => {
+        const href = `/api/storage/feedback-screenshot/${shown.id}?n=${image.position}`
+        const label =
+          image.source === 'upload' ? 'Image they added' : 'Screenshot'
+        return (
+          <figure key={image.position} className='flex flex-col gap-1'>
+            <a
+              href={href}
+              target='_blank'
+              rel='noopener noreferrer'
+              className='bg-muted/50 block overflow-hidden rounded-md border'
+            >
+              {/* oxlint-disable-next-line next-js/no-img-element -- a private, signed-in image route; next/image can't optimise it */}
+              <img
+                src={href}
+                alt={
+                  several
+                    ? `${label} ${index + 1} of ${images.length}`
+                    : 'What the reporter saw'
+                }
+                className='h-auto w-full'
+              />
+            </a>
+            {several ? (
+              <figcaption className='text-muted-foreground text-xs'>
+                {index + 1} of {images.length} · {label}
+              </figcaption>
+            ) : null}
+          </figure>
+        )
+      })}
+    </div>
   )
 }
 
