@@ -1062,8 +1062,15 @@
     {
       "idx": 152,
       "version": "7",
-      "when": 1796671494856,
-      "tag": "0152_user_view_preferences",
+      "when": 1796669178350,
+      "tag": "0152_managed_service_runs_scan_trace",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1796676295382,
+      "tag": "0153_user_view_preferences",
       "breakpoints": true
     }
   ]

@@ -180,6 +180,14 @@ export type RunnerOutput = {
     scanMode?: string | null
   }[]
   scanHeadShas?: Record<string, string> | null
+  /** What the code scan actually did (see managed_service_runs.scan_trace). */
+  scanTrace?: {
+    mode?: string
+    /** Each repo's comparison basis: "since abc1234", "last 7 days"; null: full. */
+    basis?: Record<string, string | null>
+    deepDives?: number
+    deepDivesReused?: number
+  } | null
   /** The scan's deep-dive verdicts, for the next run's history. */
   verdicts?: unknown[] | null
 }

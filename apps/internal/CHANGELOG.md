@@ -23,6 +23,8 @@ says `Changelog: none`.
 ## Week of December 7, 2026
 
 - **Lists:** pick, reorder and resize the columns on any list with the Columns button or by dragging a header's edge. Your layout is saved for you on each list.
+- **Managed services:** a run's details show the reports run, the code scanned, who started it, the commits it read, what changed files compared against and verdicts reused.
+- **Managed services:** the Pull request reviews setting moved from Services to Findings in a contract's Setup.
 
 ## Week of November 30, 2026
 
