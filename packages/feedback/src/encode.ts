@@ -1,5 +1,14 @@
-/** The portal takes screenshots up to 2 MB; stay under it with room to spare. */
+/** The portal takes each image up to 2 MB; stay under it with room to spare. */
 const MAX_BYTES = 1_900_000
+/**
+ * All the images of one report together: the portal's whole request must
+ * stay under 4.4 MB (Vercel's cap on a request body), with the text beside.
+ */
+const REPORT_IMAGE_BYTES = 4_000_000
+
+/** How big each of `count` images may be, so all of them fit in one report. */
+export const imageBudget = (count: number) =>
+  Math.min(MAX_BYTES, Math.floor(REPORT_IMAGE_BYTES / Math.max(1, count)))
 const MAX_WIDTH = 2560
 
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
@@ -18,14 +27,15 @@ function scaled(source: HTMLCanvasElement, factor: number): HTMLCanvasElement {
 }
 
 /**
- * The finished screenshot as a file the portal accepts: PNG when it fits
- * (sharp text), else WebP or JPEG, shrinking until it is under the limit.
+ * The finished picture as a file the portal accepts: PNG when it fits
+ * (sharp text), else WebP or JPEG, shrinking until it is under `maxBytes`.
  */
 export async function screenshotFile(
-  source: HTMLCanvasElement
+  source: HTMLCanvasElement,
+  maxBytes = MAX_BYTES
 ): Promise<File | null> {
   let factor = Math.min(1, MAX_WIDTH / source.width)
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     const canvas = scaled(source, factor)
     for (const [type, quality] of [
       ['image/png', undefined],
@@ -34,7 +44,7 @@ export async function screenshotFile(
     ] as const) {
       const blob = await toBlob(canvas, type, quality)
       // Safari makes a PNG when asked for WebP: check what came back.
-      if (blob && blob.type === type && blob.size <= MAX_BYTES) {
+      if (blob && blob.type === type && blob.size <= maxBytes) {
         const extension = type.split('/')[1]
         return new File([blob], `screenshot.${extension}`, { type })
       }

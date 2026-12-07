@@ -10,6 +10,13 @@ export const FEEDBACK_STATES = [
 ] as const
 export type FeedbackState = (typeof FEEDBACK_STATES)[number]
 
+/** One picture on a report, by its place in the report's order. */
+export type FeedbackImageRef = {
+  position: number
+  /** `screenshot` (taken by the widget) or `upload` (pasted or dropped). */
+  source: 'screenshot' | 'upload'
+}
+
 /** One report as the triage list, its sheet and a project's tab show it. */
 export type FeedbackReportRecord = {
   id: string
@@ -20,6 +27,8 @@ export type FeedbackReportRecord = {
   screenshotPath: string | null
   screenshotMimeType: string | null
   screenshotSize: number | null
+  /** Its pictures in order: served by `/api/storage/feedback-screenshot/<id>?n=<position>`. */
+  images: FeedbackImageRef[]
   reporterUserId: string | null
   reporterName: string | null
   reporterEmail: string | null

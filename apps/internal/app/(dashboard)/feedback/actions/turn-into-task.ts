@@ -13,6 +13,7 @@ import {
   getFeedbackReportById,
   updateFeedbackReport,
 } from '@/lib/queries/feedback'
+import { listFeedbackImageFiles } from '@/lib/queries/feedback-images'
 import { projectTaskHref } from '@/lib/sheets/hrefs'
 import { TASK_ATTACHMENT_BUCKET } from '@/lib/storage/task-attachment-constants'
 import {
@@ -32,8 +33,8 @@ const idSchema = z.object({ id: z.uuid() })
 
 /**
  * Makes a task on the report's project from the report: its message, page,
- * reporter and replay link in the description, and a copy of its screenshot
- * as an attachment (the report keeps its own). The task starts On deck with
+ * reporter and replay link in the description, and copies of its pictures
+ * as attachments (the report keeps its own). The task starts On deck with
  * nobody assigned. The report then points at the task, handled by whoever made it.
  */
 export async function turnFeedbackIntoTask(input: {
@@ -53,35 +54,47 @@ export async function turnFeedbackIntoTask(input: {
   }
 
   const storage = getSupabaseServiceClient()
-  let pendingScreenshot: {
+  const pending: {
     path: string
     originalName: string
     mimeType: string
     fileSize: number
-  } | null = null
+  }[] = []
+  const removePending = () =>
+    Promise.all(
+      pending.map(file =>
+        deleteAttachmentObject({ client: storage, path: file.path }).catch(
+          () => {}
+        )
+      )
+    )
 
-  if (report.screenshotPath && report.screenshotMimeType) {
-    const extension = resolveAttachmentExtension(report.screenshotMimeType)
-    if (extension) {
-      const path = generatePendingAttachmentPath({
-        actorId: user.id,
-        extension,
-      })
-      await ensureTaskAttachmentBucket(storage)
-      const { error } = await storage.storage
-        .from(TASK_ATTACHMENT_BUCKET)
-        .copy(report.screenshotPath, path)
-      if (error) {
-        console.error('Failed to copy feedback screenshot', error)
-        return { error: 'Unable to copy the screenshot to the task.' }
-      }
-      pendingScreenshot = {
-        path,
-        originalName: `screenshot.${extension}`,
-        mimeType: report.screenshotMimeType,
-        fileSize: Math.max(1, report.screenshotSize ?? 1),
-      }
+  const images = await listFeedbackImageFiles(report.id)
+  if (images.length) await ensureTaskAttachmentBucket(storage)
+  for (const [index, image] of images.entries()) {
+    const extension = resolveAttachmentExtension(image.mimeType)
+    if (!extension) continue
+    const path = generatePendingAttachmentPath({
+      actorId: user.id,
+      extension,
+    })
+    const { error } = await storage.storage
+      .from(TASK_ATTACHMENT_BUCKET)
+      .copy(image.storagePath, path)
+    if (error) {
+      console.error('Failed to copy feedback image', error)
+      await removePending()
+      return { error: 'Unable to copy the images to the task.' }
     }
+    pending.push({
+      path,
+      originalName:
+        images.length > 1
+          ? `screenshot-${index + 1}.${extension}`
+          : `screenshot.${extension}`,
+      mimeType: image.mimeType,
+      fileSize: Math.max(1, image.size),
+    })
   }
 
   const draft = feedbackTaskDraft({
@@ -97,7 +110,7 @@ export async function turnFeedbackIntoTask(input: {
       status: 'ON_DECK',
       assigneeIds: [],
       attachments: {
-        toAttach: pendingScreenshot ? [pendingScreenshot] : [],
+        toAttach: pending,
         toRemove: [],
       },
     },
@@ -105,12 +118,7 @@ export async function turnFeedbackIntoTask(input: {
   )
 
   if (!result.taskId) {
-    if (pendingScreenshot) {
-      await deleteAttachmentObject({
-        client: storage,
-        path: pendingScreenshot.path,
-      }).catch(() => {})
-    }
+    await removePending()
     return { error: result.error ?? 'Unable to create the task.' }
   }
 

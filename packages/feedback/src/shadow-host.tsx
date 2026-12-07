@@ -5,6 +5,13 @@ import { createPortal } from 'react-dom'
 import { WIDGET_CSS } from './generated/styles'
 
 const KEY_EVENTS = ['keydown', 'keyup', 'keypress'] as const
+const POINTER_EVENTS = [
+  'pointerdown',
+  'mousedown',
+  'touchstart',
+  'click',
+  'focusin',
+] as const
 const HIDING_ATTRIBUTES = ['aria-hidden', 'inert', 'data-base-ui-inert']
 
 /**
@@ -46,6 +53,10 @@ export function ShadowHost({
     // hides the input they came from. The widget's handlers run first.
     const stop = (event: Event) => event.stopPropagation()
     for (const type of KEY_EVENTS) host.addEventListener(type, stop)
+    // Clicks and focus in the widget aren't the site's either: a site menu,
+    // sheet or dialog that closes on an outside click stays open while the
+    // visitor uses the screenshot bar, so it's in the picture.
+    for (const type of POINTER_EVENTS) host.addEventListener(type, stop)
     // A site's modal hides everything else from screen readers and focus;
     // the widget opens above it, so it takes those marks back off.
     const unhide = new MutationObserver(() => {

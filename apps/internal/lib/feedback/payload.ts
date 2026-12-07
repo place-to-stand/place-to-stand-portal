@@ -111,6 +111,36 @@ export function feedbackFieldsFromForm(
   return fields
 }
 
+export type FeedbackImageSource = 'screenshot' | 'upload'
+
+/**
+ * The report's pictures in order: each `image` file with the `imageSource`
+ * at the same place (`screenshot` or `upload`, screenshot when missing). A
+ * widget from before several images sends one `screenshot` file instead.
+ */
+export function imageFilesFromForm(
+  form: FormData
+): { file: File; source: FeedbackImageSource }[] {
+  const sources = form.getAll('imageSource')
+  const files = form
+    .getAll('image')
+    .map((file, index) => ({
+      file,
+      source: (sources[index] === 'upload'
+        ? 'upload'
+        : 'screenshot') as FeedbackImageSource,
+    }))
+    .filter(
+      (entry): entry is { file: File; source: FeedbackImageSource } =>
+        entry.file instanceof File && entry.file.size > 0
+    )
+  if (files.length) return files
+  const single = form.get('screenshot')
+  return single instanceof File && single.size > 0
+    ? [{ file: single, source: 'screenshot' }]
+    : []
+}
+
 export type ScreenshotType = 'image/png' | 'image/jpeg' | 'image/webp'
 
 export const SCREENSHOT_EXTENSIONS: Record<ScreenshotType, string> = {

@@ -22,7 +22,8 @@
     ".": "./src/index.ts",
     "./diagnostics": "./src/diagnostics.ts",
     "./redact": "./src/redact.ts",
-    "./send": "./src/send.ts"
+    "./send": "./src/send.ts",
+    "./resume": "./src/resume.ts"
   },
   "scripts": {
     "build:css": "node scripts/build-css.mjs",

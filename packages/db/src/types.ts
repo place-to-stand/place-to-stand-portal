@@ -31,6 +31,7 @@ import type {
   leadStageHistory,
   activityOverviewCache,
   formSubmissions,
+  feedbackReportImages,
   feedbackReports,
 } from './schema'
 
@@ -97,3 +98,6 @@ export type NewInvoice = InferInsertModel<typeof invoices>
 export type NewInvoiceLineItem = InferInsertModel<typeof invoiceLineItems>
 export type NewFormSubmission = InferInsertModel<typeof formSubmissions>
 export type NewFeedbackReport = InferInsertModel<typeof feedbackReports>
+export type NewFeedbackReportImage = InferInsertModel<
+  typeof feedbackReportImages
+>

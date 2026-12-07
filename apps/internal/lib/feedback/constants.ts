@@ -30,10 +30,15 @@ export const FEEDBACK_LIMITS = {
   /** Viewport, language, time zone, PostHog session id. */
   short: 200,
   userAgent: 500,
-  /** One screenshot image. */
+  /** One image (a screenshot, or one pasted in). */
   screenshotBytes: 2 * 1024 * 1024,
-  /** The whole request, screenshot included. */
-  requestBytes: 3 * 1024 * 1024,
+  /** Images one report may carry. */
+  images: 6,
+  /**
+   * The whole request, images included: under Vercel's 4.5 MB cap on a
+   * function's request body, which refuses anything bigger before we see it.
+   */
+  requestBytes: 4_400_000,
   /** The console log as sent (JSON), before it is read. */
   consoleLogBytes: 128 * 1024,
   /** Console lines one report may carry, and each line's caps. */
