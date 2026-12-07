@@ -41,7 +41,11 @@ function tabId(): string {
   try {
     let id = sessionStorage.getItem(TAB_KEY)
     if (!id) {
-      id = crypto.randomUUID()
+      // randomUUID needs https; a plain-http page still gets its own id.
+      id =
+        typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
       sessionStorage.setItem(TAB_KEY, id)
     }
     return id

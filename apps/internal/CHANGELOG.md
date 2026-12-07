@@ -20,6 +20,11 @@ tests check this, and the Changelog check fails a pull request that changes the
 apps or the shared UI packages without a new line here, unless its description
 says `Changelog: none`.
 
+## Week of December 7, 2026
+
+- **Send feedback:** add several screenshots to one report, paste or drop in images, and mark up or remove each. The panel steps aside while you get the page ready for the next shot.
+- **Feedback:** reports show every picture sent, and Turn into task attaches all of them.
+
 ## Week of November 30, 2026
 
 - **Sign in:** staff set up an authenticator app and enter its code when they sign in; clients can turn it on under Security. Admins reset a lost phone from the person's sheet.

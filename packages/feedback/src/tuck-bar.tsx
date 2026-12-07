@@ -48,7 +48,7 @@ export function TuckBar({
       popover='manual'
       role='region'
       aria-label='Feedback screenshot'
-      className='bg-background text-foreground animate-in fade-in-0 slide-in-from-bottom-2 fixed inset-x-0 top-auto bottom-4 z-[2147483647] mx-auto my-0 flex h-auto w-[min(30rem,calc(100vw-2rem))] items-center gap-3 rounded-xl border p-3 shadow-lg duration-200'
+      className='bg-background text-foreground animate-in fade-in-0 slide-in-from-bottom-2 fixed inset-x-0 top-auto bottom-4 z-[2147483647] mx-auto my-0 flex h-auto w-[min(32rem,calc(100vw-2rem))] items-center gap-3 rounded-xl border p-3 shadow-lg duration-200'
     >
       <div className='bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-md'>
         <Camera className='size-4' />
@@ -56,9 +56,7 @@ export function TuckBar({
       <div className='min-w-0 flex-1'>
         <p className='truncate text-sm font-medium'>Get the page ready</p>
         <p className='text-muted-foreground truncate text-xs'>
-          {count
-            ? `Then take the screenshot. ${count} of ${MAX_SHOTS} so far.`
-            : 'Then take the screenshot.'}
+          {count ? `${count} of ${MAX_SHOTS} taken` : 'None taken yet'}
         </p>
       </div>
       <Button

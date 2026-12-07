@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch } from 'react'
+import { useEffect, useRef, useState, type Dispatch } from 'react'
 
 import { clearDraft, loadDraft, saveDraft } from './draft-store'
 import { markFeedbackTucked } from './resume'
@@ -25,12 +25,19 @@ export function useDraft(
     onOpenChangeRef.current = onOpenChange
   })
 
+  // Nothing is saved or cleared until the saved draft has been read, or the
+  // blank first render would wipe it.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const loaded = loadedFor === projectKey
   useEffect(() => {
     let cancelled = false
     void loadDraft(projectKey).then(draft => {
-      if (cancelled || !draft) return
-      dispatch({ kind: 'restore', draft })
-      if (draft.tucked) onOpenChangeRef.current?.(true)
+      if (cancelled) return
+      if (draft) {
+        dispatch({ kind: 'restore', draft })
+        if (draft.tucked) onOpenChangeRef.current?.(true)
+      }
+      setLoadedFor(projectKey)
     })
     return () => {
       cancelled = true
@@ -41,10 +48,11 @@ export function useDraft(
   const tucked = state.view === 'tucked'
 
   useEffect(() => {
-    markFeedbackTucked(projectKey, tucked)
-  }, [projectKey, tucked])
+    if (loaded) markFeedbackTucked(projectKey, tucked)
+  }, [loaded, projectKey, tucked])
 
   useEffect(() => {
+    if (!loaded) return
     if (sentId || isBlankDraft({ message, shots })) {
       void clearDraft(projectKey)
       return
@@ -60,5 +68,15 @@ export function useDraft(
       })
     }, 400)
     return () => clearTimeout(timer)
-  }, [projectKey, type, message, email, includeConsole, shots, tucked, sentId])
+  }, [
+    loaded,
+    projectKey,
+    type,
+    message,
+    email,
+    includeConsole,
+    shots,
+    tucked,
+    sentId,
+  ])
 }
