@@ -165,15 +165,36 @@ const DEFAULT_FOOTER_LEAD =
 declare const rendered: unique symbol
 
 export type RenderedEmail = {
-  subject: string
-  text: string
-  html: string
+  readonly subject: string
+  readonly text: string
+  readonly html: string
   readonly [rendered]: true
 }
 
+/**
+ * The same brand at run time, so a copy that keeps the type but swaps the
+ * body (`{ ...email, html }`, `as never`) is refused by `sendEmail`: the mark
+ * is not enumerable, so a spread drops it, and the object is frozen.
+ * `Symbol.for` rather than a module-level set, so a second copy of this
+ * module (another bundle layer) still recognises it.
+ */
+const RENDERED_MARK = Symbol.for('@pts/email/rendered')
+
 /** The one place the brand is applied. */
 const stamp = (email: Omit<RenderedEmail, typeof rendered>): RenderedEmail =>
-  email as RenderedEmail
+  Object.freeze(
+    Object.defineProperty({ ...email }, RENDERED_MARK, { value: true })
+  ) as RenderedEmail
+
+/** True only for an email a layout here made, unchanged. */
+export function isRenderedEmail(email: unknown): email is RenderedEmail {
+  return (
+    typeof email === 'object' &&
+    email !== null &&
+    Object.isFrozen(email) &&
+    (email as Record<symbol, unknown>)[RENDERED_MARK] === true
+  )
+}
 
 /**
  * Both parts are built from the same content so they can't drift.

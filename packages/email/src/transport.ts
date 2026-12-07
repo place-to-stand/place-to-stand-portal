@@ -6,7 +6,7 @@
  * own SDK-based sender (`apps/internal/lib/email/send.ts`).
  */
 
-import type { RenderedEmail } from './layout'
+import { isRenderedEmail, type RenderedEmail } from './layout'
 
 export type OutboundEmail = {
   from: string
@@ -32,6 +32,11 @@ export async function sendEmail(
   message: OutboundEmail,
   config: TransportConfig
 ): Promise<void> {
+  if (!isRenderedEmail(message.email)) {
+    throw new Error(
+      'sendEmail takes only an email a template in @pts/email made'
+    )
+  }
   if (config.mode === 'resend') {
     await sendViaResend(message, config.apiKey)
     return

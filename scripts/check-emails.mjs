@@ -48,7 +48,14 @@ for (const file of readdirSync(join(root, templatesDir))) {
 }
 
 // 2–4. How code sends.
-const SCAN = ['apps/internal', 'apps/client', 'packages', 'scripts', 'e2e']
+const SCAN = [
+  'apps/internal',
+  'apps/client',
+  'packages',
+  'scripts',
+  'e2e',
+  'supabase',
+]
 const SKIP_DIRS = new Set([
   'node_modules',
   '.next',
@@ -72,40 +79,57 @@ function* walk(dir) {
 
 const SELF = 'scripts/check-emails.mjs'
 
+/** Any quote: '…', "…" or `…`. */
+const Q = '[\'"`]'
+
 /** [pattern, files allowed to match, what to do instead]. */
 const RULES = [
   [
-    /from ['"]resend['"]|(require|import)\(['"]resend['"]\)/,
+    new RegExp(`from\\s*${Q}resend${Q}|(require|import)\\(\\s*${Q}resend${Q}`),
     ['apps/internal/lib/email/resend.ts'],
     'Send with `sendEmail` (apps/internal/lib/email/send.ts).',
   ],
   [
-    /\.(emails|batch)\.send\(/,
+    // The Resend client's mail API, however it is reached.
+    new RegExp(
+      `\\.(emails|batch)\\b(?!\\?)|\\[\\s*${Q}(emails|batch)${Q}\\s*\\]`
+    ),
     ['apps/internal/lib/email/send.ts'],
     'Send with `sendEmail` (apps/internal/lib/email/send.ts).',
   ],
   [
-    /api\.resend\.com\/emails/,
+    // Resend's REST API: only its domains list (read-only) outside transport.
+    /api\.resend\.com(?!\/domains\b)/,
     ['packages/email/src/transport.ts'],
     'Send with `sendEmail` from @pts/email.',
   ],
   [
-    /['"](nodemailer|@sendgrid\/mail|postmark|mailgun\.js)['"]/,
+    new RegExp(
+      `${Q}(nodemailer|@sendgrid\\/mail|postmark|mailgun\\.js|@aws-sdk\\/client-sesv?2?)${Q}`
+    ),
     [],
     'Every email goes through Resend with a template from @pts/email.',
   ],
   [
     /\b(renderEmail|renderRichEmail)\b/,
-    ['packages/email/src/'],
+    [
+      'packages/email/src/layout.ts',
+      'packages/email/src/blocks.ts',
+      'packages/email/src/templates/',
+    ],
     'Write a template in packages/email/src/templates/ and list it in Reference → Emails.',
   ],
   [
-    /\bas\s+(unknown\s+as\s+)?RenderedEmail\b/,
+    // A cast, or forging the run-time mark: sendEmail refuses the copy
+    // anyway, this says why before it ships.
+    /\bas\s+(unknown\s+as\s+)?RenderedEmail\b|<RenderedEmail>|@pts\/email\/rendered|\bemail\s*:[^,}\n]*\bas\s+(any|never|unknown)\b/,
     ['packages/email/src/layout.ts'],
     'Only a template makes a RenderedEmail: write one in packages/email/src/templates/.',
   ],
   [
-    /\b(resetPasswordForEmail|signInWithOtp|inviteUserByEmail|reauthenticate)\(|\.auth\.(resend|signUp)\(/,
+    new RegExp(
+      `\\b(resetPasswordForEmail|signInWithOtp|inviteUserByEmail|reauthenticate)\\b|\\bauth\\s*(\\.|\\[\\s*${Q})(resend|signUp)\\b|\\/auth\\/v1\\/(recover|otp|signup|invite|magiclink|resend)\\b`
+    ),
     [],
     'Supabase would send its own mail: mint the link with `admin.generateLink` and send it with a template.',
   ],

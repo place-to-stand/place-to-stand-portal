@@ -9,7 +9,18 @@
 --
 -- An admin's reset (lib/people/person-sign-in.ts) deletes the apps itself
 -- with pts.security_notice = 'reset' set for its transaction, and writes one
--- two_factor_reset notice instead of one "removed" per app.
+-- two_factor_reset notice instead of one "removed" per app. That needs the
+-- portal's database role to delete from auth.mfa_factors, so stop here, before
+-- anything changes, if it can't (hosted Supabase narrows what it may do in
+-- auth).
+DO $$
+begin
+	if not has_table_privilege(current_user, 'auth.mfa_factors', 'DELETE') then
+		raise exception 'The portal role % cannot delete from auth.mfa_factors, which an admin''s two-factor reset needs', current_user;
+	end if;
+end
+$$;
+--> statement-breakpoint
 CREATE OR REPLACE FUNCTION public.record_two_factor_notice()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -22,7 +33,9 @@ begin
 		values (new.user_id, 'two_factor_added');
 		return new;
 	end if;
-	if coalesce(current_setting('pts.security_notice', true), '') <> 'reset' then
+	-- Nothing when the whole sign-in is being deleted (the apps go with it).
+	if coalesce(current_setting('pts.security_notice', true), '') <> 'reset'
+		and exists (select 1 from auth.users where id = old.user_id) then
 		insert into public.security_notices (user_id, kind)
 		values (old.user_id, 'two_factor_removed');
 	end if;
@@ -32,16 +45,18 @@ $function$;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION public.record_two_factor_notice() FROM PUBLIC, anon, authenticated;
 --> statement-breakpoint
--- Verifying an app is what turns it on: unverified -> verified, once.
+-- Verifying an app is what turns it on: unverified -> verified, once. Every
+-- factor type, so a phone or passkey factor, should one ever be switched on,
+-- can't be added quietly either.
 CREATE TRIGGER security_notice_two_factor_added
 	AFTER UPDATE OF status ON auth.mfa_factors
 	FOR EACH ROW
-	WHEN (old.status <> 'verified' AND new.status = 'verified' AND new.factor_type = 'totp')
+	WHEN (old.status <> 'verified' AND new.status = 'verified')
 	EXECUTE FUNCTION public.record_two_factor_notice();
 --> statement-breakpoint
 -- Only an app that worked: setup throws away unfinished (unverified) ones.
 CREATE TRIGGER security_notice_two_factor_removed
 	AFTER DELETE ON auth.mfa_factors
 	FOR EACH ROW
-	WHEN (old.status = 'verified' AND old.factor_type = 'totp')
+	WHEN (old.status = 'verified')
 	EXECUTE FUNCTION public.record_two_factor_notice();

@@ -33,12 +33,19 @@ function cronSecret(): string {
   return match[1].replace(/^"|"$/g, '')
 }
 
-/** Runs the every-minute job that mails the recorded notices. */
+/**
+ * Runs the every-minute job until it has nothing left: each run sends one
+ * notice per person, so a person's older notice can take a run first.
+ */
 async function runNoticeJob(baseURL: string | undefined) {
-  const response = await fetch(`${baseURL}/api/cron/security-notices`, {
-    headers: { Authorization: `Bearer ${cronSecret()}` },
-  })
-  expect(response.ok).toBe(true)
+  for (let run = 0; run < 5; run++) {
+    const response = await fetch(`${baseURL}/api/cron/security-notices`, {
+      headers: { Authorization: `Bearer ${cronSecret()}` },
+    })
+    expect(response.ok).toBe(true)
+    const { data } = (await response.json()) as { data: { sent: number } }
+    if (data.sent === 0) return
+  }
 }
 
 const ADDED = 'An authenticator app was added to your account'

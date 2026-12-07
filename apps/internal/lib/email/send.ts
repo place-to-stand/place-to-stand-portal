@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { RenderedEmail } from '@pts/email'
+import { isRenderedEmail, type RenderedEmail } from '@pts/email'
 
 import { getResendClient } from '@/lib/email/resend'
 
@@ -34,6 +34,11 @@ const MAILPIT_URL = 'http://127.0.0.1:54324'
  * flow testable end to end and puts the invite next to Supabase's own emails.
  */
 export async function sendEmail(message: OutboundEmail): Promise<void> {
+  if (!isRenderedEmail(message.email)) {
+    throw new Error(
+      'sendEmail takes only an email a template in @pts/email made'
+    )
+  }
   if (process.env.NODE_ENV === 'production') {
     await sendViaResend(message)
     return

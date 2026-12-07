@@ -17,7 +17,8 @@ const CHANGE: Record<string, TwoFactorChange> = {
 const CLAIM_MINUTES = 5
 /** Past this a notice is news nobody needs: stamp it without sending. */
 const STALE_HOURS = 24
-const BATCH = 25
+/** People per run; each gets their oldest notice, so one can't hold up the rest. */
+const BATCH = 50
 
 type Claimed = {
   id: string
@@ -32,8 +33,8 @@ type Claimed = {
  * by triggers on `auth.mfa_factors` and by an admin's reset), each with our
  * template, to the person's sign-in email, worded for the portal they use.
  * Each row is claimed first so two runs never send one twice, and Resend's
- * idempotency key covers a lost response. A failed send drops its claim
- * for the next run. `userId` limits it to one person (the reset sends its
+ * idempotency key covers a lost response. A failed send keeps its claim, so
+ * it is retried after CLAIM_MINUTES. One notice per person per run. `userId` limits it to one person (the reset sends its
  * own at once).
  */
 export async function sendSecurityNotices(
@@ -44,9 +45,13 @@ export async function sendSecurityNotices(
     set claimed_at = now()
     from (
       select id, user_id from public.security_notices
-      where sent_at is null
-        and (claimed_at is null or claimed_at < now() - make_interval(mins => ${CLAIM_MINUTES}))
-        ${userId ? sql`and user_id = ${userId}::uuid` : sql``}
+      where id in (
+        select distinct on (user_id) id from public.security_notices
+        where sent_at is null
+          and (claimed_at is null or claimed_at < now() - make_interval(mins => ${CLAIM_MINUTES}))
+          ${userId ? sql`and user_id = ${userId}::uuid` : sql``}
+        order by user_id, created_at
+      )
       order by created_at
       limit ${BATCH}
       for update skip locked
@@ -62,7 +67,15 @@ export async function sendSecurityNotices(
   for (const notice of claimed) {
     const change = CHANGE[notice.kind]
     try {
-      if (change && notice.email && !notice.stale) {
+      if (!change || !notice.email || notice.stale) {
+        // Stamped so it stops coming back, but said out loud: a notice
+        // nobody got is worth knowing about.
+        console.error('Security notice not sent', notice.id, {
+          kind: notice.kind,
+          hasEmail: Boolean(notice.email),
+          stale: notice.stale,
+        })
+      } else {
         await sendTwoFactorChangedEmail(
           notice.email,
           change,
@@ -75,13 +88,10 @@ export async function sendSecurityNotices(
         sql`update public.security_notices set sent_at = now() where id = ${notice.id}::uuid`
       )
     } catch (error) {
+      // The claim stays, so it is tried again once it is CLAIM_MINUTES old
+      // rather than every minute.
       failed += 1
       console.error('Security notice failed to send', notice.id, error)
-      await db
-        .execute(
-          sql`update public.security_notices set claimed_at = null where id = ${notice.id}::uuid`
-        )
-        .catch(() => undefined)
     }
   }
   return { sent, failed }

@@ -88,7 +88,7 @@ export function buildSecurityEmailEntries({
       status: 'active',
       name: 'Authenticator apps reset',
       description:
-        'Tells the person an admin removed their authenticator apps (a lost phone) and signed them out everywhere. Carries no link on purpose. Recorded in the same transaction as the reset and sent right away, with the every-minute job as the retry.',
+        'Tells the person an admin removed their authenticator apps (a lost phone) and signed them out everywhere. Carries no link on purpose. Recorded in the same transaction as the reset (when at least one working app was removed) and sent right away, with the every-minute job as the retry.',
       triggers: ['Reset two-factor sign-in on a person’s sheet'],
       recipient: 'The person’s sign-in email',
       from,

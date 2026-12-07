@@ -16,6 +16,7 @@ export {
   type EmailLogo,
   type EmailLayoutArgs,
   type RichEmailLayoutArgs,
+  isRenderedEmail,
   type RenderedEmail,
 } from './layout'
 export {
