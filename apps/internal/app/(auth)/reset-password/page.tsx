@@ -9,6 +9,9 @@ import {
 } from '@pts/portal-ui/auth-shell'
 
 import { getSupabaseServerClient } from '@/lib/supabase/server'
+import { getSignInStep } from '@/lib/auth/session'
+import { twoFactorPath } from '@pts/db/two-factor'
+import { redirect } from 'next/navigation'
 
 import { PasswordResetForm } from '../force-reset-password/force-reset-form'
 
@@ -53,6 +56,16 @@ export default async function ResetPasswordPage({
     console.error('Failed to resolve user during password recovery', error)
     errorMessage =
       "We couldn't verify your session. Please request a new reset link."
+  }
+
+  // The two-factor step comes first: Supabase refuses a password change
+  // without the code once an app is set up, and the save needs a session
+  // that counts.
+  if (user && (await getSignInStep())) {
+    const back = redirectTo
+      ? `/reset-password?redirect=${encodeURIComponent(redirectTo)}`
+      : '/reset-password'
+    redirect(twoFactorPath(back))
   }
 
   if (!user) {

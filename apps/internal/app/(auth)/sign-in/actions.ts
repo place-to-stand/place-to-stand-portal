@@ -12,6 +12,7 @@ import {
   SIGN_IN_THROTTLED_MESSAGE,
 } from '@/lib/auth/throttle'
 import { isSafeRedirectPath } from '@/lib/auth/safe-redirect'
+import { twoFactorPath } from '@pts/db/two-factor'
 
 import { ensureUserProfile } from '@/lib/auth/profile'
 import { db } from '@/lib/db'
@@ -124,7 +125,8 @@ export async function signInWithPassword(
     redirect('/force-reset-password')
   }
 
-  redirect(redirectTo ?? '/')
+  // Through the two-factor step, which passes straight on when none is owed.
+  redirect(twoFactorPath(redirectTo ?? '/'))
 }
 
 type MagicLinkState = {

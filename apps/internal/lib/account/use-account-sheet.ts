@@ -6,7 +6,12 @@ import { useSearchParams } from 'next/navigation'
 import { writeShallowUrl } from '@/lib/sheets/shallow-url'
 
 /** The Account sheet's sections, in order; each is a value of `?account=`. */
-const ACCOUNT_SECTIONS = ['profile', 'integrations', 'preferences'] as const
+const ACCOUNT_SECTIONS = [
+  'profile',
+  'security',
+  'integrations',
+  'preferences',
+] as const
 
 type AccountSection = (typeof ACCOUNT_SECTIONS)[number]
 

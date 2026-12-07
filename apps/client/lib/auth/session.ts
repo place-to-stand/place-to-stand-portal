@@ -8,6 +8,12 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@pts/db/schema'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
+import {
+  hasTwoFactorSql,
+  twoFactorPath,
+  twoFactorStep,
+  type SignInStep,
+} from '@pts/db/two-factor'
 
 export type AppUser = {
   id: string
@@ -20,7 +26,30 @@ export type AppUser = {
   deleted_at: string | null
   onboarding_completed_at: string | null
 }
+type SignInResolution = {
+  user: AppUser | null
+  /** Set when the session still owes a two-factor step; `user` is then not to be trusted with anything. */
+  step: SignInStep | null
+}
+
+const SIGNED_OUT: SignInResolution = { user: null, step: null }
+
+/**
+ * The signed-in user, or null. A session that still owes a two-factor step
+ * (`@pts/db/two-factor`) counts as signed out here; pages send it on to
+ * `/two-factor` (`requireUser`).
+ */
 export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
+  const { user, step } = await resolveSignIn()
+  return step ? null : user
+})
+
+/** The two-factor step the current session still owes, if any. */
+export const getSignInStep = cache(
+  async (): Promise<SignInStep | null> => (await resolveSignIn()).step
+)
+
+const resolveSignIn = cache(async (): Promise<SignInResolution> => {
   const supabase = getSupabaseServerClient()
 
   // getClaims() verifies the session JWT's signature and expiry. With the
@@ -38,12 +67,12 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
 
   const authUserId = data?.claims.sub
   if (error || !authUserId) {
-    return null
+    return SIGNED_OUT
   }
 
   try {
     if (!(await sessionIsLive(data.claims.session_id, authUserId))) {
-      return null
+      return SIGNED_OUT
     }
     const [profile] = await db
       .select({
@@ -61,6 +90,7 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
         updatedAt: users.updatedAt,
         deletedAt: users.deletedAt,
         onboardingCompletedAt: users.onboardingCompletedAt,
+        hasTwoFactor: hasTwoFactorSql(sql.raw('"users"."id"')),
       })
       .from(users)
       .where(
@@ -75,10 +105,10 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
       .limit(1)
 
     if (!profile) {
-      return null
+      return SIGNED_OUT
     }
 
-    return {
+    const user: AppUser = {
       id: profile.id,
       email: profile.email,
       role: profile.role,
@@ -89,9 +119,18 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
       deleted_at: profile.deletedAt ?? null,
       onboarding_completed_at: profile.onboardingCompletedAt ?? null,
     }
+    return {
+      user,
+      // `aal` is from the verified token, the apps from the database.
+      step: twoFactorStep({
+        role: profile.role,
+        hasTwoFactor: profile.hasTwoFactor,
+        aal: data.claims.aal,
+      }),
+    }
   } catch (profileError) {
     console.error('Failed to load current user', profileError)
-    return null
+    return SIGNED_OUT
   }
 })
 
@@ -99,7 +138,8 @@ const requireUser = async () => {
   const user = await getCurrentUser()
 
   if (!user) {
-    redirect('/sign-in')
+    // Mid-way through two-factor sign-in: finish it rather than start over.
+    redirect((await getSignInStep()) ? twoFactorPath() : '/sign-in')
   }
 
   return user

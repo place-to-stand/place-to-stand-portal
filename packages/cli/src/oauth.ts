@@ -4,6 +4,7 @@ import { createServer, type Server, type ServerResponse } from 'node:http'
 import { createClient } from '@supabase/supabase-js'
 
 import { ApiError, fetchPortalMeta } from './api.js'
+import { completeTwoFactor } from './auth.js'
 import { writeCredentials, type StoredCredentials } from './config.js'
 
 /**
@@ -234,7 +235,7 @@ export async function signInWithBrowser(
       )
     }
 
-    const { session } = exchanged.data
+    const session = await completeTwoFactor(supabase, exchanged.data.session)
     const credentials: StoredCredentials = {
       email: session.user.email ?? 'unknown',
       accessToken: session.access_token,
