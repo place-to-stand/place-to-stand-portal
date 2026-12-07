@@ -34,7 +34,17 @@ import {
 } from '@placetostand/ui/table'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import { EmptyValue } from '@/components/table/empty-value'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import {
+  landingProjectListColumns,
+  type LandingProjectColumnId,
+} from '../_lib/landing-list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { ProjectStatusCell } from '@/components/projects/project-status-cell'
 import { ProjectOwnerCell } from '@/components/projects/project-owner-cell'
@@ -216,6 +226,13 @@ const buildExternalLinks = (project: LandingProject): ExternalLinkItem[] => [
   })),
 ]
 
+type LandingRow = {
+  project: LandingProject
+  href: string
+  /** The tree mark before a client's project, or null. */
+  treeLine: string | null
+}
+
 export function ProjectsLanding({
   projects,
   clients,
@@ -275,6 +292,7 @@ export function ProjectsLanding({
   })
   const rawSort = getParam('sort')
   const sort = rawSort && isProjectSortValue(rawSort) ? rawSort : undefined
+  const columns = useListColumns('projects', landingProjectListColumns())
   const { field: sortField, direction: sortDirection } = parseSortParam(
     sort,
     PROJECT_SORT_FIELDS,
@@ -450,18 +468,105 @@ export function ProjectsLanding({
     <EmptyState message={message} />
   )
 
+  // One cell per column (`landingProjectListColumns`), in the person's order.
+  const cells: ListCells<LandingRow, LandingProjectColumnId> = {
+    name: ({ project, href, treeLine }) => (
+      <TableCell>
+        <div className='flex min-w-0 items-center'>
+          {treeLine && (
+            <span className='text-muted-foreground/30 mr-2 w-4 shrink-0 text-center font-mono max-md:hidden'>
+              {treeLine}
+            </span>
+          )}
+          <Link href={href} className='flex min-w-0 items-center gap-2 py-1'>
+            <ENTITY_ICONS.project
+              className={cn(ENTITY_ACCENTS.project.icon, 'h-4 w-4 shrink-0')}
+            />
+            <span className='truncate font-medium' title={project.name}>
+              {project.name}
+            </span>
+          </Link>
+        </div>
+      </TableCell>
+    ),
+    status: ({ project }) => (
+      <TableCell>
+        <ProjectStatusCell
+          projectId={project.id}
+          status={project.status}
+          onStatusChange={handleProjectStatusChange}
+          disabled={readOnly}
+        />
+      </TableCell>
+    ),
+    progress: ({ project }) => {
+      const { done: doneCount, total: totalCount } = project.taskProgress
+      const progressPercentage =
+        totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0
+      return (
+        <TableCell>
+          <div className='flex items-center gap-3'>
+            <Progress value={progressPercentage} className='h-2 w-24' />
+            <span className='text-muted-foreground text-xs'>
+              {doneCount}/{totalCount}
+            </span>
+          </div>
+        </TableCell>
+      )
+    },
+    owner: ({ project }) => (
+      <TableCell label='Owner' className='align-middle'>
+        <ProjectOwnerCell
+          projectId={project.id}
+          owner={project.owner}
+          admins={admins}
+          onOwnerChange={handleProjectOwnerChange}
+          readOnly={readOnly}
+        />
+      </TableCell>
+    ),
+    links: ({ project }) => {
+      const externalLinks = buildExternalLinks(project)
+      return (
+        <TableCell
+          className={cn(
+            'align-middle',
+            externalLinks.length === 0 && 'max-md:hidden'
+          )}
+        >
+          <div className='flex h-full flex-wrap items-center gap-1.5'>
+            {externalLinks.length > 0 ? (
+              externalLinks.map(link => (
+                <Tooltip key={link.key}>
+                  <TooltipTrigger asChild>
+                    <a
+                      href={link.href}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      aria-label={link.label}
+                      className='text-muted-foreground hover:text-foreground inline-flex items-center transition-colors'
+                    >
+                      {link.icon}
+                    </a>
+                  </TooltipTrigger>
+                  <TooltipContent>{link.label}</TooltipContent>
+                </Tooltip>
+              ))
+            ) : (
+              <EmptyValue />
+            )}
+          </div>
+        </TableCell>
+      )
+    },
+  }
+
   const renderProjectRow = (
     project: LandingProject,
     options?: { indent?: boolean; isLast?: boolean }
   ) => {
     const href = getProjectHref(project)
-
-    const { done: doneCount, total: totalCount } = project.taskProgress
-    const progressPercentage =
-      totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0
-
     const treeLine = options?.indent ? (options.isLast ? '└' : '├') : null
-    const externalLinks = buildExternalLinks(project)
 
     return (
       <RecordContextMenu
@@ -485,83 +590,11 @@ export function ProjectsLanding({
           {selectable ? (
             <SelectRowCell id={project.id} label={project.name} />
           ) : null}
-          <TableCell>
-            <div className='flex min-w-0 items-center'>
-              {treeLine && (
-                <span className='text-muted-foreground/30 mr-2 w-4 shrink-0 text-center font-mono max-md:hidden'>
-                  {treeLine}
-                </span>
-              )}
-              <Link
-                href={href}
-                className='flex min-w-0 items-center gap-2 py-1'
-              >
-                <ENTITY_ICONS.project
-                  className={cn(
-                    ENTITY_ACCENTS.project.icon,
-                    'h-4 w-4 shrink-0'
-                  )}
-                />
-                <span className='truncate font-medium' title={project.name}>
-                  {project.name}
-                </span>
-              </Link>
-            </div>
-          </TableCell>
-          <TableCell>
-            <ProjectStatusCell
-              projectId={project.id}
-              status={project.status}
-              onStatusChange={handleProjectStatusChange}
-              disabled={readOnly}
-            />
-          </TableCell>
-          <TableCell>
-            <div className='flex items-center gap-3'>
-              <Progress value={progressPercentage} className='h-2 w-24' />
-              <span className='text-muted-foreground text-xs'>
-                {doneCount}/{totalCount}
-              </span>
-            </div>
-          </TableCell>
-          <TableCell label='Owner' className='align-middle'>
-            <ProjectOwnerCell
-              projectId={project.id}
-              owner={project.owner}
-              admins={admins}
-              onOwnerChange={handleProjectOwnerChange}
-              readOnly={readOnly}
-            />
-          </TableCell>
-          <TableCell
-            className={cn(
-              'align-middle',
-              externalLinks.length === 0 && 'max-md:hidden'
-            )}
-          >
-            <div className='flex h-full flex-wrap items-center gap-1.5'>
-              {externalLinks.length > 0 ? (
-                externalLinks.map(link => (
-                  <Tooltip key={link.key}>
-                    <TooltipTrigger asChild>
-                      <a
-                        href={link.href}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        aria-label={link.label}
-                        className='text-muted-foreground hover:text-foreground inline-flex items-center transition-colors'
-                      >
-                        {link.icon}
-                      </a>
-                    </TooltipTrigger>
-                    <TooltipContent>{link.label}</TooltipContent>
-                  </Tooltip>
-                ))
-              ) : (
-                <EmptyValue />
-              )}
-            </div>
-          </TableCell>
+          <ListColumnCells
+            columns={columns}
+            cells={cells}
+            row={{ project, href, treeLine }}
+          />
           <TableCell className='text-right max-md:ml-auto'>
             {readOnly ? null : (
               <RecordRowActions>
@@ -579,29 +612,6 @@ export function ProjectsLanding({
     )
   }
 
-  const tableColumnWidths = {
-    // Unsized on purpose: in a fixed layout the one auto column absorbs the
-    // slack, so the select and Actions columns keep their widths.
-    project: '',
-    status: 'w-[13%]',
-    progress: 'w-[19%]',
-    owner: 'w-[8%]',
-    links: 'w-[9%]',
-    actions: 'w-20',
-  }
-
-  const sortHead = (field: string, label: string, className: string) => (
-    <SortableTableHead
-      field={field}
-      sort={sort}
-      defaultSort='name:asc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-    >
-      {label}
-    </SortableTableHead>
-  )
-
   /**
    * One header for every section table; `rows` is the table body and `ids`
    * its projects, for the header's select box.
@@ -612,19 +622,18 @@ export function ProjectsLanding({
         density='compact'
         layout='fixed'
         stack
-        className='md:min-w-[50rem]'
+        {...listTableProps(columns, (selectable ? 32 : 0) + 80)}
       >
         <TableHeader>
           <TableRow className='bg-muted/40'>
             {selectable ? <SelectAllHead ids={ids} /> : null}
-            {sortHead('name', 'Project', tableColumnWidths.project)}
-            {sortHead('status', 'Status', tableColumnWidths.status)}
-            {sortHead('progress', 'Progress', tableColumnWidths.progress)}
-            {sortHead('owner', 'Owner', tableColumnWidths.owner)}
-            {sortHead('links', 'Links', tableColumnWidths.links)}
-            <TableHead className={`${tableColumnWidths.actions} text-right`}>
-              Actions
-            </TableHead>
+            <ListColumnHeads
+              columns={columns}
+              sort={sort}
+              defaultSort='name:asc'
+              onSortChange={next => update({ sort: next })}
+            />
+            <TableHead className='w-20 text-right'>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>{rows}</TableBody>
@@ -646,7 +655,7 @@ export function ProjectsLanding({
         className='border-t-muted hover:bg-transparent max-md:p-0'
       >
         <TableCell
-          colSpan={selectable ? 7 : 6}
+          colSpan={columns.visible.length + (selectable ? 2 : 1)}
           className={cn(
             // The shared cell sets the height: same as the project rows.
             ENTITY_ACCENTS.client.band,

@@ -1,6 +1,8 @@
 'use client'
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { archivedProjectListColumns } from '@/components/projects/table/list-columns'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { useListParams } from '@/hooks/use-list-params'
 
@@ -21,6 +23,12 @@ export function ProjectsArchiveFilters({
 
   return (
     <FilterBar
+      columns={
+        <ListColumnsMenu
+          view='projects-archive'
+          columns={archivedProjectListColumns()}
+        />
+      }
       search={
         <SearchInput
           value={search}

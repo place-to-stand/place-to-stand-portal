@@ -9,7 +9,14 @@ import {
 } from '@/components/table/record-row-action'
 import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { EmptyValue } from '@/components/table/empty-value'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import { personListColumns, type PersonColumnId } from '../_lib/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { isContactSortValue } from '@/lib/people/filters'
 import {
@@ -94,6 +101,7 @@ export function ContactsTableSection({
   })
   const rawSort = getParam('sort')
   const sort = rawSort && isContactSortValue(rawSort) ? rawSort : undefined
+  const columns = useListColumns('people', personListColumns({ seesAccess }))
 
   return (
     <div className='overflow-hidden rounded-lg border'>
@@ -102,57 +110,17 @@ export function ContactsTableSection({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[56rem]'
+          {...listTableProps(columns, 32 + 80)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
               <SelectAllHead />
-              <SortableTableHead
-                field='name'
+              <ListColumnHeads
+                columns={columns}
                 sort={sort}
                 defaultSort='name:asc'
                 onSortChange={next => update({ sort: next })}
-              >
-                Name
-              </SortableTableHead>
-              {seesAccess ? (
-                <SortableTableHead
-                  field='signIn'
-                  sort={sort}
-                  defaultSort='name:asc'
-                  onSortChange={next => update({ sort: next })}
-                  className='w-[9%]'
-                >
-                  Role
-                </SortableTableHead>
-              ) : null}
-              <SortableTableHead
-                field='companies'
-                sort={sort}
-                defaultSort='name:asc'
-                onSortChange={next => update({ sort: next })}
-                className='w-[20%]'
-              >
-                Companies
-              </SortableTableHead>
-              <SortableTableHead
-                field='email'
-                sort={sort}
-                defaultSort='name:asc'
-                onSortChange={next => update({ sort: next })}
-                className='w-[18%]'
-              >
-                Email
-              </SortableTableHead>
-              <SortableTableHead
-                field='phone'
-                sort={sort}
-                defaultSort='name:asc'
-                onSortChange={next => update({ sort: next })}
-                className='w-[15%]'
-              >
-                Phone
-              </SortableTableHead>
+              />
               <TableHead className='w-20 text-right'>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -207,119 +175,11 @@ export function ContactsTableSection({
                     )}
                   >
                     <SelectRowCell id={contact.id} label={contact.name} />
-                    <TableCell>
-                      <div className='flex min-w-0 items-center gap-2'>
-                        <UserAvatar
-                          contactId={contact.id}
-                          name={contact.name}
-                          hasPhoto={Boolean(contact.userHasPhoto)}
-                          size='xs'
-                          alt=''
-                          signIn={Boolean(contact.signInRole)}
-                          fallback='icon'
-                        />
-                        <span
-                          className='truncate font-medium'
-                          title={contact.name}
-                        >
-                          {contact.name}
-                        </span>
-                      </div>
-                    </TableCell>
-                    {seesAccess ? (
-                      <TableCell label='Role' className='text-sm'>
-                        {contact.signInRole ? (
-                          <RoleBadge role={contact.signInRole} />
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </TableCell>
-                    ) : null}
-                    <TableCell label='Companies' className='text-sm'>
-                      {contact.companyId && contact.companyName ? (
-                        <span className='flex min-w-0 items-center gap-2'>
-                          <CompanyIcon
-                            isClient={Boolean(
-                              contact.companies.find(
-                                company => company.id === contact.companyId
-                              )?.isClient
-                            )}
-                          />
-                          {/* The row ignores clicks on links, so this opens the
-                          company, not the contact. */}
-                          {/* Names only get a tooltip when they're cut off. */}
-                          <TruncationTooltip content={contact.companyName}>
-                            <SheetLink
-                              sheet={{
-                                entity: 'company',
-                                id: contact.companyId,
-                              }}
-                            >
-                              {contact.companyName}
-                            </SheetLink>
-                          </TruncationTooltip>
-                          <CompanyClientMark
-                            company={contact.companies.find(
-                              company => company.id === contact.companyId
-                            )}
-                            className='shrink-0'
-                          />
-                          {contact.companies.length > 1 ? (
-                            <LinkedRecordsHoverCell
-                              count={contact.companies.length}
-                              triggerLabel={`+${contact.companies.length - 1}`}
-                              triggerClassName='text-muted-foreground shrink-0'
-                              icon={ENTITY_ICONS.company}
-                              iconClassName={ENTITY_ACCENTS.company.icon}
-                              ariaLabel={`${contact.companies.length} companies`}
-                              items={contact.companies.map(company => ({
-                                id: company.id,
-                                label: company.name,
-                                sheet: { entity: 'company', id: company.id },
-                                trailing: (
-                                  <CompanyClientMark company={company} />
-                                ),
-                              }))}
-                            />
-                          ) : null}
-                        </span>
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
-                    <TableCell className='text-muted-foreground text-sm'>
-                      {contact.email ? (
-                        <a
-                          href={`mailto:${contact.email}`}
-                          title={contact.email}
-                          className='hover:text-foreground inline-flex max-w-full items-center gap-1.5 transition'
-                        >
-                          <Mail className='h-3 w-3 shrink-0' />
-                          <span className='truncate'>{contact.email}</span>
-                        </a>
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        'text-muted-foreground truncate text-sm whitespace-nowrap',
-                        !contact.phone && 'max-md:hidden'
-                      )}
-                      title={contact.phone ?? undefined}
-                    >
-                      {contact.phone ? (
-                        <a
-                          href={`tel:${contact.phone}`}
-                          className='hover:text-foreground inline-flex items-center gap-1.5 transition'
-                        >
-                          <Phone className='h-3 w-3' />
-                          {contact.phone}
-                        </a>
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
+                    <ListColumnCells
+                      columns={columns}
+                      cells={personCells()}
+                      row={contact}
+                    />
                     <TableCell className='text-right max-md:ml-auto'>
                       <RecordRowActions>
                         {showPreview ? (
@@ -353,7 +213,7 @@ export function ContactsTableSection({
             })}
             {contacts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={seesAccess ? 7 : 6} className='p-4'>
+                <TableCell colSpan={columns.visible.length + 2} className='p-4'>
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>
@@ -363,6 +223,128 @@ export function ContactsTableSection({
       </RowSelectionProvider>
     </div>
   )
+}
+
+/** One cell per column, keyed by column id. */
+function personCells(): ListCells<ContactsTableContact, PersonColumnId> {
+  return {
+    name: contact => (
+      <TableCell>
+        <div className='flex min-w-0 items-center gap-2'>
+          <UserAvatar
+            contactId={contact.id}
+            name={contact.name}
+            hasPhoto={Boolean(contact.userHasPhoto)}
+            size='xs'
+            alt=''
+            signIn={Boolean(contact.signInRole)}
+            fallback='icon'
+          />
+          <span className='truncate font-medium' title={contact.name}>
+            {contact.name}
+          </span>
+        </div>
+      </TableCell>
+    ),
+    role: contact => (
+      <TableCell label='Role' className='text-sm'>
+        {contact.signInRole ? (
+          <RoleBadge role={contact.signInRole} />
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+    companies: contact => (
+      <TableCell label='Companies' className='text-sm'>
+        {contact.companyId && contact.companyName ? (
+          <span className='flex min-w-0 items-center gap-2'>
+            <CompanyIcon
+              isClient={Boolean(
+                contact.companies.find(
+                  company => company.id === contact.companyId
+                )?.isClient
+              )}
+            />
+            {/* The row ignores clicks on links, so this opens the
+            company, not the contact. */}
+            {/* Names only get a tooltip when they're cut off. */}
+            <TruncationTooltip content={contact.companyName}>
+              <SheetLink
+                sheet={{
+                  entity: 'company',
+                  id: contact.companyId,
+                }}
+              >
+                {contact.companyName}
+              </SheetLink>
+            </TruncationTooltip>
+            <CompanyClientMark
+              company={contact.companies.find(
+                company => company.id === contact.companyId
+              )}
+              className='shrink-0'
+            />
+            {contact.companies.length > 1 ? (
+              <LinkedRecordsHoverCell
+                count={contact.companies.length}
+                triggerLabel={`+${contact.companies.length - 1}`}
+                triggerClassName='text-muted-foreground shrink-0'
+                icon={ENTITY_ICONS.company}
+                iconClassName={ENTITY_ACCENTS.company.icon}
+                ariaLabel={`${contact.companies.length} companies`}
+                items={contact.companies.map(company => ({
+                  id: company.id,
+                  label: company.name,
+                  sheet: { entity: 'company', id: company.id },
+                  trailing: <CompanyClientMark company={company} />,
+                }))}
+              />
+            ) : null}
+          </span>
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+    email: contact => (
+      <TableCell className='text-muted-foreground text-sm'>
+        {contact.email ? (
+          <a
+            href={`mailto:${contact.email}`}
+            title={contact.email}
+            className='hover:text-foreground inline-flex max-w-full items-center gap-1.5 transition'
+          >
+            <Mail className='h-3 w-3 shrink-0' />
+            <span className='truncate'>{contact.email}</span>
+          </a>
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+    phone: contact => (
+      <TableCell
+        className={cn(
+          'text-muted-foreground truncate text-sm whitespace-nowrap',
+          !contact.phone && 'max-md:hidden'
+        )}
+        title={contact.phone ?? undefined}
+      >
+        {contact.phone ? (
+          <a
+            href={`tel:${contact.phone}`}
+            className='hover:text-foreground inline-flex items-center gap-1.5 transition'
+          >
+            <Phone className='h-3 w-3' />
+            {contact.phone}
+          </a>
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+  }
 }
 
 /** A company billed now, beside its name: the Client badge (everyone). */

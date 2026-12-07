@@ -1,4 +1,9 @@
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+} from '@/components/table/list-columns'
+import { archivedProjectListColumns } from './list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { PROJECT_SORT_FIELDS } from '@/lib/queries/projects/sort'
 import {
@@ -60,6 +65,10 @@ export function ProjectsTableSection({
   })
   const rawSort = getParam('sort')
   const sort = rawSort && isProjectSortValue(rawSort) ? rawSort : undefined
+  const columns = useListColumns(
+    'projects-archive',
+    archivedProjectListColumns()
+  )
 
   return (
     <div className='overflow-hidden rounded-lg border'>
@@ -68,37 +77,17 @@ export function ProjectsTableSection({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[40rem]'
+          {...listTableProps(columns, mode === 'archive' ? 32 + 80 : 32)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
               <SelectAllHead />
-              <SortableTableHead
-                field='name'
+              <ListColumnHeads
+                columns={columns}
                 sort={sort}
                 defaultSort='name:asc'
                 onSortChange={next => update({ sort: next })}
-              >
-                Name
-              </SortableTableHead>
-              <SortableTableHead
-                field='owner'
-                sort={sort}
-                defaultSort='name:asc'
-                onSortChange={next => update({ sort: next })}
-                className='w-[25%]'
-              >
-                Owner
-              </SortableTableHead>
-              <SortableTableHead
-                field='created'
-                sort={sort}
-                defaultSort='name:asc'
-                onSortChange={next => update({ sort: next })}
-                className='w-[32%]'
-              >
-                Timeline
-              </SortableTableHead>
+              />
               {/* Archive is in the right-click menu and the bulk bar; only the
                   Archive tab keeps a row button (Restore). */}
               {mode === 'archive' ? (
@@ -111,6 +100,7 @@ export function ProjectsTableSection({
               <ProjectsTableRow
                 key={project.id}
                 project={project}
+                columns={columns}
                 mode={mode}
                 isPending={isPending}
                 pendingReason={pendingReason}
@@ -123,7 +113,7 @@ export function ProjectsTableSection({
             ))}
             {projects.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={mode === 'archive' ? 5 : 4} className='p-4'>
+                <TableCell colSpan={columns.visible.length + 2} className='p-4'>
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>
