@@ -28,6 +28,7 @@ type StoredShot = {
 type StoredDraft = {
   id: string
   savedAt: number
+  startedAt: number | null
   type: FeedbackType
   message: string
   email: string
@@ -54,7 +55,16 @@ function tabId(): string {
   }
 }
 
-const draftId = (projectKey: string) => `${projectKey}:${tabId()}`
+/** One draft per project, sender and tab: someone else signing in on the same tab doesn't get it. */
+const draftId = (projectKey: string, owner: string) =>
+  `${projectKey}:${owner}:${tabId()}`
+
+/**
+ * Bumped by each clear, so a save still encoding its pictures when the
+ * report is sent or cancelled doesn't write it back afterwards.
+ */
+const generations = new Map<string, number>()
+const generationOf = (id: string) => generations.get(id) ?? 0
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -103,8 +113,11 @@ export type DraftToSave = Omit<RestoredDraft, 'shots'> & {
 
 export async function saveDraft(
   projectKey: string,
+  owner: string,
   draft: DraftToSave
 ): Promise<void> {
+  const id = draftId(projectKey, owner)
+  const generation = generationOf(id)
   try {
     const shots: StoredShot[] = []
     for (const item of draft.shots) {
@@ -120,7 +133,8 @@ export async function saveDraft(
       })
     }
     const stored: StoredDraft = {
-      id: draftId(projectKey),
+      id,
+      startedAt: draft.startedAt,
       savedAt: Date.now(),
       type: draft.type,
       message: draft.message,
@@ -129,6 +143,7 @@ export async function saveDraft(
       tucked: draft.tucked,
       shots,
     }
+    if (generationOf(id) !== generation) return
     await withStore('readwrite', store => {
       store.put(stored)
     })
@@ -137,10 +152,15 @@ export async function saveDraft(
   }
 }
 
-export async function clearDraft(projectKey: string): Promise<void> {
+export async function clearDraft(
+  projectKey: string,
+  owner: string
+): Promise<void> {
+  const id = draftId(projectKey, owner)
+  generations.set(id, generationOf(id) + 1)
   try {
     await withStore('readwrite', store => {
-      store.delete(draftId(projectKey))
+      store.delete(id)
     })
   } catch {
     // Nothing to clear, or nowhere to clear it from.
@@ -178,12 +198,13 @@ async function sweepOldDrafts(): Promise<void> {
 
 /** This tab's draft for the project, if one was saved in the last day. */
 export async function loadDraft(
-  projectKey: string
+  projectKey: string,
+  owner: string
 ): Promise<RestoredDraft | null> {
   try {
     await sweepOldDrafts()
     const stored = await withStore<StoredDraft | undefined>('readonly', store =>
-      store.get(draftId(projectKey))
+      store.get(draftId(projectKey, owner))
     )
     if (!stored) return null
     const shots: ShotItem[] = []
@@ -205,6 +226,7 @@ export async function loadDraft(
       email: stored.email,
       includeConsole: stored.includeConsole,
       tucked: stored.tucked,
+      startedAt: stored.startedAt ?? null,
       shots,
     }
   } catch {

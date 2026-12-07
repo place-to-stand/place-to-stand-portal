@@ -16,6 +16,7 @@ import {
  */
 export function useDraft(
   projectKey: string,
+  owner: string,
   state: State,
   dispatch: Dispatch<Action>,
   onOpenChange: ((open: boolean) => void) | undefined
@@ -28,23 +29,24 @@ export function useDraft(
   // Nothing is saved or cleared until the saved draft has been read, or the
   // blank first render would wipe it.
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
-  const loaded = loadedFor === projectKey
+  const loaded = loadedFor === `${projectKey}:${owner}`
   useEffect(() => {
     let cancelled = false
-    void loadDraft(projectKey).then(draft => {
+    void loadDraft(projectKey, owner).then(draft => {
       if (cancelled) return
       if (draft) {
         dispatch({ kind: 'restore', draft })
         if (draft.tucked) onOpenChangeRef.current?.(true)
       }
-      setLoadedFor(projectKey)
+      setLoadedFor(`${projectKey}:${owner}`)
     })
     return () => {
       cancelled = true
     }
-  }, [projectKey, dispatch])
+  }, [projectKey, owner, dispatch])
 
-  const { type, message, email, includeConsole, shots, sentId } = state
+  const { type, message, email, includeConsole, shots, sentId, startedAt } =
+    state
   const tucked = state.view === 'tucked'
 
   useEffect(() => {
@@ -54,11 +56,12 @@ export function useDraft(
   useEffect(() => {
     if (!loaded) return
     if (sentId || isBlankDraft({ message, shots })) {
-      void clearDraft(projectKey)
+      void clearDraft(projectKey, owner)
       return
     }
     const timer = setTimeout(() => {
-      void saveDraft(projectKey, {
+      void saveDraft(projectKey, owner, {
+        startedAt,
         type,
         message,
         email,
@@ -71,6 +74,8 @@ export function useDraft(
   }, [
     loaded,
     projectKey,
+    owner,
+    startedAt,
     type,
     message,
     email,
@@ -79,4 +84,5 @@ export function useDraft(
     tucked,
     sentId,
   ])
+  return loaded
 }

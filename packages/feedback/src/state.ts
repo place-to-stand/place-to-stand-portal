@@ -23,7 +23,7 @@ export type ShotItem = {
 /** What a draft saved in the browser brings back after a reload. */
 export type RestoredDraft = Pick<
   WidgetState,
-  'type' | 'message' | 'email' | 'includeConsole' | 'shots'
+  'type' | 'message' | 'email' | 'includeConsole' | 'shots' | 'startedAt'
 > & { tucked: boolean }
 
 export type WidgetState = {
@@ -50,10 +50,15 @@ export type WidgetState = {
   sentId: string | null
   /** Bumped on each open, so a result from an earlier open is ignored. */
   token: number
+  /**
+   * When this report was begun (ms since 1970), kept across closes and page
+   * loads, so a report finished later doesn't look sent in a hurry.
+   */
+  startedAt: number | null
 }
 
 export type WidgetAction =
-  | { kind: 'open' }
+  | { kind: 'open'; at?: number }
   /** Put away, keeping everything for next time. */
   | { kind: 'close' }
   /** Cancel: the draft is thrown away. */
@@ -99,6 +104,7 @@ export const initialState: WidgetState = {
   error: null,
   sentId: null,
   token: 0,
+  startedAt: null,
 }
 
 /** Nothing worth keeping or asking about: no words and no pictures of note. */
@@ -145,6 +151,12 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
         nextKey: state.nextKey,
         view: 'form',
         token,
+        startedAt:
+          !fresh &&
+          state.startedAt !== null &&
+          !isBlankDraft({ message: state.message, shots })
+            ? state.startedAt
+            : (action.at ?? null),
         // The first picture comes by itself, so a quick report is one click.
         capture: shots.length ? null : { token, auto: true },
       }
@@ -181,6 +193,7 @@ export function reducer(state: WidgetState, action: WidgetAction): WidgetState {
         message: action.draft.message,
         email: action.draft.email || state.email,
         includeConsole: action.draft.includeConsole,
+        startedAt: action.draft.startedAt,
         shots: action.draft.shots.slice(0, MAX_SHOTS),
         nextKey: Math.max(
           state.nextKey,

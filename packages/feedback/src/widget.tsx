@@ -71,7 +71,6 @@ export function FeedbackWidget({
   const [hidden, setHidden] = useState(false)
   const [popupRoot, setPopupRoot] = useState<HTMLElement | null>(null)
   const hostRef = useRef<HTMLElement | null>(null)
-  const openedAt = useRef(0)
   /** Where focus was before the panel opened, to hand it back on close. */
   const returnFocus = useRef<HTMLElement | null>(null)
   const thumbs = useThumbs()
@@ -82,6 +81,8 @@ export function FeedbackWidget({
   const pen = penFor(theme?.pen, dark)
   const side = position === 'bottom-left' ? 'left' : 'right'
   const askEmail = !reporter?.email
+  /** Drafts belong to who is sending, where the site says. */
+  const owner = reporter?.email ?? ''
   // Only an open panel follows the log: a page that logs in a loop doesn't
   // redraw a closed widget.
   const entries = useSyncExternalStore(
@@ -107,8 +108,7 @@ export function FeedbackWidget({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null
-    openedAt.current = performance.now()
-    dispatch({ kind: 'open' })
+    dispatch({ kind: 'open', at: Date.now() })
   }, [])
 
   /** The editor is shrinking back into the panel's thumbnail. */
@@ -131,30 +131,32 @@ export function FeedbackWidget({
     setEditorLeaving(false)
     setConfirmingCancel(false)
     dispatch({ kind: 'discard' })
-    void clearDraft(projectKey)
+    void clearDraft(projectKey, owner)
     onOpenChange?.(false)
     returnFocus.current?.focus()
     returnFocus.current = null
-  }, [onOpenChange, projectKey])
+  }, [onOpenChange, projectKey, owner])
 
   const requestCancel = () => {
     if (isBlankDraft(state)) discard()
     else setConfirmingCancel(true)
   }
 
-  useDraft(projectKey, state, dispatch, onOpenChange)
+  const draftLoaded = useDraft(projectKey, owner, state, dispatch, onOpenChange)
 
-  // Opened or closed by the site (its own menu item). Only a change of the
-  // site's value counts, so a draft that comes back with its screenshot bar
-  // isn't shut before the site hears it opened.
+  // Opened or closed by the site (its own menu item), once any saved draft
+  // is back. Only a change of the site's value counts, so a draft that comes
+  // back with its screenshot bar isn't shut before the site hears it opened.
   const lastOpenProp = useRef<boolean | undefined | null>(null)
   useEffect(() => {
-    const changed = lastOpenProp.current !== openProp
+    if (!draftLoaded) return
+    const before = lastOpenProp.current
     lastOpenProp.current = openProp
-    if (openProp && view === 'closed' && changed) open()
-    if (openProp === false && view !== 'closed' && changed)
+    if (before === openProp) return
+    if (openProp && view === 'closed') open()
+    if (openProp === false && before !== null && view !== 'closed')
       dispatch({ kind: 'close' })
-  }, [openProp, view, open])
+  }, [draftLoaded, openProp, view, open])
 
   usePageCapture(state.capture, hostRef, dispatch)
 
@@ -227,7 +229,7 @@ export function FeedbackWidget({
         state.type === 'bug' && state.includeConsole && entries.length
           ? entries
           : null,
-      elapsedMs: performance.now() - openedAt.current,
+      elapsedMs: Date.now() - (state.startedAt ?? 0),
       replay,
     })
     if (!result.ok) {
@@ -248,7 +250,7 @@ export function FeedbackWidget({
         data-hidden={hidden || undefined}
         style={themeStyle(theme)}
       >
-        {trigger === 'button' && view === 'closed' ? (
+        {trigger === 'button' && view === 'closed' && draftLoaded ? (
           <TriggerButton
             side={side}
             label={buttonLabel}

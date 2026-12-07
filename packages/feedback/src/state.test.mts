@@ -116,6 +116,7 @@ test('a saved draft comes back only into an untouched widget', () => {
   const draft = {
     type: 'request' as const,
     message: 'Saved',
+    startedAt: 500,
     email: '',
     includeConsole: true,
     shots: [
@@ -159,4 +160,15 @@ test('a report from an earlier open leaves the new one alone', () => {
     reducer(state, { kind: 'sendFailed', token, error: 'no' }),
     state
   )
+})
+
+test('a report keeps when it began across closes, and a fresh one starts again', () => {
+  let state = reducer(initialState, { kind: 'open', at: 1000 })
+  assert.equal(state.startedAt, 1000)
+  state = { ...state, message: 'Cart total wrong' }
+  state = reducer(reducer(state, { kind: 'close' }), { kind: 'open', at: 9000 })
+  assert.equal(state.startedAt, 1000)
+  state = reducer(state, { kind: 'discard' })
+  state = reducer(state, { kind: 'open', at: 12000 })
+  assert.equal(state.startedAt, 12000)
 })
