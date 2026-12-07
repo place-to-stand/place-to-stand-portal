@@ -67,9 +67,7 @@ async function deliver(to: string, auth: AuthEmail): Promise<void> {
       from: formatSender(business.name, sender),
       to,
       replyTo,
-      subject: email.subject,
-      text: email.text,
-      html: email.html,
+      email,
     },
     transport
   )

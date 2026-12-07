@@ -86,7 +86,7 @@ async function sendLeased(
 
     await sendEmail({
       ...envelope,
-      ...message,
+      email: message,
       idempotencyKey: `form-submission:${id}:${kind}`,
     })
     await markSubmissionEmailSent(id, kind)
@@ -267,7 +267,7 @@ export async function deliverAddedDetails(
       from,
       to: teamInbox,
       replyTo: row.contactEmail,
-      ...email,
+      email,
       idempotencyKey: `form-submission:${id}:details:${fingerprint}`,
     })
 

@@ -15,8 +15,9 @@ import { serverEnv } from '@/lib/env.server'
 import type { TemplateAudience } from '@/lib/templates/audience'
 
 import { buildFormEmailEntries } from './catalog-forms'
+import { buildSecurityEmailEntries } from './catalog-security'
 
-type EmailTemplateVariant = {
+export type EmailTemplateVariant = {
   /** Whose copy of the template this is; a template has one per audience. */
   audience: TemplateAudience
   sample: RenderedEmail
@@ -171,6 +172,13 @@ export function buildEmailTemplateCatalog({
         passwordChangedEmail({ destination, replyTo, brand })
       ),
     },
+    ...buildSecurityEmailEntries({
+      from,
+      replyTo,
+      brand,
+      authVariants,
+      delivery: { internal: INTERNAL_SDK_DELIVERY },
+    }),
     {
       id: 'portal-invite',
       overview: 'Sent when a person is given client portal access.',

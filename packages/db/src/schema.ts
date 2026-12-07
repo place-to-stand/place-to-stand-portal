@@ -3262,3 +3262,35 @@ export const managedServiceMemories = pgTable(
     }),
   ]
 )
+
+/**
+ * Security notices owed to a person about their own sign-in: an
+ * authenticator app added or removed (written by triggers on
+ * `auth.mfa_factors`, so a change made straight through Supabase's API,
+ * skipping the portal, still gets one), or all of them reset by an admin
+ * (written by the reset itself, in the same transaction). The
+ * `/api/cron/security-notices` job sends each with our template and stamps
+ * `sent_at`. `user_id` is the auth user; no foreign key into `auth`.
+ */
+export const securityNotices = pgTable(
+  'security_notices',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    kind: text().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    claimedAt: timestamp('claimed_at', { withTimezone: true, mode: 'string' }),
+    sentAt: timestamp('sent_at', { withTimezone: true, mode: 'string' }),
+  },
+  table => [
+    index('idx_security_notices_unsent')
+      .using('btree', table.createdAt.asc().nullsLast())
+      .where(sql`(sent_at IS NULL)`),
+    check(
+      'security_notices_kind_check',
+      sql`${table.kind} in ('two_factor_added', 'two_factor_removed', 'two_factor_reset')`
+    ),
+  ]
+)
