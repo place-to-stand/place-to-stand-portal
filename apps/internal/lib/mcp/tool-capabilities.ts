@@ -15,6 +15,8 @@ export const MCP_TOOL_CAPABILITIES = {
   add_lead_update: 'leads.manage',
   list_submissions: 'submissions.manage',
   get_submission: 'submissions.manage',
+  list_feedback: 'feedback.manage',
+  get_feedback: 'feedback.manage',
   list_contacts: 'contacts.manage',
   get_contact: 'contacts.manage',
   create_person: 'contacts.manage',

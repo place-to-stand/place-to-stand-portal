@@ -2560,6 +2560,47 @@ export const feedbackReports = pgTable(
 )
 
 /**
+ * The pictures on a feedback report, in the order the reporter left them:
+ * screenshots taken with the widget and images pasted or dropped in. Files
+ * live in the task-attachments bucket under `feedback/`. Replaces
+ * `feedback_reports.screenshot_*`, which stays (filled with the first image)
+ * until the code that reads it is gone.
+ */
+export const feedbackReportImages = pgTable(
+  'feedback_report_images',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    reportId: uuid('report_id').notNull(),
+    /** 0 is first. */
+    position: integer().notNull(),
+    /** `screenshot` (taken by the widget) or `upload` (pasted or dropped). */
+    source: text().notNull(),
+    storagePath: text('storage_path').notNull(),
+    mimeType: text('mime_type').notNull(),
+    size: integer().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  table => [
+    uniqueIndex('feedback_report_images_report_position_key').using(
+      'btree',
+      table.reportId.asc().nullsLast().op('uuid_ops'),
+      table.position.asc().nullsLast()
+    ),
+    foreignKey({
+      columns: [table.reportId],
+      foreignColumns: [feedbackReports.id],
+      name: 'feedback_report_images_report_id_fkey',
+    }).onDelete('cascade'),
+    check(
+      'feedback_report_images_source_check',
+      sql`source IN ('screenshot', 'upload')`
+    ),
+  ]
+)
+
+/**
  * Fixed-window counters for throttling unauthenticated actions (auth email
  * dispatch). Keyed by a caller-chosen string such as `auth-email:<address>`
  * or `auth-email-ip:<ip>`. Rows are transient: `consumeRateLimit` in

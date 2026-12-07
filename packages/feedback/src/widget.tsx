@@ -12,13 +12,8 @@ import {
 import { PopupContainerProvider } from '@placetostand/ui/popup-container'
 import { TooltipProvider } from '@placetostand/ui/tooltip'
 
-import {
-  canCaptureScreen,
-  capturePage,
-  captureScreen,
-  nextFrame,
-} from './capture'
-import { compose, penFor, type Shot } from './compose'
+import { canCaptureScreen, captureScreen, nextFrame } from './capture'
+import { penFor } from './compose'
 import {
   ignoreDiagnosticsFor,
   installFeedbackDiagnostics,
@@ -27,18 +22,23 @@ import {
   summarizeConsole,
   type ConsoleEntry,
 } from './diagnostics'
-import { CloseConfirm } from './close-confirm'
+import { DiscardConfirm } from './discard-confirm'
 import { Editor } from './editor'
-import { screenshotFile } from './encode'
+import { clearDraft } from './draft-store'
+import { shotsFromFiles } from './image-input'
 import { Layer } from './layer'
 import { Panel } from './panel'
+import { reportImages } from './report-images'
 import { postHogSessionReplay, sendFeedback } from './send'
 import { ShadowHost } from './shadow-host'
-import { initialState, reducer } from './state'
+import { initialState, isBlankDraft, MAX_SHOTS, reducer } from './state'
 import { SentPanel } from './sent'
+import { useThumbs } from './shot-list'
 import { themeStyle, useDark } from './theme'
-import { usePreviewUrl } from './use-preview-url'
 import { TriggerButton } from './trigger-button'
+import { TuckBar } from './tuck-bar'
+import { useDraft } from './use-draft'
+import { usePageCapture } from './use-page-capture'
 import type { FeedbackWidgetProps } from './types'
 
 const NO_ENTRIES: readonly ConsoleEntry[] = []
@@ -46,8 +46,10 @@ const subscribeNothing = () => () => {}
 
 /**
  * A feedback widget: a corner button (or the site's own menu item) opens a
- * panel with a screenshot of the page already attached. The visitor can
- * mark it up or leave it out, and sends the report to the portal.
+ * panel with a screenshot of the page already attached. The visitor can add
+ * more (the panel steps aside while they get the page ready), paste or drop
+ * images in, mark any of them up or remove them, and send the report to the
+ * portal. A report in progress is kept in the tab until sent or cancelled.
  */
 export function FeedbackWidget({
   projectKey,
@@ -69,10 +71,9 @@ export function FeedbackWidget({
   const [hidden, setHidden] = useState(false)
   const [popupRoot, setPopupRoot] = useState<HTMLElement | null>(null)
   const hostRef = useRef<HTMLElement | null>(null)
-  const openedAt = useRef(0)
   /** Where focus was before the panel opened, to hand it back on close. */
   const returnFocus = useRef<HTMLElement | null>(null)
-  const thumbRef = useRef<HTMLButtonElement>(null)
+  const thumbs = useThumbs()
   const formRef = useRef<HTMLFormElement>(null)
   /** The form's height as the report went, for the thank-you to shrink from. */
   const [sentFrom, setSentFrom] = useState<number | null>(null)
@@ -80,6 +81,8 @@ export function FeedbackWidget({
   const pen = penFor(theme?.pen, dark)
   const side = position === 'bottom-left' ? 'left' : 'right'
   const askEmail = !reporter?.email
+  /** Drafts belong to who is sending, where the site says. */
+  const owner = reporter?.email ?? ''
   // Only an open panel follows the log: a page that logs in a loop doesn't
   // redraw a closed widget.
   const entries = useSyncExternalStore(
@@ -88,7 +91,7 @@ export function FeedbackWidget({
     () => NO_ENTRIES
   )
   const consoleSummary = diagnostics ? summarizeConsole(entries) : null
-  const { view, shot } = state
+  const { view } = state
 
   const onHost = useCallback((host: HTMLElement | null) => {
     hostRef.current = host
@@ -105,61 +108,62 @@ export function FeedbackWidget({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null
-    openedAt.current = performance.now()
-    dispatch({ kind: 'open' })
+    dispatch({ kind: 'open', at: Date.now() })
   }, [])
 
   /** The editor is shrinking back into the panel's thumbnail. */
   const [editorLeaving, setEditorLeaving] = useState(false)
 
-  const [confirmingClose, setConfirmingClose] = useState(false)
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
 
+  /** Put away: the draft stays for next time. */
   const close = useCallback(() => {
     setEditorLeaving(false)
-    setConfirmingClose(false)
+    setConfirmingCancel(false)
     dispatch({ kind: 'close' })
     onOpenChange?.(false)
     returnFocus.current?.focus()
     returnFocus.current = null
   }, [onOpenChange])
 
-  // Closing keeps what was written, but the marks go with the screenshot.
-  const requestClose = () => {
-    if (state.marks.length > 0) setConfirmingClose(true)
-    else close()
+  /** Cancel: the draft goes, after asking when there's something to lose. */
+  const discard = useCallback(() => {
+    setEditorLeaving(false)
+    setConfirmingCancel(false)
+    dispatch({ kind: 'discard' })
+    void clearDraft(projectKey, owner)
+    onOpenChange?.(false)
+    returnFocus.current?.focus()
+    returnFocus.current = null
+  }, [onOpenChange, projectKey, owner])
+
+  const requestCancel = () => {
+    if (isBlankDraft(state)) discard()
+    else setConfirmingCancel(true)
   }
 
-  // Opened or closed by the site (its own menu item).
+  const draftLoaded = useDraft(projectKey, owner, state, dispatch, onOpenChange)
+
+  // Opened or closed by the site (its own menu item), once any saved draft
+  // is back. Only a change of the site's value counts, so a draft that comes
+  // back with its screenshot bar isn't shut before the site hears it opened.
+  const lastOpenProp = useRef<boolean | undefined | null>(null)
   useEffect(() => {
+    if (!draftLoaded) return
+    const before = lastOpenProp.current
+    lastOpenProp.current = openProp
+    if (before === openProp) return
     if (openProp && view === 'closed') open()
-    if (openProp === false && view !== 'closed') dispatch({ kind: 'close' })
-  }, [openProp, view, open])
+    if (openProp === false && before !== null && view !== 'closed')
+      dispatch({ kind: 'close' })
+  }, [draftLoaded, openProp, view, open])
 
-  // The screenshot is taken as the panel opens; the panel is left out of it.
-  const captureToken = shot.status === 'capturing' ? shot.token : null
-  useEffect(() => {
-    if (captureToken === null) return
-    let cancelled = false
-    const take = async (): Promise<Shot | null> => {
-      try {
-        if (!hostRef.current) return null
-        const canvas = await capturePage(hostRef.current)
-        return { canvas, unit: canvas.width / Math.max(1, window.innerWidth) }
-      } catch {
-        return null
-      }
-    }
-    void take().then(next => {
-      if (!cancelled)
-        dispatch({ kind: 'captured', token: captureToken, shot: next })
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [captureToken])
+  usePageCapture(state.capture, hostRef, dispatch)
 
-  const ready = shot.status === 'ready' ? shot.shot : null
-  const previewUrl = usePreviewUrl(ready, state.marks, pen)
+  const editing =
+    state.editingKey === null
+      ? null
+      : (state.shots.find(item => item.key === state.editingKey) ?? null)
 
   /** Focus back in the panel once the editor has gone. */
   const backToPanel = () =>
@@ -170,16 +174,18 @@ export function FeedbackWidget({
     )
 
   const captureFromScreen = async () => {
+    if (state.shots.length >= MAX_SHOTS) return
     // Out of the picture while the browser shares the tab.
     setHidden(true)
     await nextFrame()
     try {
       const canvas = await captureScreen()
-      dispatch({ kind: 'retaking' })
       dispatch({
-        kind: 'captured',
-        token: state.token,
-        shot: { canvas, unit: canvas.width / Math.max(1, window.innerWidth) },
+        kind: 'addShots',
+        source: 'screenshot',
+        shots: [
+          { canvas, unit: canvas.width / Math.max(1, window.innerWidth) },
+        ],
       })
     } catch {
       // The visitor said no, or the browser can't: keep what there was.
@@ -187,26 +193,24 @@ export function FeedbackWidget({
     setHidden(false)
   }
 
+  const addImages = async (files: File[]) => {
+    const shots = await shotsFromFiles(files, MAX_SHOTS - state.shots.length)
+    if (shots.length) dispatch({ kind: 'addShots', shots, source: 'upload' })
+  }
+
   const send = async () => {
     if (state.sending || !state.message.trim()) return
     const { token } = state
     dispatch({ kind: 'sending' })
-    let file: File | null = null
-    if (ready && state.includeShot) {
-      try {
-        file = await screenshotFile(compose(ready, state.marks, pen))
-      } catch {
-        file = null
-      }
-      if (!file) {
-        dispatch({
-          kind: 'sendFailed',
-          token,
-          error:
-            'This page’s screenshot can’t be sent. Switch it off, or capture your screen instead.',
-        })
-        return
-      }
+    const images = await reportImages(state.shots, pen)
+    if (!images) {
+      dispatch({
+        kind: 'sendFailed',
+        token,
+        error:
+          'One of the images can’t be sent. Remove it, or capture your screen instead.',
+      })
+      return
     }
     let replay: ReturnType<typeof sessionReplay> = null
     try {
@@ -220,12 +224,12 @@ export function FeedbackWidget({
       name: reporter?.name ?? '',
       email: reporter?.email ?? state.email,
       website: state.website,
-      screenshot: file,
+      images,
       consoleLog:
         state.type === 'bug' && state.includeConsole && entries.length
           ? entries
           : null,
-      elapsedMs: performance.now() - openedAt.current,
+      elapsedMs: Date.now() - (state.startedAt ?? 0),
       replay,
     })
     if (!result.ok) {
@@ -233,8 +237,8 @@ export function FeedbackWidget({
       return
     }
     setSentFrom(formRef.current?.offsetHeight ?? null)
-    // A close asked for while it went is moot now.
-    setConfirmingClose(false)
+    // A cancel asked for while it went is moot now.
+    setConfirmingCancel(false)
     dispatch({ kind: 'sent', token, id: result.id })
     onSent?.(result.id)
   }
@@ -246,7 +250,7 @@ export function FeedbackWidget({
         data-hidden={hidden || undefined}
         style={themeStyle(theme)}
       >
-        {trigger === 'button' && view === 'closed' ? (
+        {trigger === 'button' && view === 'closed' && draftLoaded ? (
           <TriggerButton
             side={side}
             label={buttonLabel}
@@ -257,14 +261,21 @@ export function FeedbackWidget({
           />
         ) : null}
 
-        {view !== 'closed' ? (
+        {view === 'tucked' ? (
+          <TuckBar
+            count={state.shots.length}
+            taking={state.capture !== null}
+            onTake={() => dispatch({ kind: 'take' })}
+            onBack={() => dispatch({ kind: 'untuck' })}
+          />
+        ) : null}
+
+        {view === 'form' || view === 'editing' || view === 'sent' ? (
           // One dialog from open to close: the thank-you takes the form's
           // place without the dim going and coming back.
           <Layer
-            onEscape={() =>
-              view !== 'editing' && !confirmingClose && requestClose()
-            }
-            onOutsideClick={requestClose}
+            onEscape={() => view !== 'editing' && !confirmingCancel && close()}
+            onOutsideClick={close}
             onDismissed={close}
           >
             {view === 'sent' ? (
@@ -278,27 +289,29 @@ export function FeedbackWidget({
                     dispatch={dispatch}
                     side={side}
                     askEmail={askEmail}
-                    previewUrl={previewUrl}
+                    pen={pen}
                     canCaptureScreen={canCaptureScreen()}
                     consoleSummary={consoleSummary}
                     recipient={recipient}
                     hidden={view === 'editing' && !editorLeaving}
                     inert={view === 'editing'}
-                    thumbRef={thumbRef}
+                    thumbRef={thumbs.ref}
                     formRef={formRef}
+                    onAddShot={() => dispatch({ kind: 'tuck' })}
+                    onAddImages={files => void addImages(files)}
                     onCaptureScreen={() => void captureFromScreen()}
                     onSend={() => void send()}
-                    onClose={requestClose}
+                    onClose={close}
+                    onCancel={requestCancel}
                   />
 
-                  {view === 'editing' && ready ? (
+                  {view === 'editing' && editing ? (
                     <Editor
-                      shot={ready}
-                      marks={state.marks}
+                      key={editing.key}
+                      shot={editing.shot}
+                      marks={editing.marks}
                       pen={pen}
-                      origin={() =>
-                        thumbRef.current?.getBoundingClientRect() ?? null
-                      }
+                      origin={() => thumbs.rectOf(editing.key)}
                       onClosing={() => setEditorLeaving(true)}
                       onDone={marks => {
                         setEditorLeaving(false)
@@ -313,13 +326,10 @@ export function FeedbackWidget({
                     />
                   ) : null}
 
-                  <CloseConfirm
-                    open={confirmingClose}
-                    onKeep={() => setConfirmingClose(false)}
-                    onClose={() => {
-                      setConfirmingClose(false)
-                      close()
-                    }}
+                  <DiscardConfirm
+                    open={confirmingCancel}
+                    onKeep={() => setConfirmingCancel(false)}
+                    onDiscard={discard}
                   />
                 </PopupContainerProvider>
               </TooltipProvider>

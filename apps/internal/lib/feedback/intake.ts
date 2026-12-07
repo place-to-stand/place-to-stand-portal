@@ -8,7 +8,7 @@ import { getCurrentStaff } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { detectContactSpam } from '@/lib/form-submissions/spam'
 import { isScreenshotSizeAllowed } from '@/lib/feedback/image-size'
-import { insertFeedbackReport } from '@/lib/queries/feedback'
+import { insertFeedbackReportWithImages } from '@/lib/queries/feedback-images'
 import { getFeedbackIntakeProject } from '@/lib/queries/feedback-settings'
 import {
   ensureTaskAttachmentBucket,
@@ -27,8 +27,10 @@ import { allowedFeedbackOrigins, isFeedbackOriginAllowed } from './origins'
 import {
   feedbackFieldsFromForm,
   feedbackPayloadSchema,
+  imageFilesFromForm,
   SCREENSHOT_EXTENSIONS,
   sniffScreenshotType,
+  type FeedbackImageSource,
 } from './payload'
 
 export type IntakeResult =
@@ -61,13 +63,14 @@ const refuse = (
  * Takes one report from the feedback widget. The endpoint is public, so the
  * checks run cheapest first and each one can only refuse:
  *
- *   1. size: the whole request under 3 MB, before it is read
+ *   1. size: the whole request under 4.4 MB, before it is read
  *   2. the form: known fields, sane lengths, a real project id
  *   3. the project: exists and has feedback turned on
  *   4. who's asking: a signed-in portal user on the portal itself, or a
  *      browser on one of the project's websites (the Origin header)
  *   5. rate limits, for visitors only: per IP and per project
- *   6. the screenshot: a PNG, JPEG or WebP by its bytes, 2 MB at most
+ *   6. the images: at most 6, each a PNG, JPEG or WebP by its bytes, 2 MB
+ *      at most
  *
  * What passes is stored. The contact form's spam check then flags it (hidden
  * field, sent too fast, reads like a pitch); flagged reports are kept, with a
@@ -157,28 +160,32 @@ export async function takeFeedbackReport(
     }
   }
 
-  const file = form.get('screenshot')
-  let screenshot: {
+  const files = imageFilesFromForm(form)
+  if (files.length > FEEDBACK_LIMITS.images) {
+    return refuse(
+      400,
+      `A report can carry ${FEEDBACK_LIMITS.images} images at most.`,
+      allowOrigin
+    )
+  }
+  const images: {
     bytes: Uint8Array
     type: keyof typeof SCREENSHOT_EXTENSIONS
-  } | null = null
-  if (file instanceof File && file.size > 0) {
+    source: FeedbackImageSource
+  }[] = []
+  for (const { file, source } of files) {
     if (file.size > FEEDBACK_LIMITS.screenshotBytes) {
-      return refuse(413, 'The screenshot is too large.', allowOrigin)
+      return refuse(413, 'An image is too large.', allowOrigin)
     }
     const bytes = new Uint8Array(await file.arrayBuffer())
     const type = sniffScreenshotType(bytes)
     if (!type) {
-      return refuse(
-        400,
-        'The screenshot must be a PNG, JPEG or WebP image.',
-        allowOrigin
-      )
+      return refuse(400, 'Images must be PNG, JPEG or WebP.', allowOrigin)
     }
     if (!isScreenshotSizeAllowed(bytes, type)) {
-      return refuse(400, 'The screenshot is too big to show.', allowOrigin)
+      return refuse(400, 'An image is too big to show.', allowOrigin)
     }
-    screenshot = { bytes, type }
+    images.push({ bytes, type, source })
   }
 
   // Read only once the sender has passed the project, site and rate checks.
@@ -197,61 +204,84 @@ export async function takeFeedbackReport(
 
   const id = randomUUID()
   const storage = getSupabaseServiceClient()
-  let screenshotPath: string | null = null
+  // A report flagged as spam keeps its text for review, never its pictures.
+  const kept = spamReason ? [] : images
+  const stored: {
+    position: number
+    source: FeedbackImageSource
+    storagePath: string
+    mimeType: string
+    size: number
+  }[] = []
+  const removeStored = () =>
+    Promise.all(
+      stored.map(image =>
+        deleteAttachmentObject({
+          client: storage,
+          path: image.storagePath,
+        }).catch(() => {})
+      )
+    )
 
-  // A report flagged as spam keeps its text for review, never its picture.
-  if (screenshot && !spamReason) {
-    screenshotPath = `${FEEDBACK_SCREENSHOT_PREFIX}/${id}.${SCREENSHOT_EXTENSIONS[screenshot.type]}`
-    await ensureTaskAttachmentBucket(storage)
+  if (kept.length) await ensureTaskAttachmentBucket(storage)
+  for (const [position, image] of kept.entries()) {
+    const storagePath = `${FEEDBACK_SCREENSHOT_PREFIX}/${id}-${position}.${SCREENSHOT_EXTENSIONS[image.type]}`
     const { error } = await storage.storage
       .from(TASK_ATTACHMENT_BUCKET)
-      .upload(screenshotPath, screenshot.bytes, {
-        contentType: screenshot.type,
+      .upload(storagePath, image.bytes, {
+        contentType: image.type,
         upsert: false,
       })
     if (error) {
-      console.error('Feedback screenshot upload failed', error)
-      return refuse(500, 'Could not save the screenshot.', allowOrigin)
+      console.error('Feedback image upload failed', error)
+      await removeStored()
+      return refuse(500, 'Could not save the images.', allowOrigin)
     }
+    stored.push({
+      position,
+      source: image.source,
+      storagePath,
+      mimeType: image.type,
+      size: image.bytes.byteLength,
+    })
   }
+  const first = stored[0] ?? null
 
   try {
-    await insertFeedbackReport({
-      id,
-      projectId: project.id,
-      type: payload.type,
-      message: payload.message,
-      pageUrl: payload.pageUrl,
-      pageTitle: payload.pageTitle,
-      screenshotPath,
-      screenshotMimeType: screenshotPath ? (screenshot?.type ?? null) : null,
-      screenshotSize: screenshotPath
-        ? (screenshot?.bytes.byteLength ?? null)
-        : null,
-      reporterUserId: staff?.id ?? null,
-      reporterName: staff ? null : payload.name,
-      reporterEmail: staff ? null : payload.email,
-      origin,
-      userAgent:
-        request.headers
-          .get('user-agent')
-          ?.slice(0, FEEDBACK_LIMITS.userAgent) ?? null,
-      viewport: payload.viewport,
-      language: payload.language,
-      timezone: payload.timezone,
-      posthogSessionId: payload.posthogSessionId,
-      posthogReplayUrl: payload.posthogReplayUrl,
-      consoleLog,
-      spamReason,
-    })
+    await insertFeedbackReportWithImages(
+      {
+        id,
+        projectId: project.id,
+        type: payload.type,
+        message: payload.message,
+        pageUrl: payload.pageUrl,
+        pageTitle: payload.pageTitle,
+        // The first picture stays on the report row too, for code that
+        // reads only that until it's gone.
+        screenshotPath: first?.storagePath ?? null,
+        screenshotMimeType: first?.mimeType ?? null,
+        screenshotSize: first?.size ?? null,
+        reporterUserId: staff?.id ?? null,
+        reporterName: staff ? null : payload.name,
+        reporterEmail: staff ? null : payload.email,
+        origin,
+        userAgent:
+          request.headers
+            .get('user-agent')
+            ?.slice(0, FEEDBACK_LIMITS.userAgent) ?? null,
+        viewport: payload.viewport,
+        language: payload.language,
+        timezone: payload.timezone,
+        posthogSessionId: payload.posthogSessionId,
+        posthogReplayUrl: payload.posthogReplayUrl,
+        consoleLog,
+        spamReason,
+      },
+      stored
+    )
   } catch (error) {
     console.error('Feedback report insert failed', error)
-    if (screenshotPath) {
-      await deleteAttachmentObject({
-        client: storage,
-        path: screenshotPath,
-      }).catch(() => {})
-    }
+    await removeStored()
     return refuse(500, 'Could not save the report.', allowOrigin)
   }
 

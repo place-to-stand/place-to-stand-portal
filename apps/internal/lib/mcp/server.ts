@@ -7,6 +7,7 @@ import { registerArchiveTools } from './tools/archive'
 import { registerBillingTools } from './tools/billing'
 import { registerCompanyTools } from './tools/companies'
 import { registerDirectoryTools } from './tools/directory'
+import { registerFeedbackTools } from './tools/feedback'
 import { registerLeadTools } from './tools/leads'
 import { registerManagedServiceTools } from './tools/managed-services'
 import { registerSubmissionTools } from './tools/submissions'
@@ -15,7 +16,7 @@ import { registerTimeLogTools } from './tools/time-logs'
 
 /**
  * The tool registry. Time logs, invoices, hour blocks, billing history, form
- * submissions and the monthly close are read-only: logging hours stays a
+ * submissions, feedback reports and the monthly close are read-only: logging hours stays a
  * manual human step, and billing is readable but never written.
  */
 export function registerMcpTools(server: McpServer) {
@@ -24,6 +25,7 @@ export function registerMcpTools(server: McpServer) {
   registerTaskTools(server)
   registerLeadTools(server)
   registerSubmissionTools(server)
+  registerFeedbackTools(server)
   registerActivityTools(server)
   registerTimeLogTools(server)
   registerBillingTools(server)

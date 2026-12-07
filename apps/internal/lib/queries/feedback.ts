@@ -27,7 +27,11 @@ import {
   type ConsoleLogEntry,
 } from '@/lib/feedback/console-log'
 import type { FeedbackType } from '@/lib/feedback/constants'
-import type { FeedbackReportRecord, FeedbackState } from '@/lib/feedback/types'
+import type {
+  FeedbackImageRef,
+  FeedbackReportRecord,
+  FeedbackState,
+} from '@/lib/feedback/types'
 import { createSearchPattern } from '@/lib/pagination/cursor'
 import { personAvatarOf, personNameOf } from '@pts/db/names'
 import type { NewFeedbackReport } from '@pts/db/types'
@@ -122,6 +126,20 @@ const consoleTotal = (level: string) =>
     where entry->>'level' = ${level}
   ), 0)::int`
 
+/**
+ * The report's pictures in order. A report sent before the images table (or
+ * by the old portal while the migration and the deploy were apart) has only
+ * `screenshot_path`: it shows as one screenshot.
+ */
+const feedbackImagesSql = sql<FeedbackImageRef[]>`coalesce(
+  (select jsonb_agg(jsonb_build_object('position', image.position, 'source', image.source) order by image.position)
+    from feedback_report_images as image
+    where image.report_id = "feedback_reports"."id"),
+  case when "feedback_reports"."screenshot_path" is not null
+    then jsonb_build_array(jsonb_build_object('position', 0, 'source', 'screenshot'))
+    else '[]'::jsonb end
+)`
+
 const recordColumns = {
   id: feedbackReports.id,
   type: feedbackReports.type,
@@ -131,6 +149,7 @@ const recordColumns = {
   screenshotPath: feedbackReports.screenshotPath,
   screenshotMimeType: feedbackReports.screenshotMimeType,
   screenshotSize: feedbackReports.screenshotSize,
+  images: feedbackImagesSql,
   reporterUserId: feedbackReports.reporterUserId,
   reporterName: reporterNameSql,
   reporterEmail: reporterEmailSql,
