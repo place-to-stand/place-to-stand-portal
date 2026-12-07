@@ -11,7 +11,17 @@ import {
 } from '@/components/table/record-row-action'
 import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { EmptyValue } from '@/components/table/empty-value'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import {
+  submissionListColumns,
+  type SubmissionColumnId,
+} from '../_lib/list-columns'
 import { Badge } from '@placetostand/ui/badge'
 import { DeepLinkNotFoundNotice } from '@/components/table/deep-link-not-found'
 import { EmptyState } from '@placetostand/ui/empty-state'
@@ -99,32 +109,6 @@ const RECEIVED_TITLE_STYLE = {
   minute: '2-digit',
 } as const
 
-// Width classes for the columns that take a share of the table. The
-// archive's extra Archived column (w-32) leaves no room for Company at xl:
-// with the active grid, Contact (the column without a width) would shrink to
-// ~80px at 1280 and 1440 with the sidebar open. So the archive holds Company
-// and the Source detail back until 2xl, gives Outcome a smaller share, and
-// narrows Company and Source once they return, which keeps Contact at about
-// 175px at 1280, 300px at 1440 and 200px at 1536.
-const COLUMN_CLASSES = {
-  active: {
-    company: 'hidden xl:table-cell xl:w-[12%]',
-    companyCell: 'hidden truncate xl:table-cell',
-    outcome: 'w-[24%] xl:w-[18%]',
-    source: 'w-24 xl:w-[16%]',
-    sourceDetail: 'xl:inline',
-    table: 'md:min-w-[50rem]',
-  },
-  archive: {
-    company: 'hidden 2xl:table-cell 2xl:w-[12%]',
-    companyCell: 'hidden truncate 2xl:table-cell',
-    outcome: 'w-[20%] 2xl:w-[16%]',
-    source: 'w-24 2xl:w-[12%]',
-    sourceDetail: '2xl:inline',
-    table: 'md:min-w-[60rem]',
-  },
-} as const satisfies Record<SubmissionsTableMode, Record<string, string>>
-
 const EMPTY_STATE_COPY: Record<SubmissionsTableMode, string> = {
   active: 'No submissions yet.',
   archive: 'No archived submissions.',
@@ -210,9 +194,7 @@ export function SubmissionsTable({
       }),
   }
 
-  // The archive tab shows when each row was archived; active mode doesn't.
-  const columnCount = mode === 'archive' ? 10 : 8
-  const columnClasses = COLUMN_CLASSES[mode]
+  const columns = useListColumns('submissions', submissionListColumns({ mode }))
 
   // Sort changes route through useListParams so they reset offset paging;
   // row-selection and page pushes keep the local helper.
@@ -222,19 +204,6 @@ export function SubmissionsTable({
   })
   const rawSort = getParam('sort')
   const sort = rawSort && isSubmissionSortValue(rawSort) ? rawSort : undefined
-  // The same sortable headers as Companies and the other lists.
-  const sortHead = (field: string, label: string, className: string) => (
-    <SortableTableHead
-      field={field}
-      sort={sort}
-      defaultSort='received:desc'
-      onSortChange={next => updateListParams({ sort: next })}
-      className={className}
-    >
-      {label}
-    </SortableTableHead>
-  )
-
   // Run raw params through the type guards: ?kind=bogus is ignored by
   // the server, so it must not count as an active filter — an unfiltered
   // empty list would otherwise show the wrong message.
@@ -390,39 +359,24 @@ export function SubmissionsTable({
         />
       ) : null}
       <div className='overflow-hidden rounded-lg border'>
-        {/* Fixed layout: the predictable columns (relative time, a badge,
-            icon buttons) get pixel widths so they never bloat on wide
-            screens, the text columns take a share of the table, and Contact
-            — the only one without a width — absorbs whatever is left, so the
-            sum can never push Actions off the edge. Below xl the Company
-            column and the Source detail drop out (both are in the sheet) so
-            the values that remain are readable at laptop widths, and the
-            min width makes the container scroll instead of crushing columns
-            when the window is narrower still. The archive's extra Archived
-            column needs a wider floor and holds Company back until 2xl (see
-            COLUMN_CLASSES). On a phone the rows stack, led by the contact
-            instead of the time. */}
+        {/* On a phone the rows stack, led by the contact instead of the
+            time. */}
         <RowSelectionProvider selection={selection} entity='submission'>
           <Table
             density='compact'
             layout='fixed'
             stack
-            className={columnClasses.table}
+            {...listTableProps(columns, mode === 'archive' ? 32 + 80 : 32)}
           >
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                {sortHead('received', 'Received', 'w-[13%]')}
-                {sortHead('form', 'Form', 'w-[12%]')}
-                {/* oxlint-disable-next-line pts/copy -- the visitor's contact details, not a person record */}
-                {sortHead('contact', 'Contact', '')}
-                {sortHead('company', 'Company', columnClasses.company)}
-                {sortHead('outcome', 'Outcome', columnClasses.outcome)}
-                {sortHead('source', 'Source', columnClasses.source)}
-                {sortHead('state', 'State', 'w-32')}
-                {mode === 'archive'
-                  ? sortHead('archived', 'Archived', 'w-[13%]')
-                  : null}
+                <ListColumnHeads
+                  columns={columns}
+                  sort={sort}
+                  defaultSort='received:desc'
+                  onSortChange={next => updateListParams({ sort: next })}
+                />
                 {mode === 'archive' ? (
                   <TableHead className='w-20 text-right'>Actions</TableHead>
                 ) : null}
@@ -431,21 +385,17 @@ export function SubmissionsTable({
             <TableBody>
               {submissions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columnCount} className='p-4'>
+                  <TableCell
+                    colSpan={columns.visible.length + 2}
+                    className='p-4'
+                  >
                     <EmptyState message={emptyMessage} />
                   </TableCell>
                 </TableRow>
               ) : (
                 submissions.map(submission => {
-                  const state = submissionRowState(submission)
-                  const handled = submissionHandledLabel(
-                    state,
-                    submission.handledByName
-                  )
                   const anonymous =
                     !submission.contactName && !submission.contactEmail
-                  const outcome = describeSubmissionOutcome(submission)
-                  const source = describeAttribution(submission)
 
                   return (
                     <RecordContextMenu
@@ -488,170 +438,11 @@ export function SubmissionsTable({
                             'anonymous submission'
                           }
                         />
-                        <TableCell
-                          className='max-md:first-cell:basis-auto'
-                          title={
-                            formatCalendarDate(
-                              submission.lastActivityAt,
-                              RECEIVED_TITLE_STYLE
-                            ) ?? undefined
-                          }
-                        >
-                          <span className='block truncate'>
-                            {formatRelativeTime(submission.lastActivityAt)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant='outline'
-                            className={cn(
-                              FORM_SUBMISSION_KIND_TOKENS[submission.kind]
-                            )}
-                          >
-                            {FORM_SUBMISSION_KIND_LABELS[submission.kind]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className='max-md:order-first max-md:basis-full'>
-                          {submission.contactName || submission.contactEmail ? (
-                            // Single line so every row is the same height: the
-                            // name truncates, the email collapses to a mailto
-                            // icon (address in the tooltip) that never shrinks.
-                            // The row click ignores anchors, so the icon doesn't
-                            // also open the sheet.
-                            <div className='flex min-w-0 items-center gap-1.5'>
-                              <span className='min-w-0 truncate'>
-                                {submission.contactName ??
-                                  submission.contactEmail}
-                              </span>
-                              {submission.contactEmail ? (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <a
-                                      href={`mailto:${submission.contactEmail}`}
-                                      aria-label={`Email ${submission.contactEmail}`}
-                                      className='text-muted-foreground hover:text-foreground shrink-0 transition'
-                                    >
-                                      <Mail
-                                        className='h-3.5 w-3.5'
-                                        aria-hidden
-                                      />
-                                    </a>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    {submission.contactEmail}
-                                  </TooltipContent>
-                                </Tooltip>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <span className='text-muted-foreground italic'>
-                              Anonymous
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell
-                          className={columnClasses.companyCell}
-                          title={submission.contactCompany ?? undefined}
-                        >
-                          {submission.contactCompany ?? <EmptyValue />}
-                        </TableCell>
-                        <TableCell>
-                          {/* Single line so rows keep a uniform height: the
-                          badge never shrinks, the detail truncates. */}
-                          <div className='flex min-w-0 items-center gap-2'>
-                            <Badge
-                              variant='outline'
-                              className={cn(
-                                'shrink-0',
-                                FORM_SUBMISSION_STATUS_TOKENS[submission.status]
-                              )}
-                            >
-                              {FORM_SUBMISSION_STATUS_LABELS[submission.status]}
-                            </Badge>
-                            {outcome ? (
-                              <span
-                                className='min-w-0 truncate'
-                                title={outcome}
-                              >
-                                {outcome}
-                              </span>
-                            ) : null}
-                            {submission.feedbackHelpful === true ? (
-                              <ThumbsUp
-                                className='text-success size-3.5 shrink-0'
-                                aria-label='Found results helpful'
-                              />
-                            ) : submission.feedbackHelpful === false ? (
-                              <ThumbsDown
-                                className='text-destructive size-3.5 shrink-0'
-                                aria-label='Did not find results helpful'
-                              />
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div
-                            className='flex min-w-0 items-center gap-2'
-                            title={source.label}
-                          >
-                            <Badge
-                              variant='outline'
-                              className={cn(
-                                'shrink-0',
-                                ATTRIBUTION_CHANNEL_TOKENS[source.channel]
-                              )}
-                            >
-                              {ATTRIBUTION_CHANNEL_LABELS[source.channel]}
-                            </Badge>
-                            {source.detail ? (
-                              <span
-                                className={cn(
-                                  'text-muted-foreground hidden min-w-0 truncate text-xs',
-                                  columnClasses.sourceDetail
-                                )}
-                              >
-                                {source.detail}
-                              </span>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell label='State'>
-                          {state ? (
-                            <span className='flex items-center gap-2'>
-                              <Badge
-                                variant='outline'
-                                className={SUBMISSION_STATE_TOKENS[state]}
-                              >
-                                {SUBMISSION_STATE_LABELS[state]}
-                              </Badge>
-                              {handled &&
-                              submission.acknowledgedBy &&
-                              submission.handledByName ? (
-                                <PersonAvatar
-                                  userId={submission.acknowledgedBy}
-                                  name={submission.handledByName}
-                                  hasPhoto={submission.handledByHasPhoto}
-                                  ariaLabel={handled}
-                                  size='xs'
-                                />
-                              ) : null}
-                            </span>
-                          ) : (
-                            <EmptyValue />
-                          )}
-                        </TableCell>
-                        {mode === 'archive' ? (
-                          <TableCell
-                            label='Archived'
-                            className='text-muted-foreground text-sm whitespace-nowrap'
-                          >
-                            {submission.deletedAt ? (
-                              formatRelativeTime(submission.deletedAt)
-                            ) : (
-                              <EmptyValue />
-                            )}
-                          </TableCell>
-                        ) : null}
+                        <ListColumnCells
+                          columns={columns}
+                          cells={SUBMISSION_CELLS}
+                          row={submission}
+                        />
                         {/* State changes live in the sheet and the bulk bar;
                             the only row action left is the Archive's Restore. */}
                         {mode === 'archive' ? (
@@ -708,4 +499,171 @@ export function SubmissionsTable({
       </PageSheetEntry>
     </div>
   )
+}
+
+/** One cell per column, keyed by column id (`submissionListColumns`). */
+const SUBMISSION_CELLS: ListCells<FormSubmissionRecord, SubmissionColumnId> = {
+  received: submission => (
+    <TableCell
+      className='max-md:first-cell:basis-auto'
+      title={
+        formatCalendarDate(submission.lastActivityAt, RECEIVED_TITLE_STYLE) ??
+        undefined
+      }
+    >
+      <span className='block truncate'>
+        {formatRelativeTime(submission.lastActivityAt)}
+      </span>
+    </TableCell>
+  ),
+  form: submission => (
+    <TableCell>
+      <Badge
+        variant='outline'
+        className={cn(FORM_SUBMISSION_KIND_TOKENS[submission.kind])}
+      >
+        {FORM_SUBMISSION_KIND_LABELS[submission.kind]}
+      </Badge>
+    </TableCell>
+  ),
+  contact: submission => (
+    <TableCell className='max-md:order-first max-md:basis-full'>
+      {submission.contactName || submission.contactEmail ? (
+        // Single line so every row is the same height: the name truncates,
+        // the email collapses to a mailto icon (address in the tooltip) that
+        // never shrinks. The row click ignores anchors, so the icon doesn't
+        // also open the sheet.
+        <div className='flex min-w-0 items-center gap-1.5'>
+          <span className='min-w-0 truncate'>
+            {submission.contactName ?? submission.contactEmail}
+          </span>
+          {submission.contactEmail ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <a
+                  href={`mailto:${submission.contactEmail}`}
+                  aria-label={`Email ${submission.contactEmail}`}
+                  className='text-muted-foreground hover:text-foreground shrink-0 transition'
+                >
+                  <Mail className='h-3.5 w-3.5' aria-hidden />
+                </a>
+              </TooltipTrigger>
+              <TooltipContent>{submission.contactEmail}</TooltipContent>
+            </Tooltip>
+          ) : null}
+        </div>
+      ) : (
+        <span className='text-muted-foreground italic'>Anonymous</span>
+      )}
+    </TableCell>
+  ),
+  company: submission => (
+    // In the sheet; a phone row leaves it out.
+    <TableCell
+      className='truncate max-md:hidden'
+      title={submission.contactCompany ?? undefined}
+    >
+      {submission.contactCompany ?? <EmptyValue />}
+    </TableCell>
+  ),
+  outcome: submission => {
+    const outcome = describeSubmissionOutcome(submission)
+    return (
+      <TableCell>
+        {/* Single line so rows keep a uniform height: the badge never
+            shrinks, the detail truncates. */}
+        <div className='flex min-w-0 items-center gap-2'>
+          <Badge
+            variant='outline'
+            className={cn(
+              'shrink-0',
+              FORM_SUBMISSION_STATUS_TOKENS[submission.status]
+            )}
+          >
+            {FORM_SUBMISSION_STATUS_LABELS[submission.status]}
+          </Badge>
+          {outcome ? (
+            <span className='min-w-0 truncate' title={outcome}>
+              {outcome}
+            </span>
+          ) : null}
+          {submission.feedbackHelpful === true ? (
+            <ThumbsUp
+              className='text-success size-3.5 shrink-0'
+              aria-label='Found results helpful'
+            />
+          ) : submission.feedbackHelpful === false ? (
+            <ThumbsDown
+              className='text-destructive size-3.5 shrink-0'
+              aria-label='Did not find results helpful'
+            />
+          ) : null}
+        </div>
+      </TableCell>
+    )
+  },
+  source: submission => {
+    const source = describeAttribution(submission)
+    return (
+      <TableCell>
+        <div className='flex min-w-0 items-center gap-2' title={source.label}>
+          <Badge
+            variant='outline'
+            className={cn(
+              'shrink-0',
+              ATTRIBUTION_CHANNEL_TOKENS[source.channel]
+            )}
+          >
+            {ATTRIBUTION_CHANNEL_LABELS[source.channel]}
+          </Badge>
+          {/* The detail fills what width the column has, and truncates. */}
+          {source.detail ? (
+            <span className='text-muted-foreground min-w-0 truncate text-xs max-md:hidden'>
+              {source.detail}
+            </span>
+          ) : null}
+        </div>
+      </TableCell>
+    )
+  },
+  state: submission => {
+    const state = submissionRowState(submission)
+    const handled = submissionHandledLabel(state, submission.handledByName)
+    return (
+      <TableCell label='State'>
+        {state ? (
+          <span className='flex items-center gap-2'>
+            <Badge variant='outline' className={SUBMISSION_STATE_TOKENS[state]}>
+              {SUBMISSION_STATE_LABELS[state]}
+            </Badge>
+            {handled &&
+            submission.acknowledgedBy &&
+            submission.handledByName ? (
+              <PersonAvatar
+                userId={submission.acknowledgedBy}
+                name={submission.handledByName}
+                hasPhoto={submission.handledByHasPhoto}
+                ariaLabel={handled}
+                size='xs'
+              />
+            ) : null}
+          </span>
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    )
+  },
+  archived: submission => (
+    <TableCell
+      label='Archived'
+      className='text-muted-foreground text-sm whitespace-nowrap'
+    >
+      {submission.deletedAt ? (
+        formatRelativeTime(submission.deletedAt)
+      ) : (
+        <EmptyValue />
+      )}
+    </TableCell>
+  ),
 }

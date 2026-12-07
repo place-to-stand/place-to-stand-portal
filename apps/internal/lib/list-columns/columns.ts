@@ -43,7 +43,11 @@ export type ListColumn<Id extends string = string> = {
    * room left over (usually the name); that column can't be resized.
    */
   width?: number
-  /** Narrowest a drag can make it. Default `MIN_COLUMN_WIDTH`. */
+  /**
+   * Narrowest a drag can make it (default `MIN_COLUMN_WIDTH`). On the flex
+   * column: the room it keeps before the table scrolls sideways (default
+   * `FLEX_COLUMN_MIN_WIDTH`).
+   */
   minWidth?: number
   align?: ListColumnAlign
   /** The `?sort=` field its header sorts by. No field: the header doesn't sort. */
@@ -181,7 +185,8 @@ export function listColumnsMinWidth(
   return columns.reduce(
     (sum, column) =>
       column.visible
-        ? sum + (column.currentWidth ?? FLEX_COLUMN_MIN_WIDTH)
+        ? sum +
+          (column.currentWidth ?? column.minWidth ?? FLEX_COLUMN_MIN_WIDTH)
         : sum,
     extra
   )
