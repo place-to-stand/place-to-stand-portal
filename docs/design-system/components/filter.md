@@ -16,6 +16,8 @@ The controls in a list's or board's `FilterBar`. One trigger look, three kinds o
 
 **Custom popovers keep the trigger.** My tasks' client scope is a `SearchableCombobox` with its "Show: Personal / Internal projects" toggles as a `listHeader` section at the top of the list. Any new filter with its own popover content renders `FieldTrigger` the same way.
 
+**Columns** sits at the end of a list's filter bar (`FilterBar columns`, after any `aside`): the outline `ListColumnsMenu` button, where each person hides, orders and resets the list's columns (`table.md`, "Columns"). Boards have none.
+
 **Rules**
 
 - Filters sit in one row after the search and never wrap: when the bar is too narrow for them (always below `md`, and on any screen where they don't fit beside the search), they fold into the Filters button with a count, and open in the Filters sheet, where each stretches to the sheet's width. `useFiltersFit` decides from the bar's own width and keeps room for Reset and the spinner, so neither tips the row over. (guard: review)

@@ -45,7 +45,15 @@ import { FILTER_TRIGGER_WIDTH } from '@/components/ui/field-trigger'
 import type { CalendarDateRange } from '@/lib/dates/calendar-date'
 import { currentMonthRange } from '@/lib/time-logs/filters'
 import { SearchInput } from '@/components/table-toolbar/search-input'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  ListColumnsMenu,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import { listColumnsFor } from '@/lib/list-columns/columns'
 import { sortRows } from '@/lib/table/sort-rows'
 import { LinkedRecordsHoverCell } from '@/components/ui/linked-records-hover-cell'
 import { PaginationControls } from '@/components/ui/pagination-controls'
@@ -351,6 +359,62 @@ const PROJECTS: SampleProject[] = [
   },
 ]
 
+type SampleColumnId = 'name' | 'company' | 'status' | 'people' | 'hours'
+
+/** The sample list's columns: the project takes the room left over. */
+const SAMPLE_COLUMNS = listColumnsFor<SampleColumnId>([
+  { id: 'name', label: 'Project', sort: 'name', pinned: true },
+  { id: 'company', label: 'Company', sort: 'company', width: 176 },
+  { id: 'status', label: 'Status', sort: 'status', width: 136 },
+  { id: 'people', label: 'People', sort: 'people', width: 112 },
+  { id: 'hours', label: 'Hours', sort: 'hours', width: 104, align: 'right' },
+])
+
+const SAMPLE_CELLS: ListCells<SampleProject, SampleColumnId> = {
+  name: row => (
+    <TableCell>
+      <span className='flex min-w-0 items-center gap-2'>
+        <ENTITY_ICONS.project
+          className={cn(ENTITY_ACCENTS.project.icon, 'size-4 shrink-0')}
+          aria-hidden
+        />
+        <TruncationTooltip content={row.name}>
+          <span className='truncate font-medium'>{row.name}</span>
+        </TruncationTooltip>
+      </span>
+    </TableCell>
+  ),
+  company: row => (
+    <TableCell label='Company' className='truncate'>
+      {row.company}
+    </TableCell>
+  ),
+  status: row => (
+    <TableCell label='Status'>
+      <ProjectStatusBadge status={row.status} />
+    </TableCell>
+  ),
+  people: row => (
+    <TableCell label='People'>
+      <LinkedRecordsHoverCell
+        count={row.people.length}
+        items={row.people.map(name => ({
+          id: name,
+          label: name,
+          sublabel: 'Member',
+        }))}
+        icon={ENTITY_ICONS.contact}
+        ariaLabel={`${row.people.length} people on ${row.name}`}
+      />
+    </TableCell>
+  ),
+  hours: row => (
+    <TableCell label='Hours' className='text-right tabular-nums'>
+      {row.hours}
+    </TableCell>
+  ),
+}
+
 /** The list page body: toolbar, a fixed-layout sortable table, pagination. */
 export function SampleProjectList({
   density = 'default',
@@ -364,6 +428,7 @@ export function SampleProjectList({
   const isDefaultRange = range.from === currentMonthRange().from
   const [sort, setSort] = useState<string | undefined>()
   const [page, setPage] = useState(1)
+  const columns = useListColumns('design-system', SAMPLE_COLUMNS)
 
   const rows = useMemo(() => {
     const query = search?.toLowerCase() ?? ''
@@ -409,6 +474,9 @@ export function SampleProjectList({
         }
         activeFilterCount={filterCount}
         showReset={filtered}
+        columns={
+          <ListColumnsMenu view='design-system' columns={SAMPLE_COLUMNS} />
+        }
         onReset={() => {
           setSearch(undefined)
           setStatuses([])
@@ -448,30 +516,16 @@ export function SampleProjectList({
           density={density}
           layout='fixed'
           stack
-          className='md:min-w-[40rem]'
+          {...listTableProps(columns, 64)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              {(
-                [
-                  ['name', 'Project', ''],
-                  ['company', 'Company', 'w-[22%]'],
-                  ['status', 'Status', 'w-[17%]'],
-                  ['people', 'People', 'w-[15%]'],
-                  ['hours', 'Hours', 'w-[15%]'],
-                ] as const
-              ).map(([field, label, width]) => (
-                <SortableTableHead
-                  key={field}
-                  field={field}
-                  sort={sort}
-                  defaultSort='name:asc'
-                  onSortChange={setSort}
-                  className={width}
-                >
-                  {label}
-                </SortableTableHead>
-              ))}
+              <ListColumnHeads
+                columns={columns}
+                sort={sort}
+                defaultSort='name:asc'
+                onSortChange={setSort}
+              />
               <TableHead className='w-16 text-right'>
                 <span className='sr-only'>Actions</span>
               </TableHead>
@@ -482,7 +536,7 @@ export function SampleProjectList({
               <TableRow className='hover:bg-transparent'>
                 {/* A group row: one cell across, the shared height. */}
                 <TableCell
-                  colSpan={6}
+                  colSpan={columns.visible.length + 1}
                   className={cn(ENTITY_ACCENTS.client.band, 'max-md:px-3')}
                 >
                   <span className='flex items-center gap-2 text-sm font-semibold'>
@@ -498,41 +552,11 @@ export function SampleProjectList({
             {rows.length ? (
               rows.map(row => (
                 <TableRow key={row.name}>
-                  <TableCell>
-                    <span className='flex min-w-0 items-center gap-2'>
-                      <ENTITY_ICONS.project
-                        className={cn(
-                          ENTITY_ACCENTS.project.icon,
-                          'size-4 shrink-0'
-                        )}
-                        aria-hidden
-                      />
-                      <TruncationTooltip content={row.name}>
-                        <span className='truncate font-medium'>{row.name}</span>
-                      </TruncationTooltip>
-                    </span>
-                  </TableCell>
-                  <TableCell label='Company' className='truncate'>
-                    {row.company}
-                  </TableCell>
-                  <TableCell label='Status'>
-                    <ProjectStatusBadge status={row.status} />
-                  </TableCell>
-                  <TableCell label='People'>
-                    <LinkedRecordsHoverCell
-                      count={row.people.length}
-                      items={row.people.map(name => ({
-                        id: name,
-                        label: name,
-                        sublabel: 'Member',
-                      }))}
-                      icon={ENTITY_ICONS.contact}
-                      ariaLabel={`${row.people.length} people on ${row.name}`}
-                    />
-                  </TableCell>
-                  <TableCell label='Hours' className='tabular-nums'>
-                    {row.hours}
-                  </TableCell>
+                  <ListColumnCells
+                    columns={columns}
+                    cells={SAMPLE_CELLS}
+                    row={row}
+                  />
                   <TableCell className='max-md:ml-auto'>
                     <RecordRowActions>
                       <RecordRowAction
@@ -547,7 +571,7 @@ export function SampleProjectList({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={columns.visible.length + 1}
                   className='text-muted-foreground h-24 text-center'
                 >
                   No matching projects.
@@ -574,11 +598,11 @@ export function ComponentsTables() {
     <DesignSection
       id='tables'
       title='Tables and toolbar'
-      when='Lists of records. Search first, then filters inline (a Filters sheet on phones). Sortable tables use layout="fixed" with a width on every header; rows stack into cards below md. A missing value is an em dash. One row height for every list, group rows included: the shared TableCell sets it (a 28px content box: 41px compact, 45px default); never pad or size a cell to change it.'
+      when='Lists of records. Search first, then filters inline (a Filters sheet on phones). Sortable tables use layout="fixed"; each list names its columns once, and each person picks, orders and resizes them (saved for them); rows stack into cards below md. A missing value is an em dash. One row height for every list, group rows included: the shared TableCell sets it (a 28px content box: 41px compact, 45px default); never pad or size a cell to change it.'
     >
       <Specimen
-        label='List: FilterBar, sortable fixed table, row actions, pagination'
-        note='Try the search, the three filters (one trigger look: company is single choice, status multi with badges, dates a range), the sort heads and a phone width'
+        label='List: FilterBar, Columns menu, sortable fixed table, row actions, pagination'
+        note='Try the search, the three filters (one trigger look: company is single choice, status multi with badges, dates a range), the sort heads, Columns (hide, drag to reorder, Reset), dragging a header edge to resize (double-click resets) and a phone width'
         className='block'
       >
         <SampleProjectList />

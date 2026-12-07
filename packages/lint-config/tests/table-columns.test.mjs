@@ -47,3 +47,17 @@ tester.run('fixed-table-columns', pts.rules['fixed-table-columns'], {
     },
   ],
 })
+
+tester.run('list-columns', pts.rules['list-columns'], {
+  valid: [
+    "const t = <Table layout='fixed' stack><TableHeader><TableRow><ListColumnHeads columns={columns} /></TableRow></TableHeader></Table>",
+    // Not a list: no stack.
+    "const t = <Table layout='fixed'><TableHeader><TableRow><SortableTableHead field='a'>A</SortableTableHead></TableRow></TableHeader></Table>",
+  ],
+  invalid: [
+    {
+      code: "const t = <Table layout='fixed' stack><TableHeader><TableRow><SortableTableHead field='a'>A</SortableTableHead></TableRow></TableHeader></Table>",
+      errors: [{ messageId: 'hand' }],
+    },
+  ],
+})

@@ -28,6 +28,8 @@ export const LIST_VIEWS = [
   'managed-reports',
   'managed-runs',
   'managed-memories',
+  // Reference → Design system's sample list.
+  'design-system',
 ] as const
 
 export type ListViewKey = (typeof LIST_VIEWS)[number]
