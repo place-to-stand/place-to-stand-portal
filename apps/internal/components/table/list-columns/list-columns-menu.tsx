@@ -23,6 +23,7 @@ import { Columns3, GripVertical } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
 import { Checkbox } from '@placetostand/ui/checkbox'
+import { RowActionButton } from '@placetostand/ui/row-action-button'
 import {
   Popover,
   PopoverContent,
@@ -60,18 +61,17 @@ export function ListColumnsMenu<Id extends string>({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
+        {/* Icon only, so the filters keep their room in the bar. */}
+        <RowActionButton
           type='button'
           variant='outline'
+          size='icon'
+          tooltip={false}
           data-slot='list-columns-button'
           className={cn('shrink-0', className)}
-          aria-label={
-            hiddenCount > 0 ? `Columns, ${hiddenCount} hidden` : 'Columns'
-          }
-        >
-          <Columns3 />
-          Columns
-        </Button>
+          icon={<Columns3 />}
+          label={hiddenCount > 0 ? `Columns, ${hiddenCount} hidden` : 'Columns'}
+        />
       </PopoverTrigger>
       <PopoverContent align='end' className='w-64 p-0' sideOffset={8}>
         <div className='max-h-[min(60vh,360px)] overflow-y-auto overscroll-contain p-1'>

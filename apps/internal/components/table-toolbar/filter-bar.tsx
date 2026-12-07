@@ -134,12 +134,19 @@ export function FilterBar({
           <div className='ml-auto shrink-0 text-sm max-md:w-full'>{aside}</div>
         ) : null}
         {columns ? (
-          <div className={cn('flex shrink-0', !aside && 'ml-auto')}>
+          <div
+            data-slot='filter-bar-columns'
+            className={cn('relative flex shrink-0', !aside && 'ml-auto')}
+          >
+            {/* Beside the Columns button while the list reloads, in the
+                room the bar keeps for it, so the button doesn't move. */}
+            <RefreshSpinner className='absolute top-0 right-full mr-1 w-6' />
             {columns}
           </div>
-        ) : null}
-        {/* The panel's top right, while the list reloads. */}
-        <RefreshSpinner className={cn(!aside && !columns && 'ml-auto')} />
+        ) : (
+          // The panel's top right, while the list reloads.
+          <RefreshSpinner className={cn(!aside && 'ml-auto')} />
+        )}
       </div>
     </FilterResetProvider>
   )

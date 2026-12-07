@@ -16,7 +16,7 @@ The controls in a list's or board's `FilterBar`. One trigger look, three kinds o
 
 **Custom popovers keep the trigger.** My tasks' client scope is a `SearchableCombobox` with its "Show: Personal / Internal projects" toggles as a `listHeader` section at the top of the list. Any new filter with its own popover content renders `FieldTrigger` the same way.
 
-**Columns** sits at the end of a list's filter bar (`FilterBar columns`, after any `aside`): the outline `ListColumnsMenu` button, where each person hides, orders and resets the list's columns (`table.md`, "Columns"). Boards have none.
+**Columns** sits at the end of a list's filter bar (`FilterBar columns`, after any `aside`): the outline icon button `ListColumnsMenu` (named "Columns", with the hidden count), where each person hides, orders and resets the list's columns (`table.md`, "Columns"). Boards have none.
 
 **Rules**
 
