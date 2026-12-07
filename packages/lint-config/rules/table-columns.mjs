@@ -8,7 +8,8 @@
  * one unsized head, and Actions (or an icon-only head) may not take a %.
  *
  * Heads are read from the table's `<TableHeader>`: `TableHead` and
- * `SortableTableHead` elements, heads inside `.map()`, and helper calls such
+ * `SortableTableHead` elements, `ListColumnHeads` (the person's columns,
+ * whose definition always has one flex column), heads inside `.map()`, and helper calls such
  * as `sortHead('name', 'Company', '')`, whose string arguments stand in for
  * the class and label. Class names are followed through local constants and
  * objects (`widths.status`, `COLUMN_CLASSES[mode].company`).
@@ -152,6 +153,13 @@ export const fixedTableColumns = {
       if (node.type === 'JSXElement') {
         const name = jsxName(node.openingElement.name)
         if (name === 'SelectAllHead') return
+        // A list's own columns (components/table/list-columns): its column
+        // definition has exactly one flex column (`listColumnsFor` throws
+        // otherwise), so it counts as the unsized head.
+        if (name === 'ListColumnHeads') {
+          heads.push({ node, classes: '', labels: [''] })
+          return
+        }
         if (HEAD.test(name)) {
           const attr = findAttr(node.openingElement, 'className')
           heads.push({

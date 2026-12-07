@@ -12,7 +12,7 @@ import {
   reportListColumns,
   type ReportColumnId,
 } from '../_lib/reports-list-columns'
-import { Fragment, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { EmptyState } from '@placetostand/ui/empty-state'
@@ -21,7 +21,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from '@placetostand/ui/table'
@@ -34,7 +33,6 @@ import { EmptyValue } from '@/components/table/empty-value'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
 import { useListParams } from '@/hooks/use-list-params'
 import {
   MS_AREA_LABELS,

@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react'
 
-import { formatRelativeTime } from '@placetostand/ui/dates'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import {
   Table,
@@ -12,12 +11,6 @@ import {
   TableRow,
 } from '@placetostand/ui/table'
 
-import {
-  MsFindingStatusBadge,
-  MsOccurrenceBadge,
-  MsSeverityBadge,
-} from '@/components/managed-services/ms-badges'
-import { EmptyValue } from '@/components/table/empty-value'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
@@ -26,12 +19,9 @@ import {
   ListColumnHeads,
   listTableProps,
   useListColumns,
-  type ListCells,
 } from '@/components/table/list-columns'
-import {
-  findingListColumns,
-  type FindingColumnId,
-} from '../_lib/findings-list-columns'
+import { findingListColumns } from '../_lib/findings-list-columns'
+import { FINDING_CELLS } from './finding-cells'
 import { ListColumnsMenu } from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import {
@@ -255,7 +245,11 @@ export function FindingsTable({
                 {...getClickableRowProps(() => open('finding', f.id))}
                 className={CLICKABLE_ROW_CLASS}
               >
-                <ListColumnCells columns={columns} cells={CELLS} row={f} />
+                <ListColumnCells
+                  columns={columns}
+                  cells={FINDING_CELLS}
+                  row={f}
+                />
               </TableRow>
             ))}
             {rows.length === 0 ? (
@@ -276,43 +270,4 @@ export function FindingsTable({
       </div>
     </>
   )
-}
-
-/** One cell per column, keyed by column id. */
-const CELLS: ListCells<MsFindingRow, FindingColumnId> = {
-  title: f => (
-    <TableCell className='truncate font-medium' title={f.key}>
-      {f.title}
-    </TableCell>
-  ),
-  source: f => (
-    <TableCell className='text-muted-foreground truncate' label='Source'>
-      {msSourceLabel(f.key)}
-    </TableCell>
-  ),
-  severity: f => (
-    <TableCell>
-      <MsSeverityBadge severity={f.severity} />
-    </TableCell>
-  ),
-  result: f => (
-    <TableCell>
-      <MsOccurrenceBadge kind={f.latestKind} />
-    </TableCell>
-  ),
-  status: f => (
-    <TableCell>
-      <MsFindingStatusBadge status={f.status} />
-    </TableCell>
-  ),
-  seen: f => (
-    <TableCell className='text-right tabular-nums' label='Runs'>
-      {f.timesSeen}
-    </TableCell>
-  ),
-  last: f => (
-    <TableCell className='text-muted-foreground md:pl-4' label='Last seen'>
-      {f.lastSeenAt ? formatRelativeTime(f.lastSeenAt) : <EmptyValue />}
-    </TableCell>
-  ),
 }

@@ -20,6 +20,10 @@ tester.run('fixed-table-columns', pts.rules['fixed-table-columns'], {
     // Widths read through a local object.
     `const widths = { name: '', status: 'w-28' }
      ${table('<TableHead className={widths.name}>Name</TableHead><TableHead className={widths.status}>Status</TableHead>')}`,
+    // A list's own columns hold the one unsized head.
+    table(
+      "<SelectAllHead /><ListColumnHeads columns={columns} /><TableHead className='w-16 text-right'>Actions</TableHead>"
+    ),
     // Auto layout is left alone.
     "const t = <Table><TableHeader><TableRow><TableHead className='w-[20%]'>Status</TableHead></TableRow></TableHeader></Table>",
   ],

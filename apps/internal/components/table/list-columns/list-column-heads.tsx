@@ -176,6 +176,9 @@ function ColumnResizeHandle({
   }
 
   return (
+    // A focusable separator is the ARIA window-splitter widget, so it takes
+    // keys and focus; jsx-a11y lists every separator as non-interactive.
+    // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-element-interactions -- focusable separator is a widget (WAI-ARIA window splitter)
     <span
       role='separator'
       aria-orientation='vertical'
@@ -183,6 +186,7 @@ function ColumnResizeHandle({
       aria-valuenow={start}
       aria-valuemin={column.minWidth ?? MIN_COLUMN_WIDTH}
       aria-valuemax={MAX_COLUMN_WIDTH}
+      // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-tabindex -- the window splitter takes focus
       tabIndex={0}
       title='Drag to resize. Double-click for the default width.'
       onPointerDown={onPointerDown}

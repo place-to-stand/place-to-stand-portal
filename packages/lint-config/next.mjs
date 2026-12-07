@@ -145,6 +145,9 @@ const HARD_DELETE_ALLOW = [
   // In-app notifications: messages to one person, not records. Archived ones
   // are pruned after 90 days by the weekly cron, like activity logs.
   'notifications',
+  // A person's saved list columns: a preference, not a record. Reset (or a
+  // layout back at the defaults) removes the row.
+  'userViewPreferences',
 ]
 
 /** Files that may read process.env: the env schemas, build config, scripts. */

@@ -218,7 +218,14 @@ export function isDefaultListView(
 export function listColumnsFor<Id extends string>(
   columns: readonly (ListColumn<Id> & { show?: boolean })[]
 ): ListColumn<Id>[] {
-  return columns
-    .filter(column => column.show !== false)
-    .map(({ show: _show, ...column }) => column)
+  const shown = columns.filter(column => column.show !== false)
+  const flex = shown.filter(column => column.width === undefined)
+  if (flex.length !== 1) {
+    // One column takes the room left over (table.md); a list without one
+    // spreads the slack over the select box and Actions.
+    throw new Error(
+      `A list needs exactly one column without a width, got ${flex.length}: ${shown.map(column => column.id).join(', ')}`
+    )
+  }
+  return shown
 }

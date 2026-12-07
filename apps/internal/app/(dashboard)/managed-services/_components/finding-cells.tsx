@@ -1,0 +1,53 @@
+import { formatRelativeTime } from '@placetostand/ui/dates'
+import { TableCell } from '@placetostand/ui/table'
+
+import {
+  MsFindingStatusBadge,
+  MsOccurrenceBadge,
+  MsSeverityBadge,
+} from '@/components/managed-services/ms-badges'
+import { EmptyValue } from '@/components/table/empty-value'
+import type { ListCells } from '@/components/table/list-columns'
+import { msSourceLabel } from '@/lib/managed-services/run-areas'
+import type { MsFindingRow } from '@/lib/managed-services/types'
+
+import type { FindingColumnId } from '../_lib/findings-list-columns'
+
+/** One cell per column, keyed by column id. */
+export const FINDING_CELLS: ListCells<MsFindingRow, FindingColumnId> = {
+  title: f => (
+    <TableCell className='truncate font-medium' title={f.key}>
+      {f.title}
+    </TableCell>
+  ),
+  source: f => (
+    <TableCell className='text-muted-foreground truncate' label='Source'>
+      {msSourceLabel(f.key)}
+    </TableCell>
+  ),
+  severity: f => (
+    <TableCell>
+      <MsSeverityBadge severity={f.severity} />
+    </TableCell>
+  ),
+  result: f => (
+    <TableCell>
+      <MsOccurrenceBadge kind={f.latestKind} />
+    </TableCell>
+  ),
+  status: f => (
+    <TableCell>
+      <MsFindingStatusBadge status={f.status} />
+    </TableCell>
+  ),
+  seen: f => (
+    <TableCell className='text-right tabular-nums' label='Runs'>
+      {f.timesSeen}
+    </TableCell>
+  ),
+  last: f => (
+    <TableCell className='text-muted-foreground md:pl-4' label='Last seen'>
+      {f.lastSeenAt ? formatRelativeTime(f.lastSeenAt) : <EmptyValue />}
+    </TableCell>
+  ),
+}
