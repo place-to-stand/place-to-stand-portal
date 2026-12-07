@@ -73,14 +73,7 @@ export async function sendAdminInviteEmail({
 async function send(
   to: string,
   { from, replyTo }: { from: string; replyTo: string },
-  { subject, text, html }: RenderedEmail
+  email: RenderedEmail
 ) {
-  await sendEmail({
-    from,
-    to,
-    replyTo,
-    subject,
-    text,
-    html,
-  })
+  await sendEmail({ from, to, replyTo, email })
 }

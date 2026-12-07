@@ -6,6 +6,10 @@ import {
 import { magicLinkEmail } from './templates/magic-link'
 import { passwordChangedEmail } from './templates/password-changed'
 import { passwordResetEmail } from './templates/password-reset'
+import {
+  twoFactorChangedEmail,
+  type TwoFactorChange,
+} from './templates/two-factor-changed'
 
 /**
  * Matches `otp_expiry` in `supabase/config.toml` (3600s). The templates state
@@ -27,6 +31,7 @@ export function portalDisplayName(
 export type AuthEmail =
   | { kind: 'password-reset' | 'magic-link'; actionLink: string }
   | { kind: 'password-changed' }
+  | { kind: 'two-factor-changed'; change: TwoFactorChange }
 
 /**
  * The sign-in mail both portals send. Each app keeps its own delivery
@@ -41,6 +46,14 @@ export function renderAuthEmail(
   const destination = portalDisplayName(portal, brand)
   if (email.kind === 'password-changed') {
     return passwordChangedEmail({ destination, replyTo, brand })
+  }
+  if (email.kind === 'two-factor-changed') {
+    return twoFactorChangedEmail({
+      change: email.change,
+      destination,
+      replyTo,
+      brand,
+    })
   }
   const template =
     email.kind === 'password-reset' ? passwordResetEmail : magicLinkEmail

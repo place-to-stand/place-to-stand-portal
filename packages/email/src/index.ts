@@ -11,13 +11,12 @@ export {
   EMAIL_FONTS,
   escapeHtml,
   formatExpiryWindow,
-  renderEmail,
-  renderRichEmail,
   type EmailAction,
   type EmailBrand,
   type EmailLogo,
   type EmailLayoutArgs,
   type RichEmailLayoutArgs,
+  isRenderedEmail,
   type RenderedEmail,
 } from './layout'
 export {

@@ -6,6 +6,10 @@ const JOB_DESCRIPTIONS: Record<string, { name: string; does: string }> = {
     name: 'Retry form emails',
     does: 'Resends website form emails that failed to go out, and posts to Google Chat when one is an hour late.',
   },
+  '/api/cron/security-notices': {
+    name: 'Send security emails',
+    does: 'Emails people when an authenticator app is added to or removed from their sign-in, or an admin resets them.',
+  },
   '/api/cron/abandon-stale-submissions': {
     name: 'Close stale audits',
     does: 'Marks Opportunity Audits nobody finished as abandoned.',
@@ -43,6 +47,7 @@ export function listScheduledJobs(): ScheduledJob[] {
 /** "Every 15 minutes", "Daily at 06:30 UTC", "Mondays at 07:00 UTC". */
 export function describeSchedule(cron: string): string {
   const [minute, hour, dayOfMonth, month, dayOfWeek] = cron.split(' ')
+  if (cron === '* * * * *') return 'Every minute'
   const every = minute?.match(/^\*\/(\d+)$/)
   if (every && hour === '*') return `Every ${every[1]} minutes`
   const time =

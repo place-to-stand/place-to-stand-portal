@@ -1069,7 +1069,21 @@
     {
       "idx": 153,
       "version": "7",
-      "when": 1796676295382,
+      "when": 1796675088974,
+      "tag": "0153_security_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1796675090815,
+      "tag": "0154_security_notice_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1796677171043,
       "tag": "0157_user_view_preferences",
       "breakpoints": true
     }
