@@ -10,6 +10,7 @@ import { Textarea } from '@placetostand/ui/textarea'
 
 import { imageFiles } from './image-input'
 import { PANEL_SHELL } from './panel-shell'
+import type { PanelDrag } from './use-panel-drag'
 import { ShotList } from './shot-list'
 import type { WidgetAction, WidgetState } from './state'
 import type { FeedbackType } from './types'
@@ -70,6 +71,7 @@ export function Panel({
   onSend,
   onClose,
   onCancel,
+  drag,
 }: {
   state: WidgetState
   dispatch: (action: WidgetAction) => void
@@ -101,6 +103,8 @@ export function Panel({
   onClose: () => void
   /** Throw the draft away. */
   onCancel: () => void
+  /** Moving the panel by its header. */
+  drag: PanelDrag
 }) {
   const id = useId()
   const set = (patch: Extract<WidgetAction, { kind: 'edit' }>['patch']) =>
@@ -113,6 +117,8 @@ export function Panel({
       ref={formRef}
       className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 data-dropping:ring-ring/50 transition-none duration-200 data-dropping:ring-[3px] data-hidden:invisible`}
       data-side={side}
+      data-panel=''
+      style={drag.style}
       data-hidden={hidden ? '' : undefined}
       inert={hidden || inert}
       aria-labelledby={`${id}-title`}
@@ -140,7 +146,10 @@ export function Panel({
         onSend()
       }}
     >
-      <div className='-my-1 flex items-center justify-between gap-2'>
+      <div
+        className='-my-1 flex cursor-grab items-center justify-between gap-2 select-none active:cursor-grabbing max-sm:cursor-auto'
+        onPointerDown={drag.onPointerDown}
+      >
         <h2 id={`${id}-title`} className='text-sm font-semibold'>
           {recipient ? `Send feedback to ${recipient}` : 'Send feedback'}
         </h2>

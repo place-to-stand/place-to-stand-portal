@@ -35,6 +35,14 @@ that removes it.
 - **Allowed websites:** the portal refuses reports from any website not listed
   in the project sheet's Feedback section (or its linked Vercel domains).
 
+## The panel
+
+The panel floats above the page, sheets and dialogs included, without
+dimming it: the visitor can keep clicking through the site while it is open,
+and drag the panel by its header to see what's under it. Clicking the page
+doesn't close it; Close, Cancel and Escape do. The screenshot is taken once
+the panel shows, so opening never waits for it.
+
 ## Screenshots
 
 Drawn from the page itself (`modern-screenshot`), with the widget left out.

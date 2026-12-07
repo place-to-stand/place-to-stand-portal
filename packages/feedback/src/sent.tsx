@@ -3,6 +3,7 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import { Button } from '@placetostand/ui/button'
 
 import { PANEL_SHELL } from './panel-shell'
+import type { PanelDrag } from './use-panel-drag'
 import { sentIn } from './sent-motion'
 
 /**
@@ -14,11 +15,14 @@ export function SentPanel({
   side,
   fromHeight,
   onClose,
+  drag,
 }: {
   side: 'left' | 'right'
   /** The form's height as the report went, to shrink from. */
   fromHeight: number | null
   onClose: () => void
+  /** Where the visitor moved the panel; the thank-you stays there. */
+  drag: PanelDrag
 }) {
   const id = useId()
   const panelRef = useRef<HTMLElement>(null)
@@ -35,6 +39,8 @@ export function SentPanel({
       ref={panelRef}
       className={PANEL_SHELL}
       data-side={side}
+      data-panel=''
+      style={drag.style}
       aria-labelledby={`${id}-title`}
     >
       <div className='flex items-center gap-3'>

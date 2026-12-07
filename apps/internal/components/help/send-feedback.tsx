@@ -73,6 +73,19 @@ export function SendFeedbackProvider({
   useEffect(() => {
     if (projectId) installFeedbackDiagnostics()
   }, [projectId])
+  // The widget's code is fetched once the page is idle, so the first click
+  // opens it straight away instead of waiting for the download.
+  useEffect(() => {
+    if (!projectId) return
+    const load = () => void import('@placetostand/feedback')
+    // Safari has no requestIdleCallback: a short wait does the same job.
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(load, { timeout: 5000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = setTimeout(load, 2000)
+    return () => clearTimeout(id)
+  }, [projectId])
   // A report left with its screenshot bar up comes back after a page load.
   const tucked = useSyncExternalStore(
     subscribeNothing,

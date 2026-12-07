@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of December 7, 2026
 
+- **Send feedback:** the panel stays open while you click around the portal and open sheets beneath it, and you can drag it out of the way by its header.
 - **Send feedback:** add several screenshots to one report, paste or drop in images, and mark up or remove each. The panel steps aside while you get the page ready for the next shot.
 - **Feedback:** reports show every picture sent, and Turn into task attaches all of them.
 - **Managed services:** a run's details show the reports run, the code scanned, who started it, the commits it read, what changed files compared against and verdicts reused.

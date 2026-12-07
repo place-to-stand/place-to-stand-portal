@@ -66,7 +66,12 @@ export async function capturePage(
     height,
     scale: Math.min(window.devicePixelRatio || 1, 2),
     backgroundColor: pageBackground(),
-    filter: node => node !== exclude,
+    // Only what's on screen is drawn, so what lies below it isn't copied:
+    // on a long page that copy is most of the wait. Leaving it out moves
+    // nothing above it. Fixed and sticky parts are on screen by their box.
+    filter: node =>
+      node !== exclude &&
+      !(node instanceof Element && node.getBoundingClientRect().top > height),
     // Shift the copy so the part on screen sits in the frame. A margin, not
     // a transform: a transform on <html> would carry fixed headers with it.
     style: { marginLeft: `${-scrollX}px`, marginTop: `${-scrollY}px` },

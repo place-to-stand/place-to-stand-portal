@@ -1,6 +1,6 @@
 import { useEffect, type Dispatch, type RefObject } from 'react'
 
-import { capturePage } from './capture'
+import { capturePage, nextFrame } from './capture'
 import type { Shot } from './compose'
 import type { WidgetAction as Action, WidgetState as State } from './state'
 
@@ -12,15 +12,20 @@ import type { WidgetAction as Action, WidgetState as State } from './state'
 export function usePageCapture(
   capture: State['capture'],
   hostRef: RefObject<HTMLElement | null>,
-  dispatch: Dispatch<Action>
+  dispatch: Dispatch<Action>,
+  /** The panel (or the bar) is on screen: drawing the page holds up the
+   * browser, so it waits until the visitor already sees the widget. */
+  ready: boolean
 ) {
   const token = capture?.token ?? null
   useEffect(() => {
-    if (token === null) return
+    if (token === null || !ready) return
     let cancelled = false
     const take = async (): Promise<Shot | null> => {
       try {
-        if (!hostRef.current) return null
+        await nextFrame()
+        await nextFrame()
+        if (cancelled || !hostRef.current) return null
         const canvas = await capturePage(hostRef.current)
         return { canvas, unit: canvas.width / Math.max(1, window.innerWidth) }
       } catch {
@@ -33,5 +38,5 @@ export function usePageCapture(
     return () => {
       cancelled = true
     }
-  }, [token, hostRef, dispatch])
+  }, [token, ready, hostRef, dispatch])
 }
