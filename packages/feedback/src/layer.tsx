@@ -16,30 +16,42 @@ export function Layer({
   modal = true,
   onEscape,
   onDismissed,
+  onFocusStolen,
 }: {
   children: ReactNode
   modal?: boolean
   onEscape?: () => void
   /** The browser closed the dialog itself (Escape it wouldn't let us stop). */
   onDismissed?: () => void
+  /**
+   * Floating only: the site's own modal (a Radix or similar focus trap)
+   * pulled focus straight back out of the panel, so nobody could type in
+   * it. The widget then opens modally instead, which such traps can't reach.
+   */
+  onFocusStolen?: () => void
 }) {
   return modal ? (
     <ModalLayer onEscape={onEscape} onDismissed={onDismissed}>
       {children}
     </ModalLayer>
   ) : (
-    <FloatingLayer onEscape={onEscape}>{children}</FloatingLayer>
+    <FloatingLayer onEscape={onEscape} onFocusStolen={onFocusStolen}>
+      {children}
+    </FloatingLayer>
   )
 }
 
 function FloatingLayer({
   children,
   onEscape,
+  onFocusStolen,
 }: {
   children: ReactNode
   onEscape?: () => void
+  onFocusStolen?: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const onFocusStolenRef = useRef(onFocusStolen)
 
   useEffect(() => {
     const layer = ref.current
@@ -48,7 +60,11 @@ function FloatingLayer({
     } catch {
       // No popover support: the panel is still fixed above most of the page.
     }
-    layer?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    const start = layer?.querySelector<HTMLElement>('[data-autofocus]')
+    if (layer && start) {
+      start.focus()
+      watchFocus(layer, onFocusStolenRef.current)
+    }
     return () => {
       try {
         layer?.hidePopover()
@@ -64,6 +80,12 @@ function FloatingLayer({
       ref={ref}
       popover='manual'
       className='m-0 size-0 overflow-visible border-0 bg-transparent p-0 text-inherit'
+      onFocus={event => watchFocus(event.currentTarget, onFocusStolen)}
+      onPointerDown={event => {
+        if ((event.target as Element).closest(FOCUSABLE)) {
+          watchFocus(event.currentTarget, onFocusStolen)
+        }
+      }}
       onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
           event.preventDefault()
@@ -74,6 +96,31 @@ function FloatingLayer({
       {children}
     </div>
   )
+}
+
+const FOCUSABLE =
+  'input, textarea, select, button, [contenteditable], [tabindex]'
+
+/**
+ * A trap pulls focus back to its own element within a moment, often before
+ * the panel ever sees it arrive; a person can't. (A button that went away
+ * leaves focus on <body>, which isn't a trap.)
+ */
+function watchFocus(layer: HTMLElement, onFocusStolen?: () => void) {
+  const root = layer.getRootNode()
+  setTimeout(() => {
+    const now = document.activeElement
+    if (
+      layer.isConnected &&
+      root instanceof ShadowRoot &&
+      root.activeElement === null &&
+      now !== null &&
+      now !== document.body &&
+      now !== root.host
+    ) {
+      onFocusStolen?.()
+    }
+  }, 50)
 }
 
 function ModalLayer({

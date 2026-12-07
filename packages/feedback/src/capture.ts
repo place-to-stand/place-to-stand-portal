@@ -46,6 +46,56 @@ function pageBackground(): string {
   return isClear(canvas) ? '#fff' : canvas
 }
 
+const FLOW_PARENTS = new Set(['block', 'flow-root', 'list-item'])
+
+/**
+ * Leaves out page content that starts below the screen, so it isn't copied:
+ * on a long page that copy is most of the wait. Only what can't move what's
+ * on screen goes: a block in plain top-to-bottom flow (not in a flex, grid,
+ * table or multi-column parent), not positioned itself, with some height
+ * (popup containers have none), and holding nothing fixed, sticky or
+ * absolutely placed that could show on screen. Measured against the page
+ * as it was when the copy began, in case the visitor scrolls meanwhile.
+ */
+function belowTheFold(foldInPage: number): (node: Node) => boolean {
+  const placed = new Set<Element>()
+  for (const element of document.body.querySelectorAll('*')) {
+    const { position } = getComputedStyle(element)
+    if (
+      position === 'fixed' ||
+      position === 'absolute' ||
+      position === 'sticky'
+    ) {
+      for (
+        let up = element.parentElement;
+        up && !placed.has(up);
+        up = up.parentElement
+      ) {
+        placed.add(up)
+      }
+      placed.add(element)
+    }
+  }
+  return node => {
+    if (!(node instanceof HTMLElement) || placed.has(node)) return false
+    const parent = node.parentElement
+    if (!parent || node === document.body) return false
+    const rect = node.getBoundingClientRect()
+    if (rect.height === 0) return false
+    // Its place in the page, wherever the page is scrolled to now.
+    if (rect.top + window.scrollY <= foldInPage) return false
+    const style = getComputedStyle(node)
+    if (style.position !== 'static' && style.position !== 'relative')
+      return false
+    const parentStyle = getComputedStyle(parent)
+    return (
+      FLOW_PARENTS.has(parentStyle.display) &&
+      parentStyle.columnCount === 'auto' &&
+      style.float === 'none'
+    )
+  }
+}
+
 /**
  * The visible part of the page, drawn from the page itself, without asking
  * the visitor for anything. `exclude` is the widget's own element, left out
@@ -59,22 +109,30 @@ export async function capturePage(
 ): Promise<HTMLCanvasElement> {
   await settle()
   const { innerWidth: width, innerHeight: height, scrollX, scrollY } = window
+  const skip = belowTheFold(scrollY + height)
   const isPrivate = (node: Node) =>
     node instanceof Element && node.matches(PRIVATE_FIELD)
-  return domToCanvas(document.documentElement, {
+  const { body } = document
+  const margin = getComputedStyle(body)
+  // Copy from <body>, not <html>: the copier shifts each child by its
+  // parent's scroll, and <html> holds the window's scroll, so that shift
+  // would land on <body> as a transform, doubling ours and dragging fixed
+  // sheets and headers away with it. <body> rarely scrolls itself.
+  return domToCanvas(body, {
     width,
     height,
     scale: Math.min(window.devicePixelRatio || 1, 2),
     backgroundColor: pageBackground(),
-    // Only what's on screen is drawn, so what lies below it isn't copied:
-    // on a long page that copy is most of the wait. Leaving it out moves
-    // nothing above it. Fixed and sticky parts are on screen by their box.
-    filter: node =>
-      node !== exclude &&
-      !(node instanceof Element && node.getBoundingClientRect().top > height),
+    filter: node => node !== exclude && !skip(node),
     // Shift the copy so the part on screen sits in the frame. A margin, not
-    // a transform: a transform on <html> would carry fixed headers with it.
-    style: { marginLeft: `${-scrollX}px`, marginTop: `${-scrollY}px` },
+    // a transform: a transform would carry fixed headers with it.
+    style: {
+      marginLeft: `${parseFloat(margin.marginLeft) - scrollX}px`,
+      marginTop: `${parseFloat(margin.marginTop) - scrollY}px`,
+      // A scroll lock (an open sheet) hides <body>'s overflow, which would
+      // clip the shifted copy to nothing.
+      overflow: 'visible',
+    },
     timeout: 8000,
     // Lists and panels scrolled inside the page show where they are.
     features: { restoreScrollPosition: true },

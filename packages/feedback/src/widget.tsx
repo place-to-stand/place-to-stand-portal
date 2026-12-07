@@ -61,11 +61,12 @@ export function FeedbackWidget({
   const [hidden, setHidden] = useState(false)
   const [popupRoot, setPopupRoot] = useState<HTMLElement | null>(null)
   const drag = usePanelDrag()
+  /** The site's own dialog won't let a floating panel keep focus. */
+  const [forceModal, setForceModal] = useState(false)
   const hostRef = useRef<HTMLElement | null>(null)
   /** Where focus was before the panel opened, to hand it back on close. */
   const returnFocus = useRef<HTMLElement | null>(null)
   const thumbs = useThumbs()
-  const formRef = useRef<HTMLFormElement>(null)
   /** The form's height as the report went, for the thank-you to shrink from. */
   const [sentFrom, setSentFrom] = useState<number | null>(null)
   const dark = useDark(colorScheme)
@@ -229,7 +230,7 @@ export function FeedbackWidget({
       dispatch({ kind: 'sendFailed', token, error: result.error })
       return
     }
-    setSentFrom(formRef.current?.offsetHeight ?? null)
+    setSentFrom(drag.element?.offsetHeight ?? null)
     // A cancel asked for while it went is moot now.
     setConfirmingCancel(false)
     dispatch({ kind: 'sent', token, id: result.id })
@@ -267,8 +268,9 @@ export function FeedbackWidget({
           // One floating layer from open to close: the thank-you takes the
           // form's place, where the visitor last moved it.
           <Layer
-            modal={false}
-            onEscape={() => view === 'form' && !confirmingCancel && close()}
+            modal={forceModal}
+            onFocusStolen={() => setForceModal(true)}
+            onEscape={() => view !== 'editing' && !confirmingCancel && close()}
           >
             {view === 'sent' ? (
               <SentPanel
@@ -293,7 +295,6 @@ export function FeedbackWidget({
                     hidden={view === 'editing' && !editorLeaving}
                     inert={view === 'editing'}
                     thumbRef={thumbs.ref}
-                    formRef={formRef}
                     drag={drag}
                     onAddShot={() => dispatch({ kind: 'tuck' })}
                     onAddImages={files => void addImages(files)}

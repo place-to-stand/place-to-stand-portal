@@ -77,7 +77,9 @@ export function SendFeedbackProvider({
   // opens it straight away instead of waiting for the download.
   useEffect(() => {
     if (!projectId) return
-    const load = () => void import('@placetostand/feedback')
+    // A failed download (offline, or a page from before a deploy) is no
+    // error: the widget loads again when it's opened.
+    const load = () => void import('@placetostand/feedback').catch(() => {})
     // Safari has no requestIdleCallback: a short wait does the same job.
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(load, { timeout: 5000 })
