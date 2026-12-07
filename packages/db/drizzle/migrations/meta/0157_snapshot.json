@@ -1,5 +1,5 @@
 {
-  "id": "f8b98c1a-4d05-4b24-9bc1-48ec21ed9b77",
+  "id": "79f4124e-c85b-4d81-8ed2-b8cf242a33c0",
   "prevId": "1da22e2e-e3cc-4051-980e-d28e3b39501e",
   "version": "7",
   "dialect": "postgresql",
@@ -5156,6 +5156,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "service_status": {
+          "name": "service_status",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cost_usd": {
           "name": "cost_usd",
           "type": "numeric(10, 4)",
@@ -9027,82 +9033,6 @@
           "value": "effective_from = date_trunc('month', effective_from)::date"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.user_view_preferences": {
-      "name": "user_view_preferences",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "view_key": {
-          "name": "view_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "settings": {
-          "name": "settings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_view_preferences_user_id_fkey": {
-          "name": "user_view_preferences_user_id_fkey",
-          "tableFrom": "user_view_preferences",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "user_view_preferences_user_view_key": {
-          "name": "user_view_preferences_user_view_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "view_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.users": {
