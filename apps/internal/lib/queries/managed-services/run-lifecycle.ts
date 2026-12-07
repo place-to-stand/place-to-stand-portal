@@ -103,7 +103,14 @@ export async function startRun(input: {
     const workflowRunId = await startRunnerRun(client, input.selection, since)
     await db
       .update(managedServiceRuns)
-      .set({ workflowRunId })
+      .set({
+        workflowRunId,
+        // What a changed-files scan was compared against ({}: nothing sent,
+        // so the runner reads the last 7 days); the runner adds the rest.
+        ...(code && codeScan === 'changes'
+          ? { scanTrace: { since: since ?? {} } }
+          : {}),
+      })
       .where(eq(managedServiceRuns.id, run.id))
     return { ok: true, runId: run.id }
   } catch (error) {
