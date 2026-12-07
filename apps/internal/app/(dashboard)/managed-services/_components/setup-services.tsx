@@ -6,13 +6,6 @@ import { Badge } from '@placetostand/ui/badge'
 import { BADGE_TINTS } from '@placetostand/ui/badge-tints'
 import { Button } from '@placetostand/ui/button'
 import { formatCalendarDate } from '@placetostand/ui/dates'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@placetostand/ui/select'
 
 import { useToast } from '@/components/ui/use-toast'
 import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
@@ -27,11 +20,10 @@ import {
   msTokenDue,
   msTokenReplaceBy,
   type MsContractSetup,
-  type MsReviewPolicy,
   type MsServiceState,
 } from '@/lib/managed-services/setup'
 
-import { saveReviewPolicy, testServiceConnection } from '../actions/contracts'
+import { testServiceConnection } from '../actions/contracts'
 import { ServiceTokenDialog } from './service-token-dialog'
 
 function StateBadge({ state }: { state: MsServiceState }) {
@@ -74,12 +66,7 @@ function ReplaceBadge({ savedAt }: { savedAt: string }) {
   )
 }
 
-const POLICY_LABELS: Record<MsReviewPolicy, string> = {
-  required: 'Required: an unapproved merge is a finding',
-  not_required: 'Not required: solo workflow',
-}
-
-/** The contract's services: one token each, tested, plus the review policy. */
+/** The contract's services: one token each, tested. */
 export function SetupServices({ setup }: { setup: MsContractSetup }) {
   const { toast } = useToast()
   const [editing, setEditing] = useState<MsService | null>(null)
@@ -103,17 +90,6 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
             }
           : { title: `${MS_SERVICES[service].label} works` }
       )
-    })
-
-  const setPolicy = (policy: string) =>
-    startTransition(async () => {
-      const result = await saveReviewPolicy({
-        contractId: setup.contractId,
-        policy,
-      })
-      if (result.error) {
-        toast({ title: result.error, variant: 'destructive' })
-      }
     })
 
   return (
@@ -173,25 +149,6 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
           )
         })}
       </ul>
-      <div className='flex flex-wrap items-center gap-2 pt-2 text-sm'>
-        <span className='font-medium'>Pull request reviews</span>
-        <Select
-          value={setup.reviewPolicy}
-          onValueChange={setPolicy}
-          disabled={pending}
-        >
-          <SelectTrigger className='w-80' aria-label='Pull request reviews'>
-            <SelectValue>{POLICY_LABELS[setup.reviewPolicy]}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(['required', 'not_required'] as const).map(p => (
-              <SelectItem key={p} value={p}>
-                {POLICY_LABELS[p]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
       {editing ? (
         <ServiceTokenDialog
           contractId={setup.contractId}

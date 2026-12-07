@@ -20,6 +20,11 @@ tests check this, and the Changelog check fails a pull request that changes the
 apps or the shared UI packages without a new line here, unless its description
 says `Changelog: none`.
 
+## Week of December 7, 2026
+
+- **Managed services:** a run's details show the reports run, the code scanned, who started it, the commits it read, what changed files compared against and verdicts reused.
+- **Managed services:** the Pull request reviews setting moved from Services to Findings in a contract's Setup.
+
 ## Week of November 30, 2026
 
 - **Managed services:** run reports and schedules pick areas (Code, Intrusion, Health; all three is a full report), and Code can scan changed files or the whole codebase.

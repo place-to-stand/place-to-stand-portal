@@ -2982,6 +2982,11 @@ export const managedServiceRuns = pgTable(
     // The scan's deep-dive verdicts with a fingerprint of what each read, sent
     // back with the next run so unchanged flags aren't judged again.
     verdicts: jsonb(),
+    // What the code scan actually did: `since` ({ "owner/repo": sha }) the
+    // portal sent for a changed-files scan, and from the runner each repo's
+    // comparison basis ("since abc1234", "last 7 days"; null: full scan) and
+    // how many deep-dive verdicts it reused. Null for runs before it.
+    scanTrace: jsonb('scan_trace'),
     costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
     costDetail: jsonb('cost_detail'),
     // While running: the runner's latest per-job progress.
