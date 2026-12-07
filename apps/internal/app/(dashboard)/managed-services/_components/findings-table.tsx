@@ -21,7 +21,18 @@ import { EmptyValue } from '@/components/table/empty-value'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import {
+  findingListColumns,
+  type FindingColumnId,
+} from '../_lib/findings-list-columns'
+import { ListColumnsMenu } from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import {
   MS_AREA_LABELS,
@@ -118,6 +129,7 @@ export function FindingsTable({
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
   const sort = parseSortParam(sortParam, SORT_FIELDS, DEFAULT_SORT)
+  const columns = useListColumns('managed-findings', findingListColumns())
 
   const rows = useMemo(() => {
     const filtered = findings.filter(
@@ -158,24 +170,6 @@ export function FindingsTable({
     )
   }, [area, findings, source, q, result, sort.direction, sort.field, status])
 
-  const sortHead = (
-    field: (typeof SORT_FIELDS)[number],
-    label: string,
-    className: string,
-    align?: 'right'
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sortParam}
-      defaultSort='status:asc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-      align={align}
-    >
-      {label}
-    </SortableTableHead>
-  )
-
   return (
     <>
       <FilterBar
@@ -191,6 +185,12 @@ export function FindingsTable({
         }
         showReset={hasActiveFilters}
         onReset={reset}
+        columns={
+          <ListColumnsMenu
+            view='managed-findings'
+            columns={findingListColumns()}
+          />
+        }
       >
         <FilterSelect
           value={status}
@@ -236,17 +236,16 @@ export function FindingsTable({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[64rem]'
+          {...listTableProps(columns, 0)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              {sortHead('title', 'Finding', '')}
-              {sortHead('source', 'Source', 'w-[15%]')}
-              {sortHead('severity', 'Severity', 'w-[12%]')}
-              {sortHead('result', 'Result', 'w-[11%]')}
-              {sortHead('status', 'Status', 'w-[13%]')}
-              {sortHead('seen', 'Runs', 'w-[7%]', 'right')}
-              {sortHead('last', 'Last seen', 'w-[12%]')}
+              <ListColumnHeads
+                columns={columns}
+                sort={sortParam}
+                defaultSort='status:asc'
+                onSortChange={next => update({ sort: next })}
+              />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -256,42 +255,12 @@ export function FindingsTable({
                 {...getClickableRowProps(() => open('finding', f.id))}
                 className={CLICKABLE_ROW_CLASS}
               >
-                <TableCell className='truncate font-medium' title={f.key}>
-                  {f.title}
-                </TableCell>
-                <TableCell
-                  className='text-muted-foreground truncate'
-                  label='Source'
-                >
-                  {msSourceLabel(f.key)}
-                </TableCell>
-                <TableCell>
-                  <MsSeverityBadge severity={f.severity} />
-                </TableCell>
-                <TableCell>
-                  <MsOccurrenceBadge kind={f.latestKind} />
-                </TableCell>
-                <TableCell>
-                  <MsFindingStatusBadge status={f.status} />
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Runs'>
-                  {f.timesSeen}
-                </TableCell>
-                <TableCell
-                  className='text-muted-foreground md:pl-4'
-                  label='Last seen'
-                >
-                  {f.lastSeenAt ? (
-                    formatRelativeTime(f.lastSeenAt)
-                  ) : (
-                    <EmptyValue />
-                  )}
-                </TableCell>
+                <ListColumnCells columns={columns} cells={CELLS} row={f} />
               </TableRow>
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className='p-4'>
+                <TableCell colSpan={columns.visible.length} className='p-4'>
                   <EmptyState
                     message={
                       findings.length === 0
@@ -307,4 +276,43 @@ export function FindingsTable({
       </div>
     </>
   )
+}
+
+/** One cell per column, keyed by column id. */
+const CELLS: ListCells<MsFindingRow, FindingColumnId> = {
+  title: f => (
+    <TableCell className='truncate font-medium' title={f.key}>
+      {f.title}
+    </TableCell>
+  ),
+  source: f => (
+    <TableCell className='text-muted-foreground truncate' label='Source'>
+      {msSourceLabel(f.key)}
+    </TableCell>
+  ),
+  severity: f => (
+    <TableCell>
+      <MsSeverityBadge severity={f.severity} />
+    </TableCell>
+  ),
+  result: f => (
+    <TableCell>
+      <MsOccurrenceBadge kind={f.latestKind} />
+    </TableCell>
+  ),
+  status: f => (
+    <TableCell>
+      <MsFindingStatusBadge status={f.status} />
+    </TableCell>
+  ),
+  seen: f => (
+    <TableCell className='text-right tabular-nums' label='Runs'>
+      {f.timesSeen}
+    </TableCell>
+  ),
+  last: f => (
+    <TableCell className='text-muted-foreground md:pl-4' label='Last seen'>
+      {f.lastSeenAt ? formatRelativeTime(f.lastSeenAt) : <EmptyValue />}
+    </TableCell>
+  ),
 }

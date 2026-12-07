@@ -1,5 +1,17 @@
 'use client'
 
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  ListColumnsMenu,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import {
+  reportListColumns,
+  type ReportColumnId,
+} from '../_lib/reports-list-columns'
 import { Fragment, useMemo } from 'react'
 
 import { formatCalendarDate } from '@placetostand/ui/dates'
@@ -104,6 +116,7 @@ export function ReportsTable({
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
   const sort = parseSortParam(sortParam, SORT_FIELDS, DEFAULT_SORT)
+  const columns = useListColumns('managed-reports', reportListColumns())
 
   const rows = useMemo(() => {
     const filtered = reports.filter(
@@ -137,24 +150,6 @@ export function ReportsTable({
     )
   }, [q, reports, sort.direction, sort.field, state])
 
-  const sortHead = (
-    field: (typeof SORT_FIELDS)[number],
-    label: string,
-    className: string,
-    align?: 'right'
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sortParam}
-      defaultSort='date:desc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-      align={align}
-    >
-      {label}
-    </SortableTableHead>
-  )
-
   return (
     <>
       <FilterBar
@@ -168,6 +163,12 @@ export function ReportsTable({
         activeFilterCount={state ? 1 : 0}
         showReset={hasActiveFilters}
         onReset={reset}
+        columns={
+          <ListColumnsMenu
+            view='managed-reports'
+            columns={reportListColumns()}
+          />
+        }
         aside={
           costs.length ? (
             <span className='text-muted-foreground text-sm tabular-nums'>
@@ -193,26 +194,24 @@ export function ReportsTable({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[56rem]'
+          {...listTableProps(columns)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              {sortHead('date', 'Date', 'w-[14%]')}
-              <TableHead className='w-[10%]'>
-                <span className='inline-flex items-center gap-1.5'>
-                  State
-                  <ReportStateHelp />
-                </span>
-              </TableHead>
-              {MS_AREA_VALUES.map(area => (
-                <Fragment key={area}>
-                  {sortHead(area, MS_AREA_LABELS[area], 'w-[11%]')}
-                </Fragment>
-              ))}
-              {sortHead('summary', 'Summary', '')}
-              {sortHead('items', 'Findings', 'w-[9%]', 'right')}
-              {sortHead('new', 'New', 'w-[6%]', 'right')}
-              {sortHead('cost', 'Cost', 'w-[8%]', 'right')}
+              <ListColumnHeads
+                columns={columns}
+                sort={sortParam}
+                defaultSort='date:desc'
+                onSortChange={next => update({ sort: next })}
+                headContent={{
+                  state: (
+                    <span className='inline-flex items-center gap-1.5'>
+                      State
+                      <ReportStateHelp />
+                    </span>
+                  ),
+                }}
+              />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -222,58 +221,12 @@ export function ReportsTable({
                 {...getClickableRowProps(() => open('run', r.id))}
                 className={CLICKABLE_ROW_CLASS}
               >
-                <TableCell className='font-medium'>
-                  {formatCalendarDate(r.startedAt, MS_TIMESTAMP_STYLE)}
-                </TableCell>
-                <TableCell label='State'>
-                  {r.state ? <MsReportStateBadge state={r.state} /> : null}
-                </TableCell>
-                {MS_AREA_VALUES.map(area => {
-                  const rating = areaRating(r, area)
-                  return (
-                    <TableCell key={area} label={MS_AREA_LABELS[area]}>
-                      {rating ? (
-                        <MsRatingBadge rating={rating} />
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
-                  )
-                })}
-                <TableCell
-                  className='text-muted-foreground truncate'
-                  title={r.reason ?? undefined}
-                >
-                  {r.status === 'RUNNING' ? (
-                    <RunProgressLine
-                      startedAt={r.startedAt}
-                      expectedMs={r.expectedMs}
-                      progress={r.progress}
-                    />
-                  ) : r.status === 'FAILED' ? (
-                    'Didn’t complete'
-                  ) : (
-                    (r.reason ?? <EmptyValue />)
-                  )}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Findings'>
-                  {r.items}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='New'>
-                  {r.newItems}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Cost'>
-                  {r.costUsd === null ? (
-                    <EmptyValue />
-                  ) : (
-                    formatCurrency(r.costUsd)
-                  )}
-                </TableCell>
+                <ListColumnCells columns={columns} cells={CELLS} row={r} />
               </TableRow>
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6 + MS_AREA_VALUES.length} className='p-4'>
+                <TableCell colSpan={columns.visible.length} className='p-4'>
                   <EmptyState
                     message={
                       reports.length === 0
@@ -289,4 +242,63 @@ export function ReportsTable({
       </div>
     </>
   )
+}
+
+function AreaCell({ report, area }: { report: MsRunRow; area: MsArea }) {
+  const rating = areaRating(report, area)
+  return (
+    <TableCell label={MS_AREA_LABELS[area]}>
+      {rating ? <MsRatingBadge rating={rating} /> : <EmptyValue />}
+    </TableCell>
+  )
+}
+
+/** One cell per column, keyed by column id (`reportListColumns`). */
+const CELLS: ListCells<MsRunRow, ReportColumnId> = {
+  date: r => (
+    <TableCell className='font-medium'>
+      {formatCalendarDate(r.startedAt, MS_TIMESTAMP_STYLE)}
+    </TableCell>
+  ),
+  state: r => (
+    <TableCell label='State'>
+      {r.state ? <MsReportStateBadge state={r.state} /> : null}
+    </TableCell>
+  ),
+  code: r => <AreaCell report={r} area='code' />,
+  intrusion: r => <AreaCell report={r} area='intrusion' />,
+  health: r => <AreaCell report={r} area='health' />,
+  summary: r => (
+    <TableCell
+      className='text-muted-foreground truncate'
+      title={r.reason ?? undefined}
+    >
+      {r.status === 'RUNNING' ? (
+        <RunProgressLine
+          startedAt={r.startedAt}
+          expectedMs={r.expectedMs}
+          progress={r.progress}
+        />
+      ) : r.status === 'FAILED' ? (
+        'Didn’t complete'
+      ) : (
+        (r.reason ?? <EmptyValue />)
+      )}
+    </TableCell>
+  ),
+  items: r => (
+    <TableCell className='text-right tabular-nums' label='Findings'>
+      {r.items}
+    </TableCell>
+  ),
+  new: r => (
+    <TableCell className='text-right tabular-nums' label='New'>
+      {r.newItems}
+    </TableCell>
+  ),
+  cost: r => (
+    <TableCell className='text-right tabular-nums' label='Cost'>
+      {r.costUsd === null ? <EmptyValue /> : formatCurrency(r.costUsd)}
+    </TableCell>
+  ),
 }

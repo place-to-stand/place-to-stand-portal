@@ -1,6 +1,11 @@
 'use client'
 
-import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  PointerEvent,
+  ReactNode,
+} from 'react'
 
 import { TableHead } from '@placetostand/ui/table'
 
@@ -37,8 +42,13 @@ type SortProps = {
  */
 export function ListColumnHeads<Id extends string>({
   columns,
+  headContent,
   ...sortProps
-}: { columns: ListColumnsState<Id> } & Partial<SortProps>) {
+}: {
+  columns: ListColumnsState<Id>
+  /** A header drawn as more than its label (a help button beside it). */
+  headContent?: Partial<Record<Id, ReactNode>>
+} & Partial<SortProps>) {
   return columns.visible.map(column => {
     const style: CSSProperties | undefined =
       column.currentWidth !== undefined
@@ -65,7 +75,7 @@ export function ListColumnHeads<Id extends string>({
           style={style}
           after={handle}
         >
-          {column.label}
+          {headContent?.[column.id] ?? column.label}
         </SortableTableHead>
       )
     }
@@ -79,7 +89,7 @@ export function ListColumnHeads<Id extends string>({
           column.align === 'right' && 'text-right'
         )}
       >
-        {column.label}
+        {headContent?.[column.id] ?? column.label}
         {handle}
       </TableHead>
     )
