@@ -112,26 +112,27 @@ export async function capturePage(
   const skip = belowTheFold(scrollY + height)
   const isPrivate = (node: Node) =>
     node instanceof Element && node.matches(PRIVATE_FIELD)
-  const { body } = document
-  const margin = getComputedStyle(body)
-  // Copy from <body>, not <html>: the copier shifts each child by its
-  // parent's scroll, and <html> holds the window's scroll, so that shift
-  // would land on <body> as a transform, doubling ours and dragging fixed
-  // sheets and headers away with it. <body> rarely scrolls itself.
-  return domToCanvas(body, {
+  const bodyMoves = getComputedStyle(document.body).transform !== 'none'
+  return domToCanvas(document.documentElement, {
     width,
     height,
     scale: Math.min(window.devicePixelRatio || 1, 2),
     backgroundColor: pageBackground(),
     filter: node => node !== exclude && !skip(node),
     // Shift the copy so the part on screen sits in the frame. A margin, not
-    // a transform: a transform would carry fixed headers with it.
-    style: {
-      marginLeft: `${parseFloat(margin.marginLeft) - scrollX}px`,
-      marginTop: `${parseFloat(margin.marginTop) - scrollY}px`,
-      // A scroll lock (an open sheet) hides <body>'s overflow, which would
-      // clip the shifted copy to nothing.
-      overflow: 'visible',
+    // a transform: a transform on <html> would carry fixed headers with it.
+    style: { marginLeft: `${-scrollX}px`, marginTop: `${-scrollY}px` },
+    onCloneNode: cloned => {
+      // The copier also shifts each element by its parent's scroll, and
+      // <html> holds the window's: that lands on <body> as a transform,
+      // doubling the margin above and dragging fixed sheets and headers
+      // away. Take it off again (unless <body> had one of its own).
+      if (bodyMoves || !(cloned instanceof HTMLElement)) return
+      for (const child of cloned.children) {
+        if (child instanceof HTMLElement && child.tagName === 'BODY') {
+          child.style.transform = ''
+        }
+      }
     },
     timeout: 8000,
     // Lists and panels scrolled inside the page show where they are.

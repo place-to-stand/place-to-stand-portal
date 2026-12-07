@@ -62,7 +62,9 @@ export function FeedbackWidget({
   const [popupRoot, setPopupRoot] = useState<HTMLElement | null>(null)
   const drag = usePanelDrag()
   /** The site's own dialog won't let a floating panel keep focus. */
-  const [forceModal, setForceModal] = useState(false)
+  /** The open a site's focus trap forced modal; the next open floats again. */
+  const [forcedOpen, setForcedOpen] = useState<number | null>(null)
+  const forceModal = forcedOpen === state.token
   const hostRef = useRef<HTMLElement | null>(null)
   /** Where focus was before the panel opened, to hand it back on close. */
   const returnFocus = useRef<HTMLElement | null>(null)
@@ -269,7 +271,8 @@ export function FeedbackWidget({
           // form's place, where the visitor last moved it.
           <Layer
             modal={forceModal}
-            onFocusStolen={() => setForceModal(true)}
+            onFocusStolen={() => setForcedOpen(state.token)}
+            onDismissed={close}
             onEscape={() => view !== 'editing' && !confirmingCancel && close()}
           >
             {view === 'sent' ? (

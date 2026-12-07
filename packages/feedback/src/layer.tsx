@@ -2,7 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 /**
  * The open widget sits in the browser's top layer, above anything the site
- * draws, including sheets and dialogs it opens later.
+ * draws, including sheets it opens later (but not a native modal `<dialog>`
+ * or popover the site opens after it, which the browser puts on top).
  *
  * The panel floats (`modal={false}`): the page stays usable around and under
  * it, so the visitor can open the screens that tell the story. Clicking the
@@ -98,6 +99,9 @@ function FloatingLayer({
   )
 }
 
+const SITE_DIALOG =
+  '[aria-modal="true"], dialog[open], [role="dialog"], [role="alertdialog"]'
+
 const FOCUSABLE =
   'input, textarea, select, button, [contenteditable], [tabindex]'
 
@@ -116,7 +120,10 @@ function watchFocus(layer: HTMLElement, onFocusStolen?: () => void) {
       root.activeElement === null &&
       now !== null &&
       now !== document.body &&
-      now !== root.host
+      now !== root.host &&
+      // Only a dialog of the site's own takes focus back like that; a page
+      // field or menu trigger getting focus is the visitor moving on.
+      now.closest(SITE_DIALOG) !== null
     ) {
       onFocusStolen?.()
     }
