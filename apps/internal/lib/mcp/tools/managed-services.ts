@@ -90,7 +90,7 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'list_managed_runs',
     title: 'List managed-services runs',
     description:
-      'A contract’s runs, newest first: each covers some areas (code, intrusion, health; all three is a full report, with a combined report), with its status, rating, cost and how many items it raised. Older runs name a job instead (status, log_trace, security_scan). get_managed_run returns a run’s report and items.',
+      'A contract’s runs, newest first: each covers some areas (code, intrusion, health; all three is a full report, with a combined report), with its status, rating, cost and how many items it raised. Older runs name a job instead (status, log_trace, security_scan). For the latest full report, each area’s findings and flagged counts are what’s open now from any report, and inRun is what that report itself found. get_managed_run returns a run’s report and items.',
     effect: 'read',
     input: {
       contract: contractSlug,

@@ -82,6 +82,11 @@ export type MsAreaSummary = {
   flagged: number
   /** Services the area couldn't reach, which makes it Yellow. */
   unreachable: string[]
+  /**
+   * The latest report's own counts. Its `findings` and `flagged` are what's
+   * open now, from any report; these are what this report found.
+   */
+  inRun?: { findings: number; flagged: number }
 }
 
 export type MsAreaItem = {
@@ -160,4 +165,21 @@ export function msAreaSummaries(
       unreachable,
     }
   })
+}
+
+/**
+ * A report's areas: live (graded and counted from what's open now) for the
+ * latest report, with its own counts kept in `inRun`; otherwise as it ran.
+ */
+export function msReportAreas(
+  jobs: Parameters<typeof msAreaSummaries>[0],
+  own: readonly MsAreaItem[],
+  liveItems: readonly MsAreaItem[] | null
+): MsAreaSummary[] {
+  const mine = msAreaSummaries(jobs, own)
+  if (!liveItems) return mine
+  return msAreaSummaries(jobs, liveItems, { live: true }).map((a, i) => ({
+    ...a,
+    inRun: { findings: mine[i].findings, flagged: mine[i].flagged },
+  }))
 }
