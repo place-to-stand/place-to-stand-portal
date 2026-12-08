@@ -156,11 +156,13 @@ export function RunReport({ run }: { run: MsRunDetail }) {
         {run.state === 'NEW' ? <StartReview runId={run.id} /> : null}
         {run.live ? (
           <p className='text-muted-foreground text-xs'>
-            Latest report: its grade follows the findings’ current decisions.
+            Ratings update as findings are decided. Fixed findings resolve in
+            the next scan.
           </p>
         ) : run.state === 'STALE' ? (
           <p className='text-muted-foreground text-xs'>
-            Stale: a newer report replaced it. Its grade is as it ran.
+            Stale report. A newer one replaced it, so its rating stays as it
+            ran.
           </p>
         ) : null}
       </SheetSection>
