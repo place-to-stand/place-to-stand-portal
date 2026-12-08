@@ -4,6 +4,7 @@ import type { FeedbackType } from './constants'
 export const FEEDBACK_STATES = [
   'new',
   'task',
+  'done',
   'closed',
   'spam',
   'not_spam',

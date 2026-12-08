@@ -50,7 +50,8 @@ The first is taken as the panel opens. **Add screenshot** puts the panel away
 and shows a small bar at the bottom of the page, above everything else
 (dialogs and sheets included), so the visitor can get the page ready, take the
 next one and repeat: one report can show each step of a flow. Images can also
-be pasted into the message box or dropped on the panel. Password fields, card
+be pasted into the message box or dropped anywhere on the panel; files that
+aren't images are refused with a message. Removing a picture asks first. Password fields, card
 fields and anything marked `data-feedback-private` are blurred. Pictures are
 only sent with the report, each sized so all six fit in one request. Where the
 page can't be drawn, "Capture screen" asks the browser for a screen capture

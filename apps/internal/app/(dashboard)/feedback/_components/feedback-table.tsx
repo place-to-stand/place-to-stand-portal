@@ -43,6 +43,7 @@ import {
 import { archiveFeedback, restoreFeedback } from '../actions'
 import { bulkCloseFeedback } from '../actions/bulk-close'
 import { FeedbackSheet } from './feedback-sheet'
+import { useFeedbackSort } from './feedback-sort-head'
 import { FeedbackTableRow } from './feedback-table-row'
 
 type FeedbackTableProps = {
@@ -187,6 +188,8 @@ export function FeedbackTable({
     feedbackListColumns({ mode, showProject })
   )
 
+  const sortProps = useFeedbackSort(basePath)
+
   return (
     <div className='space-y-4'>
       {showNotFound && selectedValue ? (
@@ -204,7 +207,7 @@ export function FeedbackTable({
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                <ListColumnHeads columns={columns} />
+                <ListColumnHeads columns={columns} {...sortProps} />
                 {mode === 'archive' ? (
                   <TableHead className='w-20 text-right'>Actions</TableHead>
                 ) : null}

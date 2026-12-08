@@ -1,6 +1,7 @@
 import { firstParam, type RawSearchParams } from '@/lib/pagination/params'
 
 import { isFeedbackType } from './constants'
+import { parseFeedbackSort } from './sort'
 import { FEEDBACK_STATES, type FeedbackState } from './types'
 
 export function isFeedbackState(value: unknown): value is FeedbackState {
@@ -19,5 +20,6 @@ export function parseFeedbackListParams(params: RawSearchParams) {
     type: isFeedbackType(type) ? type : undefined,
     state: isFeedbackState(state) ? state : undefined,
     search: firstParam(params.q)?.trim() || undefined,
+    sort: parseFeedbackSort(firstParam(params.sort)),
   }
 }

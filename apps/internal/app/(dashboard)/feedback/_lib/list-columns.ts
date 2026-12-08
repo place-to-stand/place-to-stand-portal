@@ -22,13 +22,31 @@ export function feedbackListColumns({
   showProject: boolean
 }) {
   return listColumnsFor<FeedbackColumnId>([
-    { id: 'received', label: 'Received', width: 112, pinned: true },
-    { id: 'type', label: 'Type', width: 104 },
-    { id: 'message', label: 'Message' },
-    { id: 'project', label: 'Project', width: 160, show: showProject },
-    { id: 'from', label: 'From', width: 160 },
-    { id: 'state', label: 'State', width: 120 },
-    { id: 'archived', label: 'Archived', width: 112, show: mode === 'archive' },
+    {
+      id: 'received',
+      sort: 'received',
+      label: 'Received',
+      width: 112,
+      pinned: true,
+    },
+    { id: 'type', sort: 'type', label: 'Type', width: 104 },
+    { id: 'message', sort: 'message', label: 'Message' },
+    {
+      id: 'project',
+      sort: 'project',
+      label: 'Project',
+      width: 160,
+      show: showProject,
+    },
+    { id: 'from', sort: 'from', label: 'From', width: 160 },
+    { id: 'state', sort: 'state', label: 'State', width: 120 },
+    {
+      id: 'archived',
+      sort: 'archived',
+      label: 'Archived',
+      width: 112,
+      show: mode === 'archive',
+    },
   ])
 }
 

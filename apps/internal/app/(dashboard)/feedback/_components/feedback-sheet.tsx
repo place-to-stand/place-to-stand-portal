@@ -218,7 +218,7 @@ export function FeedbackSheet({
           }
           // A task's footer would be empty: its card opens the task.
           footer={
-            archived || state !== 'task' ? (
+            archived || (state !== 'task' && state !== 'done') ? (
               <FeedbackSheetFooter
                 state={state}
                 archived={archived}

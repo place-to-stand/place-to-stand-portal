@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 import { drawMarks, labelSize, type Mark, type Tool } from './annotate'
@@ -142,7 +142,9 @@ export function Editor({
   const undo = () => !busy() && history.undo() && setSelected(null)
   const redo = () => !busy() && history.redo() && setSelected(null)
 
-  useEffect(() => {
+  // Drawn before the browser paints, so the editor never shows a blank
+  // canvas and its opening zoom starts with the picture already drawn.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return
@@ -230,7 +232,7 @@ export function Editor({
       <div
         ref={backdropRef}
         data-backdrop=''
-        className='absolute inset-0 bg-black/95 backdrop-blur-md'
+        className='absolute inset-0 bg-black/95'
       />
       <EditorToolbar
         ref={toolbarRef}

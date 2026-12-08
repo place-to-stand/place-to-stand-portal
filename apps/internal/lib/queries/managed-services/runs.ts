@@ -17,7 +17,7 @@ import type {
   MsRunProgress,
   MsRunRow,
 } from '@/lib/managed-services/types'
-import { msAreaSummaries } from '@/lib/managed-services/areas'
+import { msReportAreas } from '@/lib/managed-services/areas'
 import {
   msLatestReportId,
   msReportState,
@@ -113,10 +113,11 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
     expectedMs: r.status === 'RUNNING' ? (expected.get(r.kind) ?? null) : null,
     kind: r.kind as MsRunKind,
     jobs: r.jobs as MsRunJob[],
-    areas:
-      r.id === latestId
-        ? msAreaSummaries(r.jobs as MsRunJob[], liveItems, { live: true })
-        : msAreaSummaries(r.jobs as MsRunJob[], areaItems.get(r.id) ?? []),
+    areas: msReportAreas(
+      r.jobs as MsRunJob[],
+      areaItems.get(r.id) ?? [],
+      r.id === latestId ? liveItems : null
+    ),
     state:
       r.kind === 'full_report'
         ? msReportState(
@@ -226,9 +227,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
           )
         : null,
     live,
-    areas: live
-      ? msAreaSummaries(r.jobs as MsRunJob[], liveItems, { live: true })
-      : msAreaSummaries(r.jobs as MsRunJob[], items),
+    areas: msReportAreas(r.jobs as MsRunJob[], items, live ? liveItems : null),
     review: review.map(f => ({ ...f, inRun: inRun.has(f.id) })),
   }
 }

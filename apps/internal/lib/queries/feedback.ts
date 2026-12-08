@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { alias } from 'drizzle-orm/pg-core'
 import {
   and,
   count,
@@ -15,13 +14,7 @@ import {
 } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
-import {
-  companies,
-  feedbackReports,
-  projects,
-  tasks,
-  users,
-} from '@/lib/db/schema'
+import { companies, feedbackReports, projects, tasks } from '@/lib/db/schema'
 import {
   readConsoleLog,
   type ConsoleLogEntry,
@@ -33,6 +26,20 @@ import type {
   FeedbackState,
 } from '@/lib/feedback/types'
 import { createSearchPattern } from '@/lib/pagination/cursor'
+import type { ParsedSort } from '@/lib/pagination/sort'
+import {
+  DEFAULT_FEEDBACK_SORT,
+  type FeedbackSortField,
+} from '@/lib/feedback/sort'
+
+import {
+  feedbackSortKeys,
+  handler,
+  reporter,
+  reporterEmailSql,
+  reporterNameSql,
+  taskDoneSql,
+} from './feedback-columns'
 import { personAvatarOf, personNameOf } from '@pts/db/names'
 import type { NewFeedbackReport } from '@pts/db/types'
 
@@ -45,19 +52,6 @@ export type FeedbackFilters = {
   /** Message, page, reporter name or email, project name. */
   search?: string
 }
-
-const reporter = alias(users, 'feedback_reporter')
-const handler = alias(users, 'feedback_handler')
-
-/** The reporter's name: their person's when signed in, else what they typed. */
-const reporterNameSql = sql<string | null>`coalesce(${personNameOf(
-  'feedback_reporter'
-)}, ${feedbackReports.reporterName})`
-
-/** The reporter's email: their sign-in's when signed in, else what they typed. */
-const reporterEmailSql = sql<
-  string | null
->`coalesce(${reporter.email}, ${feedbackReports.reporterEmail})`
 
 /**
  * New: nobody has handled it. Not closed, not spam, not a task (the list
@@ -88,7 +82,15 @@ function buildFilters({
     state === 'task'
       ? and(
           isNotNull(feedbackReports.taskId),
-          isNull(feedbackReports.spamReason)
+          isNull(feedbackReports.spamReason),
+          sql`not (${taskDoneSql})`
+        )
+      : undefined,
+    state === 'done'
+      ? and(
+          isNotNull(feedbackReports.taskId),
+          isNull(feedbackReports.spamReason),
+          taskDoneSql
         )
       : undefined,
     state === 'closed'
@@ -200,19 +202,35 @@ function countRecords(where: SQL | undefined) {
     .select({ value: count() })
     .from(feedbackReports)
     .innerJoin(projects, eq(projects.id, feedbackReports.projectId))
+    .leftJoin(tasks, eq(tasks.id, feedbackReports.taskId))
     .leftJoin(reporter, eq(reporter.id, feedbackReports.reporterUserId))
     .where(where)
 }
 
 export async function listFeedbackReports(
   filters: FeedbackFilters,
-  { limit, offset }: { limit: number; offset: number }
+  {
+    limit,
+    offset,
+    sort = DEFAULT_FEEDBACK_SORT,
+  }: {
+    limit: number
+    offset: number
+    sort?: ParsedSort<FeedbackSortField>
+  }
 ): Promise<FeedbackReportRecord[]> {
-  return selectRecords()
-    .where(buildFilters(filters))
-    .orderBy(desc(feedbackReports.createdAt), desc(feedbackReports.id))
-    .limit(limit)
-    .offset(offset)
+  return (
+    selectRecords()
+      .where(buildFilters(filters))
+      // Newest first, then the id, break ties, so offset pages stay stable.
+      .orderBy(
+        ...feedbackSortKeys(sort),
+        desc(feedbackReports.createdAt),
+        desc(feedbackReports.id)
+      )
+      .limit(limit)
+      .offset(offset)
+  )
 }
 
 export async function countFeedbackReports(

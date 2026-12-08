@@ -73,13 +73,17 @@ export function SendFeedbackProvider({
   useEffect(() => {
     if (projectId) installFeedbackDiagnostics()
   }, [projectId])
-  // The widget's code is fetched once the page is idle, so the first click
-  // opens it straight away instead of waiting for the download.
+  // The widget is fetched and set up, closed, once the page is idle, so the
+  // first click only has to open it: no download, no first-time setup.
   useEffect(() => {
     if (!projectId) return
     // A failed download (offline, or a page from before a deploy) is no
     // error: the widget loads again when it's opened.
-    const load = () => void import('@placetostand/feedback').catch(() => {})
+    const load = () =>
+      void import('@placetostand/feedback').then(
+        () => setLoaded(true),
+        () => {}
+      )
     // Safari has no requestIdleCallback: a short wait does the same job.
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(load, { timeout: 5000 })

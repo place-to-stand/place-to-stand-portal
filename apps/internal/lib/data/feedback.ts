@@ -5,7 +5,9 @@ import { cache } from 'react'
 import type { AppUser } from '@/lib/auth/session'
 import { assertCan } from '@/lib/auth/permissions'
 import { NotFoundError } from '@/lib/errors/http'
+import type { FeedbackSortField } from '@/lib/feedback/sort'
 import type { FeedbackReportRecord } from '@/lib/feedback/types'
+import type { ParsedSort } from '@/lib/pagination/sort'
 import {
   countFeedbackReports,
   countNewFeedbackReports,
@@ -34,8 +36,13 @@ export const fetchFeedbackReports = cache(
     {
       page,
       pageSize,
+      sort,
       ...filters
-    }: FeedbackFilters & { page: number; pageSize: number }
+    }: FeedbackFilters & {
+      page: number
+      pageSize: number
+      sort?: ParsedSort<FeedbackSortField>
+    }
   ): Promise<FeedbackPage> => {
     assertCan(user, 'feedback.manage')
 
@@ -47,6 +54,7 @@ export const fetchFeedbackReports = cache(
       listFeedbackReports(filters, {
         limit: pageSize,
         offset: (page - 1) * pageSize,
+        sort,
       }),
       countFeedbackReports(filters),
       countFeedbackReports(tabFilters),

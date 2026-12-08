@@ -25,6 +25,7 @@ const TYPE_OPTIONS = FEEDBACK_TYPES.map(type => ({
 const STATE_OPTIONS: { value: FeedbackState; label: string }[] = [
   { value: 'new', label: 'New only' },
   { value: 'task', label: 'Turned into tasks' },
+  { value: 'done', label: 'Task done' },
   { value: 'closed', label: 'Closed' },
   { value: 'not_spam', label: 'Hide spam' },
   { value: 'spam', label: 'Spam only' },

@@ -33,8 +33,8 @@ import { RunReport } from './run-report'
 import { RunTraceDetails } from './run-trace'
 
 /**
- * The run's Vercel Workflows page, once the runner confirms it still has
- * its data; null until then, and for good once retention deleted it.
+ * The run's Vercel Workflows page once the check comes back; null until
+ * then, and for good once the runner reports retention deleted it.
  */
 function useWorkflowRunUrl(
   workflowRunId: string | null,
