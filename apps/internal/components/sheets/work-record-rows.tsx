@@ -21,6 +21,7 @@ export function TaskRecordRow({
   actions,
   openable = true,
   className,
+  archived,
 }: RowExtras & {
   task: {
     id: string
@@ -46,6 +47,7 @@ export function TaskRecordRow({
       }
       actions={actions}
       className={className}
+      archived={archived}
     />
   )
 }
@@ -57,6 +59,7 @@ export function FeedbackRecordRow({
   actions,
   openable = true,
   className,
+  archived,
 }: RowExtras & {
   report: { id: string; message: string; description?: string | null }
 }) {
@@ -70,6 +73,7 @@ export function FeedbackRecordRow({
       openLabel={`Open feedback ${report.message}`}
       actions={actions}
       className={className}
+      archived={archived}
     />
   )
 }
@@ -81,6 +85,7 @@ export function SubmissionRecordRow({
   actions,
   openable = true,
   className,
+  archived,
 }: RowExtras & {
   submission: { id: string; title: string; description?: string | null }
 }) {
@@ -94,6 +99,7 @@ export function SubmissionRecordRow({
       openLabel={`Open submission ${submission.title}`}
       actions={actions}
       className={className}
+      archived={archived}
     />
   )
 }

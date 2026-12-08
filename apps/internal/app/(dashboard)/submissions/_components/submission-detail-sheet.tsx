@@ -781,6 +781,7 @@ export function SubmissionDetailSheet({
                 <EntityList title='Linked lead' isEmpty={false} emptyMessage=''>
                   <LeadRecordRow
                     lead={displaySubmission.lead}
+                    archived={displaySubmission.lead.archived}
                     note={
                       displaySubmission.lead.archived ? 'Archived' : undefined
                     }

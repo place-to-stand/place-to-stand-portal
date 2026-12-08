@@ -30,6 +30,8 @@ export type RowExtras = {
   /** False when the viewer can't open this record (non-admins and clients). */
   openable?: boolean
   className?: string
+  /** An archived record: the card dims like an archived list row. */
+  archived?: boolean
   /** Removed in this sheet, goes on Save: shows Pending removal and Undo. */
   pendingRemoval?: ComponentProps<typeof SheetRecordRow>['pendingRemoval']
 }
@@ -43,6 +45,7 @@ export function ContactRecordRow({
   fields,
   openable = true,
   className,
+  archived,
   pendingRemoval,
 }: RowExtras & {
   /** Shown after the name, e.g. the portal-account mark. */
@@ -82,6 +85,7 @@ export function ContactRecordRow({
       actions={actions}
       fields={fields}
       className={className}
+      archived={archived}
       pendingRemoval={pendingRemoval}
     />
   )
@@ -96,6 +100,7 @@ export function CompanyRecordRow({
   fields,
   openable = true,
   className,
+  archived,
   pendingRemoval,
 }: RowExtras & {
   company: { id: string; name: string }
@@ -124,6 +129,7 @@ export function CompanyRecordRow({
       actions={actions}
       fields={fields}
       className={className}
+      archived={archived}
       pendingRemoval={pendingRemoval}
     />
   )
@@ -135,6 +141,7 @@ export function LeadRecordRow({
   actions,
   openable = true,
   className,
+  archived,
   pendingRemoval,
 }: RowExtras & {
   lead: {
@@ -155,6 +162,7 @@ export function LeadRecordRow({
       badge={<LeadStatusBadge status={lead.status} />}
       actions={actions}
       className={className}
+      archived={archived}
       pendingRemoval={pendingRemoval}
     />
   )
@@ -166,6 +174,7 @@ export function ProjectRecordRow({
   note,
   actions,
   className,
+  archived,
   pendingRemoval,
 }: Omit<RowExtras, 'openable'> & {
   project: {
@@ -192,6 +201,7 @@ export function ProjectRecordRow({
       badge={<ProjectStatusBadge status={project.status} />}
       actions={actions}
       className={className}
+      archived={archived}
       pendingRemoval={pendingRemoval}
     />
   )
@@ -203,6 +213,7 @@ export function InvoiceRecordRow({
   actions,
   openable = true,
   className,
+  archived,
   pendingRemoval,
 }: RowExtras & {
   invoice: {
@@ -235,6 +246,7 @@ export function InvoiceRecordRow({
       }
       actions={actions}
       className={className}
+      archived={archived}
       pendingRemoval={pendingRemoval}
     />
   )
@@ -251,6 +263,7 @@ export function HourBlockRecordRow({
   actions,
   openable = true,
   className,
+  archived,
   pendingRemoval,
 }: RowExtras & {
   hourBlock: {
@@ -277,6 +290,7 @@ export function HourBlockRecordRow({
       openLabel={`Open hour block ${title}`}
       actions={actions}
       className={className}
+      archived={archived}
       pendingRemoval={pendingRemoval}
     />
   )
