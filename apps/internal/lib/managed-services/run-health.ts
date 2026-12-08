@@ -9,12 +9,18 @@
 export type MsIncomplete = {
   area: string
   part: string
-  /** e.g. "Code: GitHub activity". */
+  /** The check's name: "Code scan", "GitHub activity", "Health". */
   label: string
-  /** Plain words: what went wrong. */
+  /** A short phrase: "AI answer unreadable", "Timed out". */
   reason: string
   /** It ran, but not all of it. */
   partial: boolean
+  /** What a partial run left out: "summary", "shipped list". */
+  skipped: string[]
+  /** Its earlier findings stay open this run. */
+  keepsOpen: boolean
+  /** The raw error, when it failed with one. */
+  detail: string
 }
 
 export type MsServiceState = 'operational' | 'degraded' | 'outage' | 'unknown'
@@ -45,13 +51,24 @@ export function msIncompleteOf(jobs: unknown): MsIncomplete[] {
   if (!Array.isArray(jobs)) return []
   return jobs.flatMap(j =>
     isObject(j) && Array.isArray(j.incomplete)
-      ? j.incomplete.filter(isObject).map(x => ({
-          area: text(x.area),
-          part: text(x.part),
-          label: text(x.label) || text(x.part) || 'A check',
-          reason: text(x.reason) || 'it failed without saying why',
-          partial: x.partial === true,
-        }))
+      ? j.incomplete.filter(isObject).map(x => {
+          const partial = x.partial === true
+          return {
+            area: text(x.area),
+            part: text(x.part),
+            // Runs before short labels named the area too ("Code: Code scan").
+            label:
+              text(x.label).replace(/^Code: /, '') || text(x.part) || 'A check',
+            reason: text(x.reason) || 'Failed',
+            partial,
+            skipped: Array.isArray(x.skipped)
+              ? x.skipped.map(text).filter(Boolean)
+              : [],
+            keepsOpen:
+              typeof x.keepsOpen === 'boolean' ? x.keepsOpen : !partial,
+            detail: text(x.detail),
+          }
+        })
       : []
   )
 }
