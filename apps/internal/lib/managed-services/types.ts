@@ -30,6 +30,9 @@ export type MsFindingStatus =
 /** What one run said about a finding: confirmed, flagged (unconfirmed) or dismissed. */
 export type MsOccurrenceKind = 'FINDING' | 'FLAGGED' | 'DISMISSED'
 
+/** Where a finding was found, and a link to it (GitHub, Vercel, Supabase) when we have one. */
+export type MsFoundIn = { label: string; href?: string }
+
 export type MsApp = {
   projectId: string
   name: string
@@ -173,7 +176,7 @@ export type MsFindingDetail = MsFindingRow & {
   projects: { id: string; name: string }[]
   suggestedProjectId: string | null
   /** Where it was found: the repo, or the service and its project. */
-  foundIn: string | null
+  foundIn: MsFoundIn | null
   history: {
     runId: string
     runKind: MsRunKind

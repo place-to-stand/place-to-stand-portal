@@ -3,7 +3,7 @@ import { escapeHtml } from '@/lib/cli/markdown'
 import { MS_AREA_LABELS, msFindingArea } from './areas'
 import { msFindingRef } from './constants'
 import { MS_SOURCE_LABELS, msSourceLabel } from './run-areas'
-import type { MsApp, MsFindingDetail } from './types'
+import type { MsApp, MsFindingDetail, MsFoundIn } from './types'
 
 /** Turning a finding into a task: which project it goes on, and what it says. */
 
@@ -39,27 +39,58 @@ export function findingProjectId(apps: MsApp[], key: string): string | null {
 }
 
 /**
+ * A project's dashboard link as saved when it was linked to the project
+ * (`buildVercelProjectUrl`, `buildSupabaseProjectUrl`). A Vercel link saved
+ * without a team or user is bare https://vercel.com, which isn't the project,
+ * so it doesn't count.
+ */
+const dashboardUrl = (url: string | undefined) => {
+  if (!url) return undefined
+  try {
+    const { protocol, pathname } = new URL(url)
+    return protocol === 'https:' && pathname.length > 1 ? url : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const GITHUB_REPO = /^[\w.-]+\/[\w.-]+$/
+
+/**
  * Where a finding was found, from the same key: the repo ("owner/repo") for
  * code scans and GitHub activity, else the service and its project name
- * ("Supabase: place-to-stand"). Null when the key names neither, or a
- * Supabase ref no app on the contract has.
+ * ("Supabase: place-to-stand"). Links to the repo on GitHub or the project's
+ * Vercel or Supabase dashboard when we have it; PostHog stays text. Null when
+ * the key names neither, or a Supabase ref no app on the contract has.
  */
-export function findingFoundIn(apps: MsApp[], key: string): string | null {
+export function findingFoundIn(apps: MsApp[], key: string): MsFoundIn | null {
   const [service = '', entity = ''] = key.split(':')
   if (!entity) return null
   if (service === 'scan' && entity.startsWith('supabase-')) {
     const ref = entity.slice('supabase-'.length)
-    const name = apps.flatMap(a => a.supabase).find(s => s.ref === ref)?.name
-    return name ? `${MS_SOURCE_LABELS.supabase}: ${name}` : null
+    const project = apps.flatMap(a => a.supabase).find(s => s.ref === ref)
+    return project
+      ? {
+          label: `${MS_SOURCE_LABELS.supabase}: ${project.name}`,
+          href: dashboardUrl(project.url),
+        }
+      : null
   }
-  if (service === 'scan' || service === 'status')
-    return entity.includes('/') ? entity : null
+  if (service === 'scan' || service === 'status') {
+    if (!entity.includes('/')) return null
+    return GITHUB_REPO.test(entity)
+      ? { label: entity, href: `https://github.com/${entity}` }
+      : { label: entity }
+  }
   if (service !== 'vercel' && service !== 'supabase' && service !== 'posthog')
     return null
-  const name = apps
-    .flatMap((a): { name: string }[] => a[service])
-    .find(p => slug(p.name) === entity)?.name
-  return `${MS_SOURCE_LABELS[service]}: ${name ?? entity}`
+  const project = apps
+    .flatMap((a): { name: string; url?: string }[] => a[service])
+    .find(p => slug(p.name) === entity)
+  return {
+    label: `${MS_SOURCE_LABELS[service]}: ${project?.name ?? entity}`,
+    href: dashboardUrl(project?.url),
+  }
 }
 
 const paragraphs = (text: string) =>

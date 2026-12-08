@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { findingProjectId, findingTaskDraft } from './finding-task.ts'
+import {
+  findingFoundIn,
+  findingProjectId,
+  findingTaskDraft,
+} from './finding-task.ts'
 import type { MsApp } from './types.ts'
 
 const app = (over: Partial<MsApp>): MsApp => ({
@@ -20,9 +24,20 @@ const APPS = [
     name: 'Portal',
     repos: ['pts/portal'],
     vercel: [
-      { id: 'prj_1', name: 'place-to-stand-portal', url: '', teamId: null },
+      {
+        id: 'prj_1',
+        name: 'place-to-stand-portal',
+        url: 'https://vercel.com/pts/place-to-stand-portal',
+        teamId: null,
+      },
     ],
-    supabase: [{ ref: 'abc', name: 'portal', url: '' }],
+    supabase: [
+      {
+        ref: 'abc',
+        name: 'portal',
+        url: 'https://supabase.com/dashboard/project/abc',
+      },
+    ],
   }),
   app({ projectId: 'site', name: 'Website', repos: ['pts/site'] }),
 ]
@@ -69,4 +84,41 @@ test('the draft escapes the runner’s text and links back', () => {
   assert.doesNotMatch(draft.description, /<script>/)
   assert.match(draft.description, /Severity: needs review/)
   assert.match(draft.description, /findings\?finding=1/)
+})
+
+test('found in links the repo or service project when it can', () => {
+  assert.deepEqual(findingFoundIn(APPS, 'scan:pts/site:ci-untrusted'), {
+    label: 'pts/site',
+    href: 'https://github.com/pts/site',
+  })
+  assert.deepEqual(findingFoundIn(APPS, 'scan:supabase-abc:rls'), {
+    label: 'Supabase: portal',
+    href: 'https://supabase.com/dashboard/project/abc',
+  })
+  assert.deepEqual(
+    findingFoundIn(APPS, 'vercel:place-to-stand-portal:new-deployer:kris'),
+    {
+      label: 'Vercel: place-to-stand-portal',
+      href: 'https://vercel.com/pts/place-to-stand-portal',
+    }
+  )
+  assert.deepEqual(findingFoundIn(APPS, 'posthog:web:traffic-drop'), {
+    label: 'PostHog: web',
+    href: undefined,
+  })
+  assert.equal(findingFoundIn(APPS, 'scan:supabase-zzz:rls'), null)
+})
+
+test('a bare vercel.com link is not the project', () => {
+  const apps = [
+    app({
+      vercel: [
+        { id: 'prj_2', name: 'site', url: 'https://vercel.com', teamId: null },
+      ],
+    }),
+  ]
+  assert.deepEqual(findingFoundIn(apps, 'vercel:site:x'), {
+    label: 'Vercel: site',
+    href: undefined,
+  })
 })
