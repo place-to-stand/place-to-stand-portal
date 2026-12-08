@@ -1,4 +1,4 @@
-import { domToCanvas } from 'modern-screenshot'
+import { createContext, destroyContext, domToCanvas } from 'modern-screenshot'
 
 const nextFrame = () =>
   new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -17,6 +17,37 @@ async function settle(limit = 400) {
     Promise.all(running),
     new Promise(resolve => setTimeout(resolve, limit)),
   ])
+}
+
+/**
+ * Gives the browser a turn every few milliseconds, so a long copy doesn't
+ * freeze the page or the panel opening over it.
+ */
+function makeYielder(budget = 8): () => Promise<void> | undefined {
+  let since = performance.now()
+  return () => {
+    if (performance.now() - since < budget) return undefined
+    return nextTurn().then(() => {
+      since = performance.now()
+    })
+  }
+}
+
+// One channel kept for good: a channel nothing holds on to can be collected
+// before its message arrives, and the wait would never end. A message runs
+// sooner than a timer, which browsers stretch to 4ms or more.
+let channel: MessageChannel | null = null
+const waiting: (() => void)[] = []
+function nextTurn(): Promise<void> {
+  if (!channel) {
+    channel = new MessageChannel()
+    channel.port1.onmessage = () => waiting.shift()?.()
+  }
+  const { port2 } = channel
+  return new Promise(resolve => {
+    waiting.push(resolve)
+    port2.postMessage(null)
+  })
 }
 
 /** No alpha: `transparent`, `rgba(…, 0)`, or any `… / 0)` form. */
@@ -57,9 +88,14 @@ const FLOW_PARENTS = new Set(['block', 'flow-root', 'list-item'])
  * absolutely placed that could show on screen. Measured against the page
  * as it was when the copy began, in case the visitor scrolls meanwhile.
  */
-function belowTheFold(foldInPage: number): (node: Node) => boolean {
+async function belowTheFold(
+  foldInPage: number,
+  pause: () => Promise<void> | undefined
+): Promise<(node: Node) => boolean> {
   const placed = new Set<Element>()
   for (const element of document.body.querySelectorAll('*')) {
+    const turn = pause()
+    if (turn) await turn
     const { position } = getComputedStyle(element)
     if (
       position === 'fixed' ||
@@ -109,16 +145,21 @@ export async function capturePage(
 ): Promise<HTMLCanvasElement> {
   await settle()
   const { innerWidth: width, innerHeight: height, scrollX, scrollY } = window
-  const skip = belowTheFold(scrollY + height)
+  const pause = makeYielder()
+  const skip = await belowTheFold(scrollY + height, pause)
   const isPrivate = (node: Node) =>
     node instanceof Element && node.matches(PRIVATE_FIELD)
   const bodyMoves = getComputedStyle(document.body).transform !== 'none'
-  return domToCanvas(document.documentElement, {
+  const context = await createContext(document.documentElement, {
+    autoDestruct: true,
     width,
     height,
     scale: Math.min(window.devicePixelRatio || 1, 2),
     backgroundColor: pageBackground(),
-    filter: node => node !== exclude && !skip(node),
+    filter: node =>
+      node !== exclude &&
+      !(node instanceof Element && node.hasAttribute(SCRATCH)) &&
+      !skip(node),
     // Shift the copy so the part on screen sits in the frame. A margin, not
     // a transform: a transform on <html> would carry fixed headers with it.
     style: { marginLeft: `${-scrollX}px`, marginTop: `${-scrollY}px` },
@@ -141,7 +182,44 @@ export async function capturePage(
       if (isPrivate(cloned) && cloned instanceof HTMLElement) {
         cloned.style.filter = 'blur(6px)'
       }
+      // The copier waits on this, so the copy goes in short slices.
+      return pause()
     },
+  })
+  // The copier makes its scratch page on first use, and that page finishes
+  // loading a moment later, wiping what was put in it. Copying in slices
+  // would run into that, so the scratch page is ready first.
+  context.sandbox = await loadSandbox()
+  try {
+    return await domToCanvas(context)
+  } finally {
+    // The copier only clears up after a copy that worked; a failed one
+    // would leave its scratch page in the site.
+    destroyContext(context)
+  }
+}
+
+const SCRATCH = 'data-feedback-scratch'
+
+function loadSandbox(): Promise<HTMLIFrameElement> {
+  const frame = document.createElement('iframe')
+  frame.width = '0'
+  frame.height = '0'
+  frame.style.cssText = 'visibility:hidden;position:fixed'
+  frame.setAttribute('aria-hidden', 'true')
+  frame.setAttribute(SCRATCH, '')
+  // The page is set before the frame goes in: an empty frame reports a
+  // first, blank load of its own before the real one.
+  frame.srcdoc = '<!DOCTYPE html><meta charset="UTF-8"><title></title><body>'
+  return new Promise(resolve => {
+    const done = () => {
+      if (frame.contentDocument?.body) resolve(frame)
+    }
+    frame.addEventListener('load', done)
+    // A page whose security policy stops the frame still gets a copy: the
+    // copier then makes do without default styles.
+    setTimeout(() => resolve(frame), 1000)
+    document.body.append(frame)
   })
 }
 

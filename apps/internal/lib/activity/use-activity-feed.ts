@@ -8,6 +8,7 @@ import {
 import type {
   ActivityLogWithActor,
   ActivityTargetType,
+  ActivityVerbGroup,
 } from '@/lib/activity/types'
 
 const ACTIVITY_FEED_QUERY_KEY = 'activity-feed' as const
@@ -24,6 +25,8 @@ export type UseActivityFeedOptions = {
   companyId?: string | null
   pageSize?: number
   requireContext?: boolean
+  /** Only this named set of verbs (`ACTIVITY_VERB_GROUPS`). */
+  verbGroup?: ActivityVerbGroup
 }
 
 type UseActivityFeedResult = {
@@ -51,6 +54,7 @@ export function useActivityFeed(
     companyId = null,
     pageSize = DEFAULT_PAGE_SIZE,
     requireContext = true,
+    verbGroup,
   } = options
 
   const normalizedTargetTypes = useMemo(
@@ -73,8 +77,17 @@ export function useActivityFeed(
         companyId,
         pageSize,
         requireContext,
+        verbGroup ?? null,
       ] as const,
-    [targetTypeKey, targetId, projectId, companyId, pageSize, requireContext]
+    [
+      targetTypeKey,
+      targetId,
+      projectId,
+      companyId,
+      pageSize,
+      requireContext,
+      verbGroup,
+    ]
   )
 
   const query = useInfiniteQuery<
@@ -102,6 +115,7 @@ export function useActivityFeed(
       appendIfDefined(params, 'targetId', targetId)
       appendIfDefined(params, 'projectId', projectId)
       appendIfDefined(params, 'companyId', companyId)
+      appendIfDefined(params, 'verbGroup', verbGroup ?? null)
 
       params.set('limit', pageSize.toString())
 
@@ -158,6 +172,7 @@ export function useActivityCount(
     targetId = null,
     projectId = null,
     companyId = null,
+    verbGroup,
     requireContext = true,
     enabled = true,
   } = options
@@ -181,6 +196,7 @@ export function useActivityCount(
       targetId,
       projectId,
       companyId,
+      verbGroup ?? null,
     ] as const,
     enabled: queryEnabled,
     queryFn: async () => {
@@ -193,6 +209,7 @@ export function useActivityCount(
       appendIfDefined(params, 'targetId', targetId)
       appendIfDefined(params, 'projectId', projectId)
       appendIfDefined(params, 'companyId', companyId)
+      appendIfDefined(params, 'verbGroup', verbGroup ?? null)
       params.set('count', '1')
 
       const response = await fetch(`/api/activity?${params.toString()}`)

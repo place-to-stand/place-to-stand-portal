@@ -37,6 +37,7 @@ import {
 import { archiveFeedback, restoreFeedback } from '../actions'
 import { bulkCloseFeedback } from '../actions/bulk-close'
 import { FeedbackSheet } from './feedback-sheet'
+import { useFeedbackSortHead } from './feedback-sort-head'
 import { FeedbackTableRow } from './feedback-table-row'
 
 type FeedbackTableProps = {
@@ -178,6 +179,8 @@ export function FeedbackTable({
       : 'No feedback yet.'
   const columnCount = (showProject ? 7 : 6) + (mode === 'archive' ? 2 : 0)
 
+  const sortHead = useFeedbackSortHead(basePath)
+
   return (
     <div className='space-y-4'>
       {showNotFound && selectedValue ? (
@@ -196,19 +199,21 @@ export function FeedbackTable({
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                <TableHead className='w-[13%]'>Received</TableHead>
-                <TableHead className='w-24'>Type</TableHead>
-                <TableHead>Message</TableHead>
-                {showProject ? (
-                  <TableHead className='hidden w-[16%] lg:table-cell'>
-                    Project
-                  </TableHead>
-                ) : null}
-                <TableHead className='w-[15%]'>From</TableHead>
-                <TableHead className='w-28'>State</TableHead>
-                {mode === 'archive' ? (
-                  <TableHead className='w-[12%]'>Archived</TableHead>
-                ) : null}
+                {sortHead('received', 'Received', 'w-[13%]')}
+                {sortHead('type', 'Type', 'w-24')}
+                {sortHead('message', 'Message')}
+                {showProject
+                  ? sortHead(
+                      'project',
+                      'Project',
+                      'hidden w-[16%] lg:table-cell'
+                    )
+                  : null}
+                {sortHead('from', 'From', 'w-[15%]')}
+                {sortHead('state', 'State', 'w-28')}
+                {mode === 'archive'
+                  ? sortHead('archived', 'Archived', 'w-[12%]')
+                  : null}
                 {mode === 'archive' ? (
                   <TableHead className='w-20 text-right'>Actions</TableHead>
                 ) : null}

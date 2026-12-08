@@ -43,7 +43,7 @@ export async function FeedbackListPage({
   const view = MODES[mode]
   const user = await requirePage('feedback.manage')
   const pageSize = await readPageSize()
-  const { page, type, state, search } = parseFeedbackListParams(params)
+  const { page, type, state, search, sort } = parseFeedbackListParams(params)
 
   const deepLink = await resolveFeedbackDeepLink(
     user,
@@ -58,6 +58,7 @@ export async function FeedbackListPage({
       type,
       state,
       search,
+      sort,
       archived: mode === 'archive',
     })
 

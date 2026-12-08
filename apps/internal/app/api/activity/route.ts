@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server'
 import { countActivityLogs, fetchActivityLogs } from '@/lib/activity/queries'
 import {
   ACTIVITY_TARGET_TYPES,
+  isActivityVerbGroup,
   type ActivityTargetType,
 } from '@/lib/activity/types'
 import { getCurrentUser } from '@/lib/auth/session'
@@ -39,6 +40,14 @@ export async function GET(request: NextRequest) {
   const companyId = params.get('companyId')
   const cursor = params.get('cursor')
   const limitParam = params.get('limit')
+  const verbGroupParam = params.get('verbGroup')
+  if (verbGroupParam !== null && !isActivityVerbGroup(verbGroupParam)) {
+    return NextResponse.json(
+      { error: 'Unsupported activity verb group.' },
+      { status: 400 }
+    )
+  }
+  const verbGroup = verbGroupParam ?? undefined
 
   const requestedTargetTypes = targetTypeParams.length
     ? targetTypeParams
@@ -97,6 +106,7 @@ export async function GET(request: NextRequest) {
         targetId: targetId ?? undefined,
         projectId: projectId ?? undefined,
         companyId: companyId ?? undefined,
+        verbGroup,
       })
 
       return NextResponse.json({ count: total })
@@ -109,6 +119,7 @@ export async function GET(request: NextRequest) {
       companyId: companyId ?? undefined,
       cursor: cursor ?? undefined,
       limit,
+      verbGroup,
     })
 
     return NextResponse.json(result)

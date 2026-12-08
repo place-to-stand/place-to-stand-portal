@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { LoaderCircle, SquareTerminal, X } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
@@ -8,7 +8,7 @@ import { SegmentedControl } from '@placetostand/ui/segmented-control'
 import { Switch } from '@placetostand/ui/switch'
 import { Textarea } from '@placetostand/ui/textarea'
 
-import { imageFiles } from './image-input'
+import { useImageDrop } from './image-drop'
 import { PANEL_SHELL } from './panel-shell'
 import type { PanelDrag } from './use-panel-drag'
 import { ShotList } from './shot-list'
@@ -108,43 +108,30 @@ export function Panel({
   const set = (patch: Extract<WidgetAction, { kind: 'edit' }>['patch']) =>
     dispatch({ kind: 'edit', patch })
   const locked = state.sending
-  const [dropping, setDropping] = useState(false)
+  const drop = useImageDrop({
+    shotCount: state.shots.length,
+    locked,
+    onAddImages,
+  })
 
   return (
     <form
       ref={attach}
       role='dialog'
-      className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 data-dropping:ring-ring/50 transition-none duration-200 data-dropping:ring-[3px] data-hidden:invisible`}
+      className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 transition-none duration-200 data-hidden:invisible`}
       data-side={side}
       data-panel=''
       style={moved}
       data-hidden={hidden ? '' : undefined}
       inert={hidden || inert}
       aria-labelledby={`${id}-title`}
-      data-dropping={dropping ? '' : undefined}
-      onDragOver={event => {
-        if (locked || !event.dataTransfer.types.includes('Files')) return
-        event.preventDefault()
-        event.dataTransfer.dropEffect = 'copy'
-        setDropping(true)
-      }}
-      onDragLeave={event => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setDropping(false)
-        }
-      }}
-      onDrop={event => {
-        setDropping(false)
-        const files = imageFiles(event.dataTransfer.files)
-        if (locked || !files.length) return
-        event.preventDefault()
-        onAddImages(files)
-      }}
+      {...drop.handlers}
       onSubmit={event => {
         event.preventDefault()
         onSend()
       }}
     >
+      {drop.overlay}
       <div
         className='-my-1 flex cursor-grab items-center justify-between gap-2 select-none active:cursor-grabbing max-sm:cursor-auto sm:touch-none'
         onPointerDown={startDrag}
@@ -183,10 +170,7 @@ export function Panel({
         disabled={locked}
         onChange={event => set({ message: event.target.value })}
         onPaste={event => {
-          const files = imageFiles(event.clipboardData.files)
-          if (!files.length) return
-          event.preventDefault()
-          onAddImages(files)
+          if (drop.paste(event.clipboardData)) event.preventDefault()
         }}
         onKeyDown={event => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -210,6 +194,11 @@ export function Panel({
           onAdd={onAddShot}
           onCaptureScreen={onCaptureScreen}
         />
+        {drop.error ? (
+          <p className='text-destructive -mt-1 text-xs' role='alert'>
+            {drop.error}
+          </p>
+        ) : null}
 
         {state.type === 'bug' && consoleSummary ? (
           <AttachmentRow

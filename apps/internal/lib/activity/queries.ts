@@ -28,10 +28,11 @@ import type { Json } from '@/lib/types/json'
 
 import { attachActivityReferences } from './references'
 import { NON_BILLING_VERBS } from './verb-audience'
-import type {
-  ActivityLogWithActor,
-  ActivityQueryFilters,
-  ActivityQueryResult,
+import {
+  ACTIVITY_VERB_GROUPS,
+  type ActivityLogWithActor,
+  type ActivityQueryFilters,
+  type ActivityQueryResult,
 } from './types'
 
 /**
@@ -318,6 +319,12 @@ function buildFilterConditions(filters: ActivityQueryFilters) {
   }
 
   conditions.push(...buildAttributionConditions(filters))
+
+  if (filters.verbGroup) {
+    conditions.push(
+      inArray(activityLogs.verb, [...ACTIVITY_VERB_GROUPS[filters.verbGroup]])
+    )
+  }
 
   if (filters.since) {
     conditions.push(gte(activityLogs.createdAt, filters.since))
