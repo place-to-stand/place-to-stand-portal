@@ -5,6 +5,7 @@
  * `sheets`); what eslint's built-in rules can say lives in the configs
  * (base.mjs, next.mjs), and what a type can say lives in the component.
  */
+import { archivedRow } from './rules/archived-row.mjs'
 import { noRoleLiteral } from './rules/auth.mjs'
 import { classNames } from './rules/class-names.mjs'
 import { copy } from './rules/copy.mjs'
@@ -48,6 +49,7 @@ export const pts = {
     'figure-cell-aligned': figureCellAligned,
     'fixed-table-columns': fixedTableColumns,
     'list-columns': listColumns,
+    'archived-row': archivedRow,
     'use-id-not-fixed-id': useIdNotFixedId,
     'restricted-syntax': restrictedSyntax,
     'require-description': requireDescription,

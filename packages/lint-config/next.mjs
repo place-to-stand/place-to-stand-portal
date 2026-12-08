@@ -67,6 +67,7 @@ export const HOUSE_RULES = {
   'pts/figure-cell-aligned': 'error', // table.md: figures right, tabular
   'pts/fixed-table-columns': 'error', // table.md: short columns fixed, text grows
   'pts/list-columns': 'error', // table.md: list heads come from ListColumnHeads
+  'pts/archived-row': 'error', // table.md: archived rows share ARCHIVED_ROW_CLASS
 }
 
 /**

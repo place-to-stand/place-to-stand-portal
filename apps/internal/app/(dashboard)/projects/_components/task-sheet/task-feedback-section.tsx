@@ -49,6 +49,7 @@ export function TaskFeedbackSection({
       {data.map(report => (
         <FeedbackRecordRow
           key={report.id}
+          archived={report.archived}
           report={{
             id: report.id,
             message: report.message,
