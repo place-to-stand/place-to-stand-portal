@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, User, Users } from 'lucide-react'
+import { CalendarDays, User, Users } from 'lucide-react'
 
 import { Badge } from '@placetostand/ui/badge'
 import { LoadMoreButton } from '@/components/ui/load-more-button'
@@ -15,7 +15,10 @@ import {
 } from '@/lib/projects/task-status'
 import { cn } from '@/lib/utils'
 import { MetaLink } from '@/components/ui/meta-link'
-import { SheetLink } from '@/components/ui/sheet-link'
+import {
+  WidgetRecordRow,
+  WidgetRecordRowSeparator,
+} from '@/components/ui/widget-record-row'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { MUTED_STATE_MARK_CLASS } from '@/lib/entity-state-icon'
 import { projectTasksHref } from '@/lib/sheets/hrefs'
@@ -81,129 +84,93 @@ function TaskListItem({ task }: { task: AssignedTaskSummary }) {
   const clientLabel = getClientDisplayName(task)
 
   return (
-    <li className='group relative'>
-      {/* The row opens the task's sheet over the page. */}
-      <SheetLink
-        sheet={{ entity: 'task', id: task.id }}
-        // Full-bleed so the highlight meets the row dividers and the card's own
-        // clipped corners; a per-row radius left square gaps at every edge.
-        className='hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-ring/50 absolute inset-0 z-0 transition outline-none focus-visible:ring-[3px] focus-visible:ring-inset'
-        aria-label={`View task: ${task.title}`}
-      />
-      <article className='pointer-events-none relative z-10 flex items-start gap-2 px-4 py-2.5'>
-        <div className='min-w-0 flex-1 space-y-1'>
-          <span className='text-foreground group-hover:text-primary block truncate text-sm font-semibold underline-offset-4 transition'>
-            {task.title}
-          </span>
-          <div className='flex min-w-0 items-center gap-1.5'>
-            <Badge variant='outline' className={cn(statusToken)}>
-              {statusLabel}
-            </Badge>
-            {/*
-              Meta line matches the time-log rows: 11px text, size-3 icons, and
-              a dot between each fragment so they read as one breadcrumb rather
-              than three floating chips.
-            */}
-            <div className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs'>
-              {task.lead ? (
-                <>
-                  <MetaLink
-                    sheet={{ entity: 'lead', id: task.lead.id }}
-                    onClick={e => e.stopPropagation()}
-                    className='pointer-events-auto relative z-20'
-                    icon={
-                      <ENTITY_ICONS.lead
-                        className='size-3 shrink-0'
-                        aria-hidden
-                      />
-                    }
-                  >
-                    {task.lead.name}
-                  </MetaLink>
-                  {task.project ? <MetaSeparator /> : null}
-                </>
-              ) : null}
-              {/* No company to open for internal or personal work. */}
-              {clientCompanyId ? (
-                <>
-                  <MetaLink
-                    sheet={{ entity: 'company', id: clientCompanyId }}
-                    onClick={e => e.stopPropagation()}
-                    className='pointer-events-auto relative z-20'
-                    icon={
-                      task.project
-                        ? renderProjectTypeIcon(
-                            task.project.type,
-                            'size-3 shrink-0'
-                          )
-                        : null
-                    }
-                  >
-                    {clientLabel}
-                  </MetaLink>
-                  <MetaSeparator />
-                </>
-              ) : null}
-              {/* A lead task has no project: its lead line says where it is. */}
-              {!task.project ? null : !projectHref ? (
-                <span className='inline-flex min-w-0 items-center gap-1'>
-                  <ENTITY_ICONS.project
-                    className='size-3 shrink-0'
-                    aria-hidden
-                  />
-                  <span className='truncate'>{task.project.name}</span>
-                </span>
-              ) : (
-                <MetaLink
-                  // A project opens its board, not its sheet.
-                  href={projectHref}
-                  onClick={e => e.stopPropagation()}
-                  className='pointer-events-auto relative z-20'
-                  icon={
-                    <ENTITY_ICONS.project
-                      className='size-3 shrink-0'
-                      aria-hidden
-                    />
-                  }
-                >
-                  {task.project.name}
-                </MetaLink>
-              )}
-              {/* No due date set is the common case -- say nothing rather than
-                  spend a line saying there's nothing to say. */}
-              {task.dueOn ? (
-                <>
-                  <MetaSeparator />
-                  <span
-                    className={cn(
-                      'inline-flex shrink-0 items-center gap-1',
-                      TASK_DUE_TONE_CLASSES[dueMeta.tone]
-                    )}
-                  >
-                    <CalendarDays className='size-3 shrink-0' aria-hidden />
-                    {dueMeta.label}
-                  </span>
-                </>
-              ) : null}
-            </div>
-          </div>
-        </div>
-        <ChevronRight
-          className='text-muted-foreground size-4 shrink-0 self-center'
-          aria-hidden
-        />
-      </article>
-    </li>
+    <WidgetRecordRow
+      entity='task'
+      title={task.title}
+      open={{ sheet: { entity: 'task', id: task.id } }}
+      label={`View task: ${task.title}`}
+      trailing={
+        <Badge variant='outline' className={cn(statusToken)}>
+          {statusLabel}
+        </Badge>
+      }
+      subtitle={
+        <>
+          {task.lead ? (
+            <>
+              <MetaLink
+                sheet={{ entity: 'lead', id: task.lead.id }}
+                className={META_LINK_LAYER}
+                icon={
+                  <ENTITY_ICONS.lead className='size-3 shrink-0' aria-hidden />
+                }
+              >
+                {task.lead.name}
+              </MetaLink>
+              {task.project ? <WidgetRecordRowSeparator /> : null}
+            </>
+          ) : null}
+          {/* No company to open for internal or personal work. */}
+          {clientCompanyId ? (
+            <>
+              <MetaLink
+                sheet={{ entity: 'company', id: clientCompanyId }}
+                className={META_LINK_LAYER}
+                icon={
+                  task.project
+                    ? renderProjectTypeIcon(
+                        task.project.type,
+                        'size-3 shrink-0'
+                      )
+                    : null
+                }
+              >
+                {clientLabel}
+              </MetaLink>
+              <WidgetRecordRowSeparator />
+            </>
+          ) : null}
+          {/* A lead task has no project: its lead says where it is. */}
+          {!task.project ? null : !projectHref ? (
+            <span className='inline-flex min-w-0 items-center gap-1'>
+              <ENTITY_ICONS.project className='size-3 shrink-0' aria-hidden />
+              <span className='truncate'>{task.project.name}</span>
+            </span>
+          ) : (
+            <MetaLink
+              // A project opens its board, not its sheet.
+              href={projectHref}
+              className={META_LINK_LAYER}
+              icon={
+                <ENTITY_ICONS.project className='size-3 shrink-0' aria-hidden />
+              }
+            >
+              {task.project.name}
+            </MetaLink>
+          )}
+          {/* No due date is the common case: say nothing. */}
+          {task.dueOn ? (
+            <>
+              <WidgetRecordRowSeparator />
+              <span
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1',
+                  TASK_DUE_TONE_CLASSES[dueMeta.tone]
+                )}
+              >
+                <CalendarDays className='size-3 shrink-0' aria-hidden />
+                {dueMeta.label}
+              </span>
+            </>
+          ) : null}
+        </>
+      }
+    />
   )
 }
 
-function MetaSeparator() {
-  return (
-    <span aria-hidden className='shrink-0 opacity-50'>
-      ·
-    </span>
-  )
-}
+/** Links on the detail line sit above the row's own click target. */
+const META_LINK_LAYER = 'pointer-events-auto relative z-20'
 
 /** The company to open for a client project's task; none for other work. */
 function getClientCompanyId(task: AssignedTaskSummary): string | null {
