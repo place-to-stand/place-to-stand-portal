@@ -84,6 +84,9 @@ function ReviewGroup({
 
 const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
 
+const counts = ({ findings, flagged }: { findings: number; flagged: number }) =>
+  `${findings} ${findings === 1 ? 'finding' : 'findings'}${flagged ? ` · ${flagged} flagged` : ''}`
+
 /**
  * A run's report, built from what the runner returned rather than its
  * Markdown: the verdict, what needs attention, each area, the coordinator's
@@ -122,7 +125,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
       <SheetSection>
         {run.reason ? <p className='text-sm'>{run.reason}</p> : null}
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
-          {areas.map(({ area, rating, findings, flagged }) => {
+          {areas.map(({ area, rating, findings, flagged, inRun }) => {
             const Icon = MS_AREA_ICONS[area]
             return (
               <div
@@ -139,9 +142,14 @@ export function RunReport({ run }: { run: MsRunDetail }) {
                   <Badge variant='outline'>Did not complete</Badge>
                 )}
                 <p className='text-muted-foreground text-xs tabular-nums'>
-                  {findings} {findings === 1 ? 'finding' : 'findings'}
-                  {flagged ? ` · ${flagged} flagged` : ''}
+                  {inRun ? 'This report: ' : ''}
+                  {counts(inRun ?? { findings, flagged })}
                 </p>
+                {inRun ? (
+                  <p className='text-muted-foreground text-xs tabular-nums'>
+                    Open now: {counts({ findings, flagged })}
+                  </p>
+                ) : null}
               </div>
             )
           })}
