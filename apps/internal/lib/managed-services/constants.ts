@@ -7,6 +7,9 @@ import type { MsFindingStatus, MsOccurrenceKind, MsRating } from './types'
  * "map a domain's statuses to hues in one constants file").
  */
 
+/** How people name a finding: its number within the contract, "#14". */
+export const msFindingRef = (number: number) => `#${number}`
+
 /** Runs happen several times a day, so their dates carry the time. */
 export const MS_TIMESTAMP_STYLE = {
   month: 'short',

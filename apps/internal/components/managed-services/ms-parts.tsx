@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import type { MsArea } from '@/lib/managed-services/areas'
+import { msFindingRef } from '@/lib/managed-services/constants'
 import type { MsJob } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
@@ -14,6 +15,22 @@ export function MsReportMarkdown({ markdown }: { markdown: string }) {
     <div className='prose prose-sm dark:prose-invert max-w-none'>
       <Markdown remarkPlugins={[remarkGfm]}>{markdown}</Markdown>
     </div>
+  )
+}
+
+/** A finding's name with its number before it, muted: "#14 Title". */
+export function MsFindingTitle({
+  finding,
+}: {
+  finding: { number: number; title: string }
+}) {
+  return (
+    <>
+      <span className='text-muted-foreground me-1.5 font-normal tabular-nums'>
+        {msFindingRef(finding.number)}
+      </span>{' '}
+      {finding.title}
+    </>
   )
 }
 

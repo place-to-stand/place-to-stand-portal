@@ -12,6 +12,7 @@ import {
   findingDecisionSchema,
   type FindingDecisionValues,
 } from '@/lib/managed-services/finding-decision-form'
+import { emitFindingDecided } from '@/lib/managed-services/finding-decided'
 import type { MsFindingDetail } from '@/lib/managed-services/types'
 import type { SheetSaveMode } from '@/lib/sheets/save-mode'
 import { useReloadSheetRecord } from '@/lib/sheets/use-reload-sheet-record'
@@ -66,7 +67,11 @@ export function useFindingSheet({
     reloadRecord()
   }, [reloadRecord, resetFormState])
 
-  const { stay, isReopening } = useSaveAndStay('finding', finding.id, open)
+  // No page refresh: the save action revalidates, and a second refresh
+  // racing it makes Next fall back to a full page load.
+  const { stay, isReopening } = useSaveAndStay('finding', finding.id, open, {
+    refreshPage: false,
+  })
 
   const handleSubmit = useCallback(
     (values: FindingDecisionValues, mode: SheetSaveMode = 'close') => {
@@ -95,6 +100,8 @@ export function useFindingSheet({
             return
           }
           saveConflict.saved(result.updatedAt)
+          // An open run report marks the row; it reloads on its Refresh.
+          emitFindingDecided({ id: finding.id, status: values.status })
           if (mode === 'stay') {
             stay({ id: finding.id, rebaseline: () => form.reset(values) })
             return
@@ -103,6 +110,9 @@ export function useFindingSheet({
             title: 'Finding saved',
             link: toastLink('finding', finding.id),
           })
+          // Saved, so no longer dirty: the sheet stays mounted while it
+          // animates out, and must not warn about leaving.
+          form.reset(values)
           onOpenChange(false)
           onComplete()
         } catch (error) {

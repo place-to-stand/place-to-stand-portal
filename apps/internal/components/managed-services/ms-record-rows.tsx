@@ -9,7 +9,11 @@ import { MsSeverityBadge } from '@/components/managed-services/ms-badges'
 import type { RowExtras } from '@/components/sheets/entity-record-rows'
 import { SheetRecordRow } from '@/components/sheets/sheet-record-row'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
-import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
+import { MsFindingTitle } from '@/components/managed-services/ms-parts'
+import {
+  MS_TIMESTAMP_STYLE,
+  msFindingRef,
+} from '@/lib/managed-services/constants'
 import { MS_MEMORY_KIND_LABELS } from '@/lib/managed-services/memory-form'
 import type { MsMemoryKind, MsRunKind } from '@/lib/managed-services/types'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
@@ -61,6 +65,7 @@ export function FindingRecordRow({
 }: Pick<RowExtras, 'note' | 'className'> & {
   finding: {
     id: string
+    number: number
     title: string
     key?: string
     job: string
@@ -72,13 +77,13 @@ export function FindingRecordRow({
   return (
     <SheetRecordRow
       icon={ENTITY_ICONS.finding}
-      title={finding.title}
+      title={<MsFindingTitle finding={finding} />}
       description={
         note ??
         (finding.key ? msSourceLabel(finding.key) : msRunKindLabel(finding.job))
       }
       onOpen={() => open('finding', finding.id)}
-      openLabel={`Open finding ${finding.title}`}
+      openLabel={`Open finding ${msFindingRef(finding.number)} ${finding.title}`}
       badge={badge ?? <MsSeverityBadge severity={finding.severity} />}
       className={className}
     />

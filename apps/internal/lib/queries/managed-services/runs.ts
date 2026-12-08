@@ -152,6 +152,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
   const items = await db
     .select({
       findingId: managedServiceFindings.id,
+      number: managedServiceFindings.number,
       key: managedServiceFindings.key,
       area: managedServiceFindings.area,
       job: managedServiceFindings.job,
@@ -255,6 +256,7 @@ async function listReviewQueue(contractId: string) {
   const rows = await db
     .select({
       id: f.id,
+      number: f.number,
       title: f.title,
       key: f.key,
       job: f.job,

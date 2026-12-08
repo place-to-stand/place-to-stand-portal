@@ -154,6 +154,8 @@ export const runDetail = (r: MsRunDetail) => ({
   report: r.reportMarkdown,
   items: r.items.map(i => ({
     findingId: i.findingId,
+    // The finding's number within the contract (#14), how people name it.
+    number: i.number,
     title: i.title,
     job: i.job,
     area: msFindingArea(i),
@@ -174,6 +176,8 @@ export const runDetail = (r: MsRunDetail) => ({
 
 export const findingListItem = (slug: string, f: MsFindingRow) => ({
   id: f.id,
+  // Its number within the contract (#14), how people name it.
+  number: f.number,
   title: f.title,
   job: f.job,
   area: msFindingArea(f),

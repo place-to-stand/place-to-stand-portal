@@ -1,5 +1,8 @@
 'use client'
 
+import { useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+
 import {
   Accordion,
   AccordionContent,
@@ -7,11 +10,10 @@ import {
   AccordionTrigger,
 } from '@placetostand/ui/accordion'
 import { Badge } from '@placetostand/ui/badge'
+import { Button } from '@placetostand/ui/button'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { Separator } from '@placetostand/ui/separator'
 
-import { FindingRecordRow } from '@/components/managed-services/ms-record-rows'
-import { SheetRecordList } from '@/components/sheets/sheet-record-row'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
@@ -19,68 +21,18 @@ import {
   MS_FOLLOWUP_RESULT_LABELS,
   MS_FOLLOWUP_RESULT_TINTS,
   msFollowupOutcome,
+  msFindingRef,
   msFollowupRequest,
-  msSeverityRank,
 } from '@/lib/managed-services/constants'
-import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsRunDetail } from '@/lib/managed-services/types'
+import { reloadSheetRecord } from '@/lib/sheets/record-saved'
 
-import { MsOccurrenceBadge, MsRatingBadge } from './ms-badges'
+import { MsRatingBadge } from './ms-badges'
 import { RunGaps } from './run-gaps'
 import { RunProgressPanel } from './run-progress'
+import { ReviewGroup, useDecidedFindings } from './run-review-group'
 import { MS_AREA_ICONS, MsReportMarkdown } from './ms-parts'
 import { StartReview } from './start-review'
-
-/** Undecided findings, most severe first. Collapsible; starts closed. */
-function ReviewGroup({
-  title,
-  description,
-  items,
-  empty,
-}: {
-  title: string
-  description?: string
-  items: MsRunDetail['review']
-  empty?: string
-}) {
-  return (
-    <Accordion>
-      <AccordionItem value='review' className='border-b-0'>
-        <AccordionTrigger className='-my-1 py-1 text-sm font-semibold tracking-tight'>
-          {`${title} (${items.length})`}
-        </AccordionTrigger>
-        <AccordionContent className='flex flex-col gap-3 pt-3 pb-0'>
-          {description ? (
-            <p className='text-muted-foreground text-sm'>{description}</p>
-          ) : null}
-          {items.length ? (
-            <SheetRecordList>
-              {[...items]
-                .sort(
-                  (a, b) =>
-                    msSeverityRank(a.severity) - msSeverityRank(b.severity)
-                )
-                .map(f => (
-                  <FindingRecordRow
-                    key={f.id}
-                    finding={f}
-                    note={msSourceLabel(f.key)}
-                    badge={
-                      f.latestKind === 'FINDING' ? undefined : (
-                        <MsOccurrenceBadge kind={f.latestKind} />
-                      )
-                    }
-                  />
-                ))}
-            </SheetRecordList>
-          ) : (
-            <EmptyState message={empty ?? 'Nothing to review.'} />
-          )}
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
-  )
-}
 
 const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
 
@@ -93,9 +45,20 @@ const counts = ({ findings, flagged }: { findings: number; flagged: number }) =>
  * follow-ups and connections. The full Markdown report stays one click away.
  */
 export function RunReport({ run }: { run: MsRunDetail }) {
-  const titleOf = (key: string) => run.items.find(i => i.key === key)?.title
+  const titleOf = (key: string) => {
+    const item = run.items.find(i => i.key === key)
+    return item && `${msFindingRef(item.number)} ${item.title}`
+  }
   const areas = run.areas.filter(a => a.ran)
   const unreachable = areas.filter(a => a.unreachable.length)
+  const decided = useDecidedFindings(run)
+  const [refreshing, setRefreshing] = useState(false)
+  // Reloads the report from the server (its sheet listens), regrading it
+  // from findings' current statuses.
+  const refresh = () => {
+    setRefreshing(true)
+    void reloadSheetRecord('run', run.id).finally(() => setRefreshing(false))
+  }
 
   if (run.status === 'RUNNING') {
     return (
@@ -163,10 +126,25 @@ export function RunReport({ run }: { run: MsRunDetail }) {
         ))}
         {run.state === 'NEW' ? <StartReview runId={run.id} /> : null}
         {run.live ? (
-          <p className='text-muted-foreground text-xs'>
-            Ratings update as findings are decided. Fixed findings resolve in
-            the next scan.
-          </p>
+          <div className='flex items-center justify-between gap-3'>
+            <p className='text-muted-foreground text-xs'>
+              Refresh to update ratings and lists with your decisions. Fixed
+              findings resolve in the next scan.
+            </p>
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              onClick={refresh}
+              disabled={refreshing}
+            >
+              <RefreshCw
+                className={refreshing ? 'animate-spin' : undefined}
+                aria-hidden
+              />
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </Button>
+          </div>
         ) : run.state === 'STALE' ? (
           <p className='text-muted-foreground text-xs'>
             Stale report. A newer one replaced it, so its rating stays as it
@@ -181,6 +159,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
           <ReviewGroup
             title='Findings from this report'
             items={run.review.filter(f => f.inRun)}
+            decided={decided}
             empty='Everything in this report has a decision.'
           />
           {run.review.some(f => !f.inRun) ? (
@@ -190,6 +169,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
                 title='Findings from earlier reports'
                 description='Still open, but this report didn’t find them again.'
                 items={run.review.filter(f => !f.inRun)}
+                decided={decided}
               />
             </>
           ) : null}

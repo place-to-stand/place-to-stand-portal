@@ -26,6 +26,7 @@ import {
   FindingSummary,
 } from './finding-details'
 import { MsFindingStatusBadge } from './ms-badges'
+import { MsFindingTitle } from './ms-parts'
 import { useFindingSheet } from './use-finding-sheet'
 
 /**
@@ -80,7 +81,7 @@ export function FindingSheet({
         >
           <SheetFormHeader
             entity='finding'
-            title={finding.title}
+            title={<MsFindingTitle finding={finding} />}
             badges={<MsFindingStatusBadge status={finding.status} />}
             presence={
               <SheetPresence
