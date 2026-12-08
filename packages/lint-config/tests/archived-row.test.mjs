@@ -18,10 +18,18 @@ tester.run('archived-row', pts.rules['archived-row'], {
     // No Restore: an active list row, even one that fades while dragged.
     "const r = <TableRow className={CLICKABLE_ROW_CLASS}><TableCell><RecordRowAction kind='edit' /></TableCell></TableRow>",
     "const r = <TableRow className={cn(CLICKABLE_ROW_CLASS, 'data-[dragging=true]:opacity-50')} />",
+    // !! coerces, and !isActive is a correct test.
+    `const r = <TableRow className={cn(!!row.deletedAt && ARCHIVED_ROW_CLASS)}>${either}</TableRow>`,
+    `const r = <TableRow className={cn(!row.isActive && ARCHIVED_ROW_CLASS)}>${either}</TableRow>`,
+    "const c = <CompanyRecordRow archived={entry.archived} className='mt-2' />",
     // A state variant on a Restore row isn't dimming it.
     `const r = <TableRow className={cn(ARCHIVED_ROW_CLASS, 'disabled:opacity-50')}>${restore}</TableRow>`,
   ],
   invalid: [
+    {
+      code: "const c = <CompanyRecordRow className={entry.archived ? 'opacity-60' : undefined} />",
+      errors: [{ messageId: 'recordCard' }],
+    },
     {
       code: `const r = <TableRow>${restore}</TableRow>`,
       errors: [{ messageId: 'missing' }],

@@ -41,6 +41,7 @@ export function LeadSubmissionsSection({ leadId }: { leadId: string }) {
         return (
           <SubmissionRecordRow
             key={submission.id}
+            archived={submission.archived}
             submission={{
               id: submission.id,
               title: submission.subject?.trim() || kind,

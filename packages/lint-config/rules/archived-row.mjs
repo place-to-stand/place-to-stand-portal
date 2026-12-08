@@ -10,6 +10,10 @@
  * a negated test (`!isArchived && …`). Such a row may not dim itself with its
  * own `opacity-*` class either: that is how archive lists drifted apart.
  * Rows without Restore (a dragged row fading) are left alone.
+ *
+ * A sheet's record card (`SheetRecordRow`, `CompanyRecordRow`, …) shows an
+ * archived record with its `archived` prop (`ARCHIVED_RECORD_CLASS`), never
+ * its own `opacity-*` class.
  */
 
 import {
@@ -54,8 +58,17 @@ function hasRestore(node) {
 }
 
 const isClass = node => node?.type === 'Identifier' && node.name === CLASS
+/**
+ * `!isArchived`, `!row.deletedAt`: a test that is true for active rows. A
+ * double `!!` and other names (`!isActive`) are left alone.
+ */
 const negated = node =>
-  node?.type === 'UnaryExpression' && node.operator === '!'
+  node?.type === 'UnaryExpression' &&
+  node.operator === '!' &&
+  !(
+    node.argument.type === 'UnaryExpression' && node.argument.operator === '!'
+  ) &&
+  [...names(node.argument)].some(n => /archiv|deleted/i.test(n))
 
 /** True when the class is applied only when a negated test holds. */
 function negatedUse(node) {
@@ -89,12 +102,22 @@ export const archivedRow = {
       missing: `${TABLE_MD}: this row has a Restore action, so it lists an archived record. Dim it like every other archive list: className={${CLASS}} (or cn(…, isArchived && ${CLASS})) from @/lib/table/archived-row.`,
       negated: `${TABLE_MD}: ${CLASS} is applied behind a negated test, so it dims the active rows and leaves the archived ones sharp. Apply it when the row is archived: cn(…, isArchived && ${CLASS}).`,
       handRolled: `${TABLE_MD}: don't dim an archived row with your own opacity class. Use ${CLASS} from @/lib/table/archived-row, so every archive list looks the same.`,
+      recordCard: `${TABLE_MD}: don't dim a sheet record card with your own opacity class. An archived record passes archived={…} (SheetRecordRow and every *RecordRow), which applies ARCHIVED_RECORD_CLASS.`,
     },
   },
   create(context) {
     return {
       JSXElement(node) {
-        if (jsxName(node.openingElement.name) !== 'TableRow') return
+        const element = jsxName(node.openingElement.name)
+        if (/RecordRow$/.test(element)) {
+          const attr = findAttr(node.openingElement, 'className')
+          const value = attr ? attrValue(attr) : null
+          if (value && rawStrings(value).some(s => OPACITY.test(s.value))) {
+            context.report({ node: attr, messageId: 'recordCard' })
+          }
+          return
+        }
+        if (element !== 'TableRow') return
         if (!node.children.some(hasRestore)) return
         const attr = findAttr(node.openingElement, 'className')
         const value = attr ? attrValue(attr) : null

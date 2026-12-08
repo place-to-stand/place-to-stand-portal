@@ -241,6 +241,7 @@ export function FeedbackSheet({
                       status: shown.taskStatus,
                       projectName: shown.projectName,
                     }}
+                    archived={shown.taskArchived}
                     note={shown.taskArchived ? 'Archived' : undefined}
                   />
                 </EntityList>

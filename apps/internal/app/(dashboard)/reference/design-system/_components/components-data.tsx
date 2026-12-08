@@ -108,7 +108,7 @@ export function ComponentsRecordRows() {
     <DesignSection
       id='record-rows'
       title='Record rows'
-      when='A record inside a sheet list or widget: the entity’s icon, its name, one muted detail line and trailing actions. Every list of people, companies or leads uses the same row so they read the same everywhere. A row that holds form fields (title, portal access, a closer’s share) keeps that first line and puts the fields on a second line inside the card, each with its label on the left.'
+      when='A record inside a sheet list or widget: the entity’s icon, its name, one muted detail line and trailing actions. Every list of people, companies or leads uses the same row so they read the same everywhere. A row that holds form fields (title, portal access, a closer’s share) keeps that first line and puts the fields on a second line inside the card, each with its label on the left. An archived record’s card takes archived: it dims like an archived table row and says Archived.'
     >
       <Specimen
         label='Entity preview rows'
@@ -156,6 +156,12 @@ export function ComponentsRecordRows() {
               email: 'grace@cobalt.co',
             }}
             note='Pending save'
+            openable={false}
+          />
+          <CompanyRecordRow
+            company={{ id: 'design-old-co', name: 'Old Harbor Co' }}
+            note='Archived'
+            archived
             openable={false}
           />
           <ContactRecordRow
@@ -603,7 +609,7 @@ export function ComponentsTables() {
     <DesignSection
       id='tables'
       title='Tables and toolbar'
-      when='Lists of records. Search first, then filters inline (a Filters sheet on phones). Sortable tables use layout="fixed" with a width on every header; rows stack into cards below md. An archived row (Pricing page here) is dimmed by the one shared ARCHIVED_ROW_CLASS, its select box and Restore kept sharp. A missing value is an em dash. One row height for every list, group rows included: the shared TableCell sets it (a 28px content box: 41px compact, 45px default); never pad or size a cell to change it.'
+      when='Lists of records. Search first, then filters inline (a Filters sheet on phones). Sortable tables use layout="fixed" with a width on every header; rows stack into cards below md. An archived row (Pricing page here) is dimmed by the one shared ARCHIVED_ROW_CLASS, its Restore kept sharp. A missing value is an em dash. One row height for every list, group rows included: the shared TableCell sets it (a 28px content box: 41px compact, 45px default); never pad or size a cell to change it.'
     >
       <Specimen
         label='List: FilterBar, sortable fixed table, row actions, pagination'

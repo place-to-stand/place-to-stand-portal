@@ -145,7 +145,7 @@ export function ContactCompaniesSection({
                   }
                 : undefined
             }
-            className={entry.archived ? 'opacity-60' : undefined}
+            archived={entry.archived}
             titleAddon={
               entry.clientCompanyId && !entry.archived ? (
                 <CompanyBillingMark billingType={entry.billingType} />

@@ -5,6 +5,7 @@ import { Button } from '@placetostand/ui/button'
 import { TriangleAlert, type LucideIcon } from 'lucide-react'
 
 import { entityIconAccent } from '@/lib/entity-accents'
+import { ARCHIVED_RECORD_CLASS } from '@/lib/table/archived-row'
 import { cn } from '@/lib/utils'
 
 /**
@@ -32,6 +33,7 @@ export function SheetRecordRow({
   fieldsClassName,
   pendingRemoval,
   className,
+  archived = false,
 }: {
   icon?: LucideIcon
   /** In place of the icon, e.g. a person's avatar. */
@@ -78,6 +80,12 @@ export function SheetRecordRow({
   /** Accessible name for the open button or link: "Open Acme". */
   openLabel?: string
   className?: string
+  /**
+   * The record is archived: the card dims with `ARCHIVED_RECORD_CLASS`, the
+   * same strength as an archived list row, and still opens. Say so in the
+   * detail line too ("Archived").
+   */
+  archived?: boolean
 }) {
   if (pendingRemoval) {
     description = (
@@ -104,6 +112,7 @@ export function SheetRecordRow({
     )
     className = cn('opacity-60', className)
   }
+  if (archived) className = cn(ARCHIVED_RECORD_CLASS, className)
   const body = (
     <>
       {leading ? (
