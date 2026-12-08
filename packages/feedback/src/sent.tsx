@@ -3,6 +3,7 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import { Button } from '@placetostand/ui/button'
 
 import { PANEL_SHELL } from './panel-shell'
+import type { PanelDrag } from './use-panel-drag'
 import { sentIn } from './sent-motion'
 
 /**
@@ -14,13 +15,17 @@ export function SentPanel({
   side,
   fromHeight,
   onClose,
+  drag,
 }: {
   side: 'left' | 'right'
   /** The form's height as the report went, to shrink from. */
   fromHeight: number | null
   onClose: () => void
+  /** Where the visitor moved the panel; the thank-you stays there. */
+  drag: PanelDrag
 }) {
   const id = useId()
+  const { attach, onPointerDown: startDrag, style: moved } = drag
   const panelRef = useRef<HTMLElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -32,12 +37,21 @@ export function SentPanel({
 
   return (
     <section
-      ref={panelRef}
+      ref={node => {
+        panelRef.current = node
+        attach(node)
+      }}
+      role='dialog'
       className={PANEL_SHELL}
       data-side={side}
+      data-panel=''
+      style={moved}
       aria-labelledby={`${id}-title`}
     >
-      <div className='flex items-center gap-3'>
+      <div
+        className='flex cursor-grab items-center gap-3 select-none active:cursor-grabbing max-sm:cursor-auto sm:touch-none'
+        onPointerDown={startDrag}
+      >
         <div
           className='bg-success/15 text-success flex size-10 shrink-0 items-center justify-center rounded-full'
           data-sent-badge

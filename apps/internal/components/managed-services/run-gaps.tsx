@@ -6,6 +6,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from '@placetostand/ui/alert'
+import { Badge } from '@placetostand/ui/badge'
 
 import { MS_SERVICE_STATE_LABELS } from '@/lib/managed-services/run-health'
 import type { MsRunDetail } from '@/lib/managed-services/types'
@@ -20,6 +21,7 @@ export function RunGaps({ run }: { run: MsRunDetail }) {
     s => s.state === 'degraded' || s.state === 'outage'
   )
   if (!run.incomplete.length && !troubled.length) return null
+  const keptOpen = run.incomplete.filter(x => x.keepsOpen).map(x => x.label)
 
   return (
     <div className='flex flex-col gap-3'>
@@ -29,22 +31,43 @@ export function RunGaps({ run }: { run: MsRunDetail }) {
           <AlertContent>
             <AlertTitle>
               {run.incomplete.length === 1
-                ? 'One check didn’t finish'
+                ? '1 check didn’t finish'
                 : `${run.incomplete.length} checks didn’t finish`}
             </AlertTitle>
             <AlertDescription>
-              <ul className='flex flex-col gap-1'>
+              <ul className='mt-1 flex flex-col gap-2'>
                 {run.incomplete.map(x => (
-                  <li key={`${x.area}:${x.part}`}>
-                    <span className='font-medium'>{x.label}</span>{' '}
-                    {x.partial ? 'only partly ran' : 'didn’t run'}: {x.reason}.
+                  <li
+                    key={`${x.area}:${x.part}`}
+                    className='flex flex-col gap-1 rounded-md border px-3 py-2.5'
+                  >
+                    <span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+                      <span className='font-medium'>{x.label}</span>
+                      <Badge variant='outline'>
+                        {x.partial ? 'Partial' : 'Didn’t run'}
+                      </Badge>
+                      <span>{x.reason}</span>
+                    </span>
+                    {x.skipped.length ? (
+                      <span className='text-xs'>
+                        Skipped: {x.skipped.join(', ')}
+                      </span>
+                    ) : null}
+                    {x.detail ? (
+                      <code className='font-mono text-xs break-words opacity-80'>
+                        {x.detail}
+                      </code>
+                    ) : null}
                   </li>
                 ))}
               </ul>
-              <p className='mt-2'>
-                What these cover wasn’t checked this time. Their earlier
-                findings stay open.
-              </p>
+              {keptOpen.length ? (
+                <p className='mt-2 text-xs'>
+                  {keptOpen.length === run.incomplete.length
+                    ? 'Earlier findings from these stay open.'
+                    : `Earlier findings stay open for: ${keptOpen.join(', ')}.`}
+                </p>
+              ) : null}
             </AlertDescription>
           </AlertContent>
         </Alert>
