@@ -1,8 +1,9 @@
 import { Camera, LoaderCircle, Monitor, Pencil, Trash2 } from 'lucide-react'
 
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { Button } from '@placetostand/ui/button'
+import { ConfirmDialog } from '@placetostand/ui/confirm-dialog'
 import { RowActionButton } from '@placetostand/ui/row-action-button'
 
 import { MAX_SHOTS, type ShotItem } from './state'
@@ -156,6 +157,9 @@ export function ShotList({
   onAdd: () => void
   onCaptureScreen: () => void
 }) {
+  // Removing can't be undone, so it asks first.
+  const [removing, setRemoving] = useState<ShotItem | null>(null)
+  const removingName = removing?.source === 'upload' ? 'image' : 'screenshot'
   const count = shots.length + (capturing ? 1 : 0)
   const single = count === 1
   const full = count >= MAX_SHOTS
@@ -174,7 +178,7 @@ export function ShotList({
               disabled={disabled}
               thumbRef={element => thumbRef(item.key, element)}
               onMarkup={() => onMarkup(item.key)}
-              onRemove={() => onRemove(item.key)}
+              onRemove={() => setRemoving(item)}
             />
           ))}
           {capturing ? (
@@ -227,6 +231,24 @@ export function ShotList({
               : 'Or paste or drop an image.'}
         </p>
       </div>
+
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Remove this ${removingName}?`}
+        description={
+          removing?.marks.length
+            ? `The ${removingName} and your marks on it can’t be brought back.`
+            : `The ${removingName} can’t be brought back.`
+        }
+        cancelLabel='Keep it'
+        confirmLabel='Remove'
+        confirmVariant='destructive'
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) onRemove(removing.key)
+          setRemoving(null)
+        }}
+      />
     </div>
   )
 }

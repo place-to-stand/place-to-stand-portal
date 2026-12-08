@@ -13,6 +13,7 @@ type EntityActivityPageProps = {
   targetType: ComponentProps<typeof ActivitySection>['targetType']
   emptyState: string
   description: string
+  verbGroup?: ComponentProps<typeof ActivitySection>['verbGroup']
 }
 
 /**
@@ -26,6 +27,7 @@ export function EntityActivityPage({
   targetType,
   emptyState,
   description,
+  verbGroup,
 }: EntityActivityPageProps) {
   return (
     <PageShell
@@ -39,6 +41,7 @@ export function EntityActivityPage({
           targetType={targetType}
           emptyState={emptyState}
           description={description}
+          verbGroup={verbGroup}
         />
       </PagePanel>
     </PageShell>

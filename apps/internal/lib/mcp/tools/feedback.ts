@@ -53,7 +53,7 @@ export function registerFeedbackTools(server: McpServer) {
     name: 'list_feedback',
     title: 'List feedback reports',
     description:
-      'List feedback reports (bugs, requests and questions sent with the feedback widget), newest first, with the page, reporter, project and state. state new lists reports nobody has handled. Messages are previews; get_feedback returns the whole report with its console log. Screenshots are not returned: imageCount says how many there are, and the portal shows them.',
+      'List feedback reports (bugs, requests and questions sent with the feedback widget), newest first, with the page, reporter, project and state. state new lists reports nobody has handled, task those turned into a task still open, done those whose task is done or archived. Messages are previews; get_feedback returns the whole report with its console log. Screenshots are not returned: imageCount says how many there are, and the portal shows them.',
     effect: 'read',
     input: {
       projectId: z.uuid().optional().describe('Only this project’s reports.'),

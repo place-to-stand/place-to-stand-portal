@@ -25,7 +25,8 @@ export async function ProjectFeedbackPanel({
   basePath: string
   searchParams: Record<string, string | string[] | undefined>
 }) {
-  const { page, type, state, search } = parseFeedbackListParams(searchParams)
+  const { page, type, state, search, sort } =
+    parseFeedbackListParams(searchParams)
   const pageSize = await readPageSize()
   const reports = await fetchFeedbackReports(user, {
     projectId,
@@ -34,6 +35,7 @@ export async function ProjectFeedbackPanel({
     type,
     state,
     search,
+    sort,
   })
 
   return (

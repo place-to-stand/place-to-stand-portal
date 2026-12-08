@@ -201,6 +201,23 @@ export const ActivityVerbs = {
 
 export type ActivityVerb = (typeof ActivityVerbs)[keyof typeof ActivityVerbs]
 
+/**
+ * Named sets of verbs a feed can narrow to, for records logged on another
+ * record's trail: feedback reports sit on their project's activity.
+ */
+export const ACTIVITY_VERB_GROUPS = {
+  feedback: Object.values(ActivityVerbs).filter(verb =>
+    verb.startsWith('FEEDBACK_')
+  ),
+} as const satisfies Record<string, readonly ActivityVerb[]>
+export type ActivityVerbGroup = keyof typeof ACTIVITY_VERB_GROUPS
+
+export function isActivityVerbGroup(
+  value: string | null
+): value is ActivityVerbGroup {
+  return value !== null && Object.hasOwn(ACTIVITY_VERB_GROUPS, value)
+}
+
 export type ActivityQueryFilters = {
   targetType?: ActivityTargetType | ActivityTargetType[]
   targetId?: string
@@ -210,6 +227,8 @@ export type ActivityQueryFilters = {
   source?: ActivitySourceValue
   /** Narrow to rows one user acted on. */
   actorId?: string
+  /** Narrow to one named set of verbs (`ACTIVITY_VERB_GROUPS`). */
+  verbGroup?: ActivityVerbGroup
   /** Inclusive `created_at` window, ISO 8601. */
   since?: string
   until?: string

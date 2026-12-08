@@ -273,7 +273,14 @@ export function FeedbackWidget({
             modal={forceModal}
             onFocusStolen={() => setForcedOpen(state.token)}
             onDismissed={close}
-            onEscape={() => view !== 'editing' && !confirmingCancel && close()}
+            onEscape={() =>
+              view !== 'editing' &&
+              !confirmingCancel &&
+              // An open question inside the panel (Remove this screenshot?)
+              // takes Escape for itself.
+              !popupRoot?.querySelector('[role="alertdialog"]') &&
+              close()
+            }
           >
             {view === 'sent' ? (
               <SentPanel

@@ -25,6 +25,7 @@ says `Changelog: none`.
 - **Send feedback:** the panel stays open while you click around the portal and open sheets beneath it, and you can drag it out of the way by its header.
 - **Send feedback:** add several screenshots to one report, paste or drop in images, and mark up or remove each. The panel steps aside while you get the page ready for the next shot.
 - **Feedback:** reports show every picture sent, and Turn into task attaches all of them.
+- **Feedback:** sort the list by any column, see who handled which report on the new Activity tab, and find reports whose task is done under Task done.
 - **Managed services:** a run's details show the reports run, the code scanned, who started it, the commits it read, what changed files compared against and verdicts reused.
 - **Managed services:** a run warns when a check didn't finish and when GitHub, Vercel, Supabase or PostHog had problems while it ran.
 - **Managed services:** the Pull request reviews setting moved from Services to Findings in a contract's Setup.

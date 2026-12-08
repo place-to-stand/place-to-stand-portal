@@ -253,6 +253,13 @@
   },
   {
     "type": "page",
+    "name": "/feedback/activity",
+    "file": "apps/internal/app/(dashboard)/feedback/activity/page.tsx",
+    "kind": "capability",
+    "capability": "feedback.manage"
+  },
+  {
+    "type": "page",
     "name": "/feedback/archive",
     "file": "apps/internal/app/(dashboard)/feedback/archive/page.tsx",
     "kind": "capability",
