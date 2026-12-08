@@ -4,6 +4,7 @@ import { serverEnv } from '@/lib/env.server'
 import {
   MercuryApiError,
   fetchMercuryAccounts,
+  fetchMercuryCreditAccounts,
 } from '@/lib/integrations/mercury/api'
 import { getStripe } from '@/lib/stripe/client'
 import type { CompanyService, CompanyServiceId } from '@/lib/types/integrations'
@@ -97,7 +98,13 @@ async function mercuryStatus(): Promise<CompanyService> {
   }
 
   try {
-    const accounts = await fetchMercuryAccounts(token)
+    // Both reads the profit share needs, so a token that can't read the card
+    // doesn't show as connected.
+    const [depository, credit] = await Promise.all([
+      fetchMercuryAccounts(token),
+      fetchMercuryCreditAccounts(token),
+    ])
+    const accounts = [...depository, ...credit]
     return {
       id: 'mercury',
       status: 'connected',
