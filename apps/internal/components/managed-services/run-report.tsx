@@ -14,9 +14,15 @@ import { Button } from '@placetostand/ui/button'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { Separator } from '@placetostand/ui/separator'
 
+import { BoardSelectionProvider } from '@/components/board/board-selection'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
-import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
+import {
+  MS_AREA_LABELS,
+  msReviewByArea,
+  type MsAreaReview,
+  type MsAreaSummary,
+} from '@/lib/managed-services/areas'
 import {
   MS_FOLLOWUP_RESULT_LABELS,
   MS_FOLLOWUP_RESULT_TINTS,
@@ -30,14 +36,30 @@ import { reloadSheetRecord } from '@/lib/sheets/record-saved'
 import { MsRatingBadge } from './ms-badges'
 import { RunGaps } from './run-gaps'
 import { RunProgressPanel } from './run-progress'
-import { ReviewGroup, useDecidedFindings } from './run-review-group'
+import { FindingsBulkBar } from './findings-bulk-bar'
+import {
+  ReviewGroup,
+  useDecidedFindings,
+  useReviewSelection,
+} from './run-review-group'
 import { MS_AREA_ICONS, MsReportMarkdown } from './ms-parts'
 import { StartReview } from './start-review'
 
 const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
 
-const counts = ({ findings, flagged }: { findings: number; flagged: number }) =>
-  `${findings} ${findings === 1 ? 'finding' : 'findings'}${flagged ? ` · ${flagged} flagged` : ''}`
+/**
+ * One area's count. The latest report: its open findings (undecided, or fixed
+ * and waiting for the next report), from the same queue as the lists below,
+ * so the areas add up to them. Otherwise: what that run found.
+ */
+const areaCount = (
+  { findings, flagged, inRun }: MsAreaSummary,
+  { thisReport, earlier }: MsAreaReview
+) => {
+  if (inRun) return `${thisReport + earlier} open`
+  const total = findings + flagged
+  return `${total} ${total === 1 ? 'finding' : 'findings'}`
+}
 
 /**
  * A run's report, built from what the runner returned rather than its
@@ -52,6 +74,11 @@ export function RunReport({ run }: { run: MsRunDetail }) {
   const areas = run.areas.filter(a => a.ran)
   const unreachable = areas.filter(a => a.unreachable.length)
   const decided = useDecidedFindings(run)
+  // One source for the area counts and the lists, so they always agree.
+  const fromThisReport = run.review.filter(f => f.inRun)
+  const fromEarlier = run.review.filter(f => !f.inRun)
+  const reviewByArea = msReviewByArea(run.review)
+  const selection = useReviewSelection(run, [fromThisReport, fromEarlier])
   const [refreshing, setRefreshing] = useState(false)
   // Reloads the report from the server (its sheet listens), regrading it
   // from findings' current statuses.
@@ -88,7 +115,8 @@ export function RunReport({ run }: { run: MsRunDetail }) {
       <SheetSection>
         {run.reason ? <p className='text-sm'>{run.reason}</p> : null}
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
-          {areas.map(({ area, rating, findings, flagged, inRun }) => {
+          {areas.map(summary => {
+            const { area, rating } = summary
             const Icon = MS_AREA_ICONS[area]
             return (
               <div
@@ -105,14 +133,8 @@ export function RunReport({ run }: { run: MsRunDetail }) {
                   <Badge variant='outline'>Did not complete</Badge>
                 )}
                 <p className='text-muted-foreground text-xs tabular-nums'>
-                  {inRun ? 'This report: ' : ''}
-                  {counts(inRun ?? { findings, flagged })}
+                  {areaCount(summary, reviewByArea[area])}
                 </p>
-                {inRun ? (
-                  <p className='text-muted-foreground text-xs tabular-nums'>
-                    Open now: {counts({ findings, flagged })}
-                  </p>
-                ) : null}
               </div>
             )
           })}
@@ -128,8 +150,8 @@ export function RunReport({ run }: { run: MsRunDetail }) {
         {run.live ? (
           <div className='flex items-center justify-between gap-3'>
             <p className='text-muted-foreground text-xs'>
-              Refresh to update ratings and lists with your decisions. Fixed
-              findings resolve in the next scan.
+              Refresh to update ratings, counts and lists with your decisions.
+              Fixed findings resolve in the next scan.
             </p>
             <Button
               type='button'
@@ -154,26 +176,26 @@ export function RunReport({ run }: { run: MsRunDetail }) {
       </SheetSection>
 
       {run.live ? (
-        <>
+        <BoardSelectionProvider selection={selection}>
           <Separator />
           <ReviewGroup
-            title='Findings from this report'
-            items={run.review.filter(f => f.inRun)}
+            title='Open from this report'
+            items={fromThisReport}
             decided={decided}
-            empty='Everything in this report has a decision.'
+            empty='Nothing open from this report.'
           />
-          {run.review.some(f => !f.inRun) ? (
+          {fromEarlier.length ? (
             <>
               <Separator />
               <ReviewGroup
-                title='Findings from earlier reports'
+                title='Open from earlier reports'
                 description='Still open, but this report didn’t find them again.'
-                items={run.review.filter(f => !f.inRun)}
+                items={fromEarlier}
                 decided={decided}
               />
             </>
           ) : null}
-        </>
+        </BoardSelectionProvider>
       ) : null}
 
       {run.followups.length ? (
@@ -251,6 +273,21 @@ export function RunReport({ run }: { run: MsRunDetail }) {
             </AccordionItem>
           </Accordion>
         </>
+      ) : null}
+      {/* Last, so it sticks to the bottom of the report as it scrolls. */}
+      {run.live ? (
+        <FindingsBulkBar
+          selection={selection}
+          contractId={run.contractId}
+          acceptedRiskDays={run.acceptedRiskDays}
+          nameOf={id => {
+            const f = run.review.find(item => item.id === id)
+            return f && `${msFindingRef(f.number)} ${f.title}`
+          }}
+          inline
+          // Rows mark their decision in place; the report reloads on Refresh.
+          onDone={() => {}}
+        />
       ) : null}
     </>
   )

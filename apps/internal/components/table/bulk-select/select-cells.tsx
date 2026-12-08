@@ -11,16 +11,13 @@ import { Checkbox } from '@placetostand/ui/checkbox'
 import { TableCell, TableHead } from '@placetostand/ui/table'
 import { cn } from '@/lib/utils'
 
-import {
-  BULK_ARCHIVE_ENTITIES,
-  type BulkArchiveEntity,
-} from '@/lib/bulk/archive-entities'
+import { BULK_ENTITIES, type BulkEntity } from '@/lib/bulk/archive-entities'
 
 import type { RowSelection } from './use-row-selection'
 
 type SelectionContextValue = {
   selection: RowSelection
-  entity: BulkArchiveEntity
+  entity: BulkEntity
 }
 
 const SelectionContext = createContext<SelectionContextValue | null>(null)
@@ -71,7 +68,7 @@ const HIDDEN_BOX =
  */
 export function SelectAllHead({ ids }: { ids?: string[] }) {
   const { selection, entity } = useSelectionContext()
-  const label = BULK_ARCHIVE_ENTITIES[entity].plural
+  const label = BULK_ENTITIES[entity].plural
   const state = ids ? selection.groupState(ids) : selection.headState
   if ((ids ? ids.length : selection.pageCount) === 0) {
     return <TableHead className={COLUMN_CLASS} aria-hidden />

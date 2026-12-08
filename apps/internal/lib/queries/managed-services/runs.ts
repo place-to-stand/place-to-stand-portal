@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
@@ -18,6 +18,7 @@ import type {
   MsRunRow,
 } from '@/lib/managed-services/types'
 import { msReportAreas } from '@/lib/managed-services/areas'
+import { MS_GRADED_STATUSES } from '@/lib/managed-services/constants'
 import {
   msLatestReportId,
   msReportState,
@@ -140,6 +141,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
       run: managedServiceRuns,
       contractName: managedServiceConfigs.name,
       contractSlug: managedServiceConfigs.slug,
+      acceptedRiskDays: managedServiceConfigs.acceptedRiskDays,
     })
     .from(managedServiceRuns)
     .innerJoin(
@@ -189,6 +191,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
     contractId: r.configId,
     contractName: found.contractName,
     contractSlug: found.contractSlug,
+    acceptedRiskDays: found.acceptedRiskDays,
     kind: r.kind as MsRunKind,
     covers: msRunAreas(r),
     codeScan: r.codeScan as MsCodeScan | null,
@@ -223,7 +226,8 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
         ? msReportState(
             r,
             latestId,
-            review.length,
+            // Still to review: only undecided findings, not fixes waiting.
+            review.filter(f => f.status === 'OPEN').length,
             msReviewStarted(r, counts?.get(r.configId)?.lastDecidedAt ?? null)
           )
         : null,
@@ -250,7 +254,12 @@ async function latestReportId(contractId: string) {
   return row?.id ?? null
 }
 
-/** Every open, undecided finding on the contract, most recently seen first. */
+/**
+ * Every finding on the contract that still counts toward the grade, most
+ * recently seen first: undecided (Open) ones, and Fixed in production ones
+ * waiting for a report to confirm the fix. So whatever colours an area is
+ * listed.
+ */
 async function listReviewQueue(contractId: string) {
   const f = managedServiceFindings
   const rows = await db
@@ -260,11 +269,18 @@ async function listReviewQueue(contractId: string) {
       title: f.title,
       key: f.key,
       job: f.job,
+      area: f.area,
       severity: f.severity,
+      status: f.status,
       latestKind: findingLatestKind(),
     })
     .from(f)
-    .where(and(eq(f.configId, contractId), eq(f.status, 'OPEN')))
+    .where(
+      and(
+        eq(f.configId, contractId),
+        inArray(f.status, [...MS_GRADED_STATUSES])
+      )
+    )
     .orderBy(desc(f.updatedAt))
   return rows.map(row => ({
     ...row,

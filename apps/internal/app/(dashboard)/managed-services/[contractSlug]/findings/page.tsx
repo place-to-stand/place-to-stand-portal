@@ -25,7 +25,12 @@ export default async function ManagedClientFindingsPage({
       count={{ label: 'findings', total: findings.length }}
     >
       <PagePanel className='space-y-4'>
-        <FindingsTable findings={findings} basePath={`${basePath}/findings`} />
+        <FindingsTable
+          findings={findings}
+          basePath={`${basePath}/findings`}
+          contractId={client.contractId}
+          acceptedRiskDays={client.acceptedRiskDays}
+        />
       </PagePanel>
     </PageShell>
   )

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import Link from 'next/link'
 
 import { Button } from '@placetostand/ui/button'
@@ -24,6 +24,7 @@ export function SheetRecordRow({
   title,
   description,
   badge,
+  select,
   actions,
   onOpen,
   href,
@@ -51,6 +52,11 @@ export function SheetRecordRow({
    * it opens the record like the name does.
    */
   badge?: ReactNode
+  /**
+   * A selection box before the row's open target (a run report's findings,
+   * `SelectRecordBox`): outside it, so ticking never opens the record.
+   */
+  select?: ReactNode
   /** Trailing controls (star, remove), right-aligned. */
   actions?: ReactNode
   /**
@@ -71,8 +77,11 @@ export function SheetRecordRow({
     note?: ReactNode
     disabled?: boolean
   }
-  /** Makes the row's body a button that opens the record. */
-  onOpen?: () => void
+  /**
+   * Makes the row's body a button that opens the record. Gets the click, so
+   * a selectable row (a run report's findings) can select on Shift or ⌘.
+   */
+  onOpen?: (event: MouseEvent<HTMLButtonElement>) => void
   /** Makes the row's body a link instead (a record that is a page, e.g. a project board). */
   href?: string
   /** `href` is another site (a Gmail thread): opens in a new tab. */
@@ -136,11 +145,15 @@ export function SheetRecordRow({
     </>
   )
 
-  const openClassName =
-    'focus-visible:ring-ring/50 -my-1.5 -ml-3 flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-l-md py-1.5 pl-3 outline-none focus-visible:ring-2'
+  const openClassName = cn(
+    'focus-visible:ring-ring/50 -my-1.5 -ml-3 flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-l-md py-1.5 pl-3 outline-none focus-visible:ring-2',
+    // After a selection box the target starts at the box, not the edge.
+    select && 'ml-0 rounded-l-none pl-0'
+  )
 
   const line = (
     <>
+      {select ? <span className='flex shrink-0'>{select}</span> : null}
       {href && external ? (
         <a
           href={href}

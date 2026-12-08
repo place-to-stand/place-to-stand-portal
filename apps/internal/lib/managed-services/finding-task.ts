@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { escapeHtml } from '@/lib/cli/markdown'
 
 import { MS_AREA_LABELS, msFindingArea } from './areas'
@@ -149,3 +151,50 @@ export function findingTaskDraft(
   ].join('')
   return { title, description }
 }
+
+/**
+ * Where the bulk bar's Make tasks puts a finding's task: the project it is
+ * about. A finding that already has a task, or whose project can't be told
+ * (the sheet asks the person), is skipped with the reason.
+ */
+export function bulkTaskProject(finding: {
+  task: unknown
+  suggestedProjectId: string | null
+  projects: { id: string }[]
+}): { projectId: string } | { error: string } {
+  if (finding.task) return { error: 'It is already a task.' }
+  const projectId = finding.suggestedProjectId
+  if (!projectId || !finding.projects.some(p => p.id === projectId)) {
+    return { error: 'Open it to pick the project for its task.' }
+  }
+  return { projectId }
+}
+
+/**
+ * What a person may set on a finding's task (Turn into task, Make tasks):
+ * who gets it and when it's due, both optional. The due date is a calendar
+ * day (`YYYY-MM-DD`, what the task sheet's date picker gives); empty is none.
+ */
+export const findingTaskOptionsSchema = z.object({
+  assigneeId: z.uuid().nullable().optional(),
+  dueOn: z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Pick a due date.')
+    .nullable()
+    .optional(),
+})
+
+export type FindingTaskOptions = z.infer<typeof findingTaskOptionsSchema>
+
+/**
+ * The task save's fields for those options: the one assignee picked or
+ * nobody, the due date or none (the defaults). The task save checks the
+ * assignee can take a task on the project.
+ */
+export const findingTaskFields = ({
+  assigneeId,
+  dueOn,
+}: FindingTaskOptions) => ({
+  assigneeIds: assigneeId ? [assigneeId] : [],
+  dueOn: dueOn || null,
+})

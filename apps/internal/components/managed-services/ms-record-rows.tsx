@@ -7,7 +7,14 @@ import { formatCalendarDate } from '@placetostand/ui/dates'
 
 import { MsSeverityBadge } from '@/components/managed-services/ms-badges'
 import type { RowExtras } from '@/components/sheets/entity-record-rows'
+import { SelectRecordBox } from '@/components/sheets/select-record-box'
 import { SheetRecordRow } from '@/components/sheets/sheet-record-row'
+import {
+  BOARD_CARD_SELECTED_CLASS,
+  useBoardSelectionContext,
+  useSelectableCard,
+} from '@/components/board/board-selection'
+import { cn } from '@/lib/utils'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { MsFindingTitle } from '@/components/managed-services/ms-parts'
 import {
@@ -56,6 +63,9 @@ export function RunRecordRow({
 /**
  * A managed-services finding: its title, its source (or area) on the detail
  * line, its severity as the badge. The icon carries the finding colour.
+ * Inside a `BoardSelectionProvider` (a run report's open findings) it
+ * selects like a board card: Shift or ⌘-click picks it, a plain click opens,
+ * and a tick box before it picks it too.
  */
 export function FindingRecordRow({
   finding,
@@ -74,6 +84,12 @@ export function FindingRecordRow({
   badge?: ReactNode
 }) {
   const { open } = useSheetParams()
+  const selectable = useBoardSelectionContext()?.enabled
+  const card = useSelectableCard(
+    finding.id,
+    () => open('finding', finding.id),
+    undefined
+  )
   return (
     <SheetRecordRow
       icon={ENTITY_ICONS.finding}
@@ -82,10 +98,19 @@ export function FindingRecordRow({
         note ??
         (finding.key ? msSourceLabel(finding.key) : msRunKindLabel(finding.job))
       }
-      onOpen={() => open('finding', finding.id)}
-      openLabel={`Open finding ${msFindingRef(finding.number)} ${finding.title}`}
+      select={
+        selectable ? (
+          <SelectRecordBox
+            id={finding.id}
+            label={`${msFindingRef(finding.number)} ${finding.title}`}
+          />
+        ) : undefined
+      }
+      onOpen={card.props.onClick}
+      // Screen readers hear that it's selected (the label replaces the text).
+      openLabel={`Open finding ${msFindingRef(finding.number)} ${finding.title}${card.selected ? ', selected' : ''}`}
       badge={badge ?? <MsSeverityBadge severity={finding.severity} />}
-      className={className}
+      className={cn(card.selected && BOARD_CARD_SELECTED_CLASS, className)}
     />
   )
 }

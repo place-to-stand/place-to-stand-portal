@@ -519,6 +519,20 @@
   },
   {
     "type": "action",
+    "name": "bulkDecideFindings",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/bulk-decide-findings.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
+    "name": "bulkMakeFindingTasks",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/bulk-make-finding-tasks.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
     "name": "createManagedContract",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
     "kind": "capability",
@@ -1685,6 +1699,13 @@
     "file": "apps/internal/app/api/leads/options/route.ts",
     "kind": "capability",
     "capability": "leads.tasks"
+  },
+  {
+    "type": "route",
+    "name": "GET /api/managed-services/assignee-options",
+    "file": "apps/internal/app/api/managed-services/assignee-options/route.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
   },
   {
     "type": "route",

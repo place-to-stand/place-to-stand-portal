@@ -218,6 +218,8 @@ export type MsRunDetail = {
   contractId: string
   contractName: string
   contractSlug: string
+  /** The contract's accepted-risk expiry, in days (the bulk decision). */
+  acceptedRiskDays: number
   kind: MsRunKind
   /** The areas it ran (all three: a full report). */
   covers: MsArea[]
@@ -276,8 +278,9 @@ export type MsRunDetail = {
   /** Each area's grade: live on the latest report, else as it ran. */
   areas: MsAreaSummary[]
   /**
-   * The latest report's review queue: every open, undecided finding on the
-   * contract, including ones this run didn't report. Empty otherwise.
+   * The latest report's review queue: every finding on the contract still
+   * in the grade (Open, or Fixed in production waiting for a report),
+   * including ones this run didn't report. Empty otherwise.
    */
   review: {
     id: string
@@ -285,7 +288,10 @@ export type MsRunDetail = {
     title: string
     key: string
     job: string
+    area: string | null
     severity: string
+    /** Open (undecided) or Fixed in production (waiting for a report). */
+    status: MsFindingStatus
     latestKind: MsOccurrenceKind
     inRun: boolean
   }[]
