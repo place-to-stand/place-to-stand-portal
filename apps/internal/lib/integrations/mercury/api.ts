@@ -8,6 +8,8 @@
  * read it from serverEnv.
  */
 
+import { balancesAtCutoff, sumBalances } from './balance'
+
 const MERCURY_API = 'https://api.mercury.com/api/v1'
 const PAGE_LIMIT = 1000
 
@@ -26,6 +28,13 @@ type MercuryAccount = {
   name: string
   kind: string
   status: string
+  currentBalance: number
+}
+
+type MercuryCreditAccount = {
+  id: string
+  status: string
+  /** Negative: the amount owed on the card. */
   currentBalance: number
 }
 
@@ -80,6 +89,36 @@ export async function fetchMercuryAccounts(
 }
 
 /**
+ * Active Mercury IO credit card accounts. Their balances are negative (what
+ * the card owes). Mercury gives them no name, so they get one here. Any
+ * other error is thrown: leaving the card out would overstate the balance.
+ */
+export async function fetchMercuryCreditAccounts(
+  token: string
+): Promise<Array<{ id: string; name: string; currentBalance: number }>> {
+  let accounts: MercuryCreditAccount[]
+  try {
+    ;({ accounts } = await mercuryFetch<{ accounts: MercuryCreditAccount[] }>(
+      token,
+      '/credit'
+    ))
+  } catch (error) {
+    // An organization without Mercury IO has no credit endpoint to read.
+    if (error instanceof MercuryApiError && error.status === 404) return []
+    throw error
+  }
+  const active = accounts.filter(account => account.status === 'active')
+  return active.map((account, index) => ({
+    id: account.id,
+    name:
+      active.length > 1
+        ? `Mercury IO credit ${index + 1}`
+        : 'Mercury IO credit',
+    currentBalance: account.currentBalance,
+  }))
+}
+
+/**
  * Every settled transaction posted on or after `postedStart` (YYYY-MM-DD),
  * across all accounts, walking Mercury's cursor pagination to the end.
  */
@@ -120,21 +159,22 @@ export type MercuryBalanceAt = {
   fetchedAt: string
 }
 
-const round2 = (value: number): number => Math.round(value * 100) / 100
-
 /**
- * The combined depository balance as it stood at `cutoff`: each account's
- * current (settled) balance minus every settled transaction that posted at or
- * after the cutoff. Pending transactions are not in the current balance, so
- * they are not backed out either. Transactions on non-depository accounts
- * (the Mercury credit card) are ignored — only their autopay transfer out of
- * checking moves the balance.
+ * The combined Mercury balance as it stood at `cutoff`: checking and savings
+ * plus the IO credit card, whose balance is negative (what the card owes),
+ * so card spending not yet paid off is subtracted. Each account's balance is
+ * its current (settled) balance minus every settled transaction that posted
+ * on it at or after the cutoff. Pending transactions are not in the current
+ * balance, so they are not backed out either.
  */
 export async function fetchMercuryBalanceAt(
   token: string,
   cutoff: Date
 ): Promise<MercuryBalanceAt> {
-  const accounts = await fetchMercuryAccounts(token)
+  const [depository, credit] = await Promise.all([
+    fetchMercuryAccounts(token),
+    fetchMercuryCreditAccounts(token),
+  ])
   const cutoffMs = cutoff.getTime()
 
   // postedStart is date-granular; start a day early and filter precisely.
@@ -146,27 +186,16 @@ export async function fetchMercuryBalanceAt(
       ? await fetchPostedTransactionsSince(token, postedStart)
       : []
 
-  const laterByAccount = new Map<string, number>()
-  for (const txn of transactions) {
-    if (!txn.postedAt || Date.parse(txn.postedAt) < cutoffMs) continue
-    laterByAccount.set(
-      txn.accountId,
-      (laterByAccount.get(txn.accountId) ?? 0) + txn.amount
-    )
-  }
-
-  const balances = accounts.map(account => ({
-    id: account.id,
-    name: account.name,
-    balance: round2(
-      account.currentBalance - (laterByAccount.get(account.id) ?? 0)
-    ),
-  }))
+  const balances = balancesAtCutoff(
+    [...depository, ...credit],
+    transactions,
+    cutoffMs
+  )
 
   return {
     cutoff: cutoff.toISOString(),
     accounts: balances,
-    balance: round2(balances.reduce((sum, a) => sum + a.balance, 0)),
+    balance: sumBalances(balances),
     fetchedAt: new Date().toISOString(),
   }
 }

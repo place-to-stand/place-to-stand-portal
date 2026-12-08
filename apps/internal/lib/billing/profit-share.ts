@@ -1,7 +1,9 @@
 /**
  * Partner profit share: whatever the company's Mercury balance holds at the
  * end of a month, after that month's partner payouts and a minimum operating
- * balance, is split evenly between the profit-share partners.
+ * balance, is split evenly between the profit-share partners. The balance
+ * counts the IO credit card as a negative account, so card spending not yet
+ * paid off comes out before the split.
  *
  *   available = max(0, month-end balance − partner payouts − minimum balance)
  *   each partner = available ÷ partners, rounded DOWN to the cent
@@ -27,6 +29,7 @@ export type ProfitSharePartner = {
 export type ProfitShareAccount = {
   id: string
   name: string
+  /** Negative on the credit card: what it owes. */
   balance: number
 }
 

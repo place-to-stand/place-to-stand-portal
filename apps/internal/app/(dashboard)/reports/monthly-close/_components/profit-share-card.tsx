@@ -152,7 +152,10 @@ function ReadyBody({
             />
             <span className='flex-1'>{account.name}</span>
             <span className='tabular-nums'>
-              {formatCurrency(account.balance)}
+              {/* The credit card is negative: what it owes. */}
+              {account.balance < 0
+                ? formatDeduction(account.balance)
+                : formatCurrency(account.balance)}
             </span>
           </div>
         ))}
