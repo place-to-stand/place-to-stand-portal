@@ -35,7 +35,7 @@ export const MS_REPORT_STATE_HELP: Record<MsReportState, string> = {
   NEW: 'The latest report. Nobody has started reviewing it yet.',
   IN_REVIEW: 'The latest report. Some findings have no decision.',
   REVIEWED: 'The latest report. Every finding has a decision.',
-  STALE: 'A newer report replaced it. Its grade is as it ran.',
+  STALE: 'A newer report replaced it. Its rating stays as it ran.',
   FAILED: 'The run didn’t complete.',
 }
 

@@ -224,16 +224,18 @@ export async function getRunnerRun(
 
 /**
  * Whether a run's page in the Vercel dashboard still has its data: false
- * once retention deleted it, or when the runner can't tell (including a
- * runner deployed before it could answer).
+ * only once the runner reports retention deleted it (`expiredAt`). When the
+ * runner can't tell (it answers `viewable: false` with no `expiredAt` when
+ * its own lookup fails, or it's unreachable or too old to answer), assume
+ * the page is there; msWorkflowRunUrl's age check covers old runs.
  */
 export async function getRunnerRunViewable(workflowRunId: string) {
   try {
     const body = await call(
       `/api/runs/${encodeURIComponent(workflowRunId)}/viewable`
     )
-    return body.viewable === true
+    return body.viewable === true || !body.expiredAt
   } catch {
-    return false
+    return true
   }
 }
