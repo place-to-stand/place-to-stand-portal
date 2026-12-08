@@ -180,14 +180,14 @@ export function TimeLogsTable({
                   >
                     <TableRow
                       data-selected={selection.isSelected(item.id) || undefined}
-                      className={
-                        isArchive ? ARCHIVED_ROW_CLASS : CLICKABLE_ROW_CLASS
-                      }
                       {...(isArchive
                         ? {}
                         : getClickableRowProps(
                             () => void editor.open(item.id)
                           ))}
+                      className={
+                        isArchive ? ARCHIVED_ROW_CLASS : CLICKABLE_ROW_CLASS
+                      }
                     >
                       <SelectRowCell
                         id={item.id}

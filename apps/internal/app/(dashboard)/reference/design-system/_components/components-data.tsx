@@ -561,8 +561,10 @@ export function SampleProjectList({
                           onClick={() => undefined}
                         />
                       ) : (
+                        // Archive is never a row button (right click and
+                        // the bulk bar do it); active projects offer Edit.
                         <RecordRowAction
-                          kind='archive'
+                          kind='edit'
                           entity='project'
                           onClick={() => undefined}
                         />

@@ -4,17 +4,38 @@
  * looks the same. The class fades the cells and keeps the select box and the
  * Restore button sharp.
  *
- * A `<TableRow>` that renders a Restore row action (`<RecordRowAction
- * kind='restore'>`) lists an archived record, so its `className` must name
- * `ARCHIVED_ROW_CLASS`. A row that dims itself with its own `opacity-*`
- * class is flagged too: that is how archive lists drifted apart.
+ * A `<TableRow>` that renders a Restore row action (`<RecordRowAction>` whose
+ * `kind` can be 'restore', literal or in a conditional) lists an archived
+ * record, so its `className` must apply `ARCHIVED_ROW_CLASS`, and not behind
+ * a negated test (`!isArchived && …`). Such a row may not dim itself with its
+ * own `opacity-*` class either: that is how archive lists drifted apart.
+ * Rows without Restore (a dragged row fading) are left alone.
  */
 
-import { attrValue, findAttr, jsxName, names, rawStrings } from './utils.mjs'
+import {
+  attrValue,
+  findAttr,
+  jsxName,
+  names,
+  rawStrings,
+  staticStrings,
+} from './utils.mjs'
 
 const TABLE_MD = 'docs/design-system/components/table.md'
 const CLASS = 'ARCHIVED_ROW_CLASS'
-const OPACITY = /(?:^|[\s:\]])opacity-/
+/** A bare or `[&>td]:`-style opacity below 100, not a state variant. */
+const OPACITY = /(?:^|\s)(?:\[[^\]]*\]:)?opacity-(?!100\b)\d/
+
+function children(node) {
+  const out = []
+  for (const key of Object.keys(node)) {
+    if (key === 'parent' || key === 'loc' || key === 'range') continue
+    const child = node[key]
+    if (Array.isArray(child)) out.push(...child)
+    else if (child && typeof child.type === 'string') out.push(child)
+  }
+  return out
+}
 
 /** True when a Restore row action sits anywhere under the node. */
 function hasRestore(node) {
@@ -25,19 +46,36 @@ function hasRestore(node) {
   ) {
     const kind = findAttr(node, 'kind')
     const value = kind && attrValue(kind)
-    if (value && value.type === 'Literal' && value.value === 'restore')
-      return true
-  }
-  for (const key of Object.keys(node)) {
-    if (key === 'parent' || key === 'loc' || key === 'range') continue
-    const child = node[key]
-    if (Array.isArray(child)) {
-      if (child.some(hasRestore)) return true
-    } else if (child && typeof child.type === 'string' && hasRestore(child)) {
+    if (value && staticStrings(value).some(s => s.value === 'restore')) {
       return true
     }
   }
-  return false
+  return children(node).some(hasRestore)
+}
+
+const isClass = node => node?.type === 'Identifier' && node.name === CLASS
+const negated = node =>
+  node?.type === 'UnaryExpression' && node.operator === '!'
+
+/** True when the class is applied only when a negated test holds. */
+function negatedUse(node) {
+  if (!node || typeof node !== 'object') return false
+  if (
+    node.type === 'LogicalExpression' &&
+    node.operator === '&&' &&
+    isClass(node.right) &&
+    negated(node.left)
+  ) {
+    return true
+  }
+  if (
+    node.type === 'ConditionalExpression' &&
+    negated(node.test) &&
+    isClass(node.consequent)
+  ) {
+    return true
+  }
+  return children(node).some(negatedUse)
 }
 
 export const archivedRow = {
@@ -49,25 +87,28 @@ export const archivedRow = {
     schema: [],
     messages: {
       missing: `${TABLE_MD}: this row has a Restore action, so it lists an archived record. Dim it like every other archive list: className={${CLASS}} (or cn(…, isArchived && ${CLASS})) from @/lib/table/archived-row.`,
-      handRolled: `${TABLE_MD}: don't dim a table row with your own opacity class. Archived rows use ${CLASS} from @/lib/table/archived-row, so every archive list looks the same.`,
+      negated: `${TABLE_MD}: ${CLASS} is applied behind a negated test, so it dims the active rows and leaves the archived ones sharp. Apply it when the row is archived: cn(…, isArchived && ${CLASS}).`,
+      handRolled: `${TABLE_MD}: don't dim an archived row with your own opacity class. Use ${CLASS} from @/lib/table/archived-row, so every archive list looks the same.`,
     },
   },
   create(context) {
     return {
       JSXElement(node) {
         if (jsxName(node.openingElement.name) !== 'TableRow') return
+        if (!node.children.some(hasRestore)) return
         const attr = findAttr(node.openingElement, 'className')
         const value = attr ? attrValue(attr) : null
-        if (
-          value &&
-          rawStrings(value).some(({ value: v }) => OPACITY.test(v))
-        ) {
+        if (value && rawStrings(value).some(s => OPACITY.test(s.value))) {
           context.report({ node: attr, messageId: 'handRolled' })
           return
         }
-        if (!node.children.some(hasRestore)) return
-        if (value && names(value).has(CLASS)) return
-        context.report({ node: node.openingElement, messageId: 'missing' })
+        if (!value || !names(value).has(CLASS)) {
+          context.report({ node: node.openingElement, messageId: 'missing' })
+          return
+        }
+        if (negatedUse(value)) {
+          context.report({ node: attr, messageId: 'negated' })
+        }
       },
     }
   },
