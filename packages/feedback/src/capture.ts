@@ -46,6 +46,56 @@ function pageBackground(): string {
   return isClear(canvas) ? '#fff' : canvas
 }
 
+const FLOW_PARENTS = new Set(['block', 'flow-root', 'list-item'])
+
+/**
+ * Leaves out page content that starts below the screen, so it isn't copied:
+ * on a long page that copy is most of the wait. Only what can't move what's
+ * on screen goes: a block in plain top-to-bottom flow (not in a flex, grid,
+ * table or multi-column parent), not positioned itself, with some height
+ * (popup containers have none), and holding nothing fixed, sticky or
+ * absolutely placed that could show on screen. Measured against the page
+ * as it was when the copy began, in case the visitor scrolls meanwhile.
+ */
+function belowTheFold(foldInPage: number): (node: Node) => boolean {
+  const placed = new Set<Element>()
+  for (const element of document.body.querySelectorAll('*')) {
+    const { position } = getComputedStyle(element)
+    if (
+      position === 'fixed' ||
+      position === 'absolute' ||
+      position === 'sticky'
+    ) {
+      for (
+        let up = element.parentElement;
+        up && !placed.has(up);
+        up = up.parentElement
+      ) {
+        placed.add(up)
+      }
+      placed.add(element)
+    }
+  }
+  return node => {
+    if (!(node instanceof HTMLElement) || placed.has(node)) return false
+    const parent = node.parentElement
+    if (!parent || node === document.body) return false
+    const rect = node.getBoundingClientRect()
+    if (rect.height === 0) return false
+    // Its place in the page, wherever the page is scrolled to now.
+    if (rect.top + window.scrollY <= foldInPage) return false
+    const style = getComputedStyle(node)
+    if (style.position !== 'static' && style.position !== 'relative')
+      return false
+    const parentStyle = getComputedStyle(parent)
+    return (
+      FLOW_PARENTS.has(parentStyle.display) &&
+      parentStyle.columnCount === 'auto' &&
+      style.float === 'none'
+    )
+  }
+}
+
 /**
  * The visible part of the page, drawn from the page itself, without asking
  * the visitor for anything. `exclude` is the widget's own element, left out
@@ -59,17 +109,31 @@ export async function capturePage(
 ): Promise<HTMLCanvasElement> {
   await settle()
   const { innerWidth: width, innerHeight: height, scrollX, scrollY } = window
+  const skip = belowTheFold(scrollY + height)
   const isPrivate = (node: Node) =>
     node instanceof Element && node.matches(PRIVATE_FIELD)
+  const bodyMoves = getComputedStyle(document.body).transform !== 'none'
   return domToCanvas(document.documentElement, {
     width,
     height,
     scale: Math.min(window.devicePixelRatio || 1, 2),
     backgroundColor: pageBackground(),
-    filter: node => node !== exclude,
+    filter: node => node !== exclude && !skip(node),
     // Shift the copy so the part on screen sits in the frame. A margin, not
     // a transform: a transform on <html> would carry fixed headers with it.
     style: { marginLeft: `${-scrollX}px`, marginTop: `${-scrollY}px` },
+    onCloneNode: cloned => {
+      // The copier also shifts each element by its parent's scroll, and
+      // <html> holds the window's: that lands on <body> as a transform,
+      // doubling the margin above and dragging fixed sheets and headers
+      // away. Take it off again (unless <body> had one of its own).
+      if (bodyMoves || !(cloned instanceof HTMLElement)) return
+      for (const child of cloned.children) {
+        if (child instanceof HTMLElement && child.tagName === 'BODY') {
+          child.style.transform = ''
+        }
+      }
+    },
     timeout: 8000,
     // Lists and panels scrolled inside the page show where they are.
     features: { restoreScrollPosition: true },

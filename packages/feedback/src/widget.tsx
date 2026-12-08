@@ -1,29 +1,14 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useReducer,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 
 import { PopupContainerProvider } from '@placetostand/ui/popup-container'
 import { TooltipProvider } from '@placetostand/ui/tooltip'
 
 import { canCaptureScreen, captureScreen, nextFrame } from './capture'
 import { penFor } from './compose'
-import {
-  ignoreDiagnosticsFor,
-  installFeedbackDiagnostics,
-  readConsoleEntries,
-  subscribeConsoleEntries,
-  summarizeConsole,
-  type ConsoleEntry,
-} from './diagnostics'
 import { DiscardConfirm } from './discard-confirm'
-import { Editor } from './editor'
+import { EditorLayer } from './editor-layer'
 import { clearDraft } from './draft-store'
 import { shotsFromFiles } from './image-input'
 import { Layer } from './layer'
@@ -31,18 +16,23 @@ import { Panel } from './panel'
 import { reportImages } from './report-images'
 import { postHogSessionReplay, sendFeedback } from './send'
 import { ShadowHost } from './shadow-host'
-import { initialState, isBlankDraft, MAX_SHOTS, reducer } from './state'
+import {
+  initialState,
+  isBlankDraft,
+  MAX_SHOTS,
+  reducer,
+  type WidgetAction,
+} from './state'
 import { SentPanel } from './sent'
 import { useThumbs } from './shot-list'
 import { themeStyle, useDark } from './theme'
 import { TriggerButton } from './trigger-button'
 import { TuckBar } from './tuck-bar'
+import { useConsoleLog } from './use-console-log'
 import { useDraft } from './use-draft'
+import { usePanelDrag } from './use-panel-drag'
 import { usePageCapture } from './use-page-capture'
 import type { FeedbackWidgetProps } from './types'
-
-const NO_ENTRIES: readonly ConsoleEntry[] = []
-const subscribeNothing = () => () => {}
 
 /**
  * A feedback widget: a corner button (or the site's own menu item) opens a
@@ -70,11 +60,15 @@ export function FeedbackWidget({
   const [state, dispatch] = useReducer(reducer, initialState)
   const [hidden, setHidden] = useState(false)
   const [popupRoot, setPopupRoot] = useState<HTMLElement | null>(null)
+  const drag = usePanelDrag()
+  /** The site's own dialog won't let a floating panel keep focus. */
+  /** The open a site's focus trap forced modal; the next open floats again. */
+  const [forcedOpen, setForcedOpen] = useState<number | null>(null)
+  const forceModal = forcedOpen === state.token
   const hostRef = useRef<HTMLElement | null>(null)
   /** Where focus was before the panel opened, to hand it back on close. */
   const returnFocus = useRef<HTMLElement | null>(null)
   const thumbs = useThumbs()
-  const formRef = useRef<HTMLFormElement>(null)
   /** The form's height as the report went, for the thank-you to shrink from. */
   const [sentFrom, setSentFrom] = useState<number | null>(null)
   const dark = useDark(colorScheme)
@@ -83,25 +77,16 @@ export function FeedbackWidget({
   const askEmail = !reporter?.email
   /** Drafts belong to who is sending, where the site says. */
   const owner = reporter?.email ?? ''
-  // Only an open panel follows the log: a page that logs in a loop doesn't
-  // redraw a closed widget.
-  const entries = useSyncExternalStore(
-    state.view === 'closed' ? subscribeNothing : subscribeConsoleEntries,
-    readConsoleEntries,
-    () => NO_ENTRIES
+  const { entries, summary: consoleSummary } = useConsoleLog(
+    state.view !== 'closed',
+    diagnostics,
+    endpoint
   )
-  const consoleSummary = diagnostics ? summarizeConsole(entries) : null
   const { view } = state
 
   const onHost = useCallback((host: HTMLElement | null) => {
     hostRef.current = host
   }, [])
-
-  useEffect(() => {
-    if (!diagnostics) return
-    installFeedbackDiagnostics()
-    ignoreDiagnosticsFor(endpoint)
-  }, [diagnostics, endpoint])
 
   const open = useCallback(() => {
     returnFocus.current =
@@ -158,7 +143,12 @@ export function FeedbackWidget({
       dispatch({ kind: 'close' })
   }, [draftLoaded, openProp, view, open])
 
-  usePageCapture(state.capture, hostRef, dispatch)
+  usePageCapture(
+    state.capture,
+    hostRef,
+    dispatch,
+    view === 'tucked' || popupRoot !== null
+  )
 
   const editing =
     state.editingKey === null
@@ -166,6 +156,12 @@ export function FeedbackWidget({
       : (state.shots.find(item => item.key === state.editingKey) ?? null)
 
   /** Focus back in the panel once the editor has gone. */
+  /** Out of the editor, with focus back in the panel once it has gone. */
+  const finishMarkup = (action: WidgetAction) => {
+    setEditorLeaving(false)
+    dispatch(action)
+    backToPanel()
+  }
   const backToPanel = () =>
     requestAnimationFrame(() =>
       hostRef.current?.shadowRoot
@@ -236,7 +232,7 @@ export function FeedbackWidget({
       dispatch({ kind: 'sendFailed', token, error: result.error })
       return
     }
-    setSentFrom(formRef.current?.offsetHeight ?? null)
+    setSentFrom(drag.element?.offsetHeight ?? null)
     // A cancel asked for while it went is moot now.
     setConfirmingCancel(false)
     dispatch({ kind: 'sent', token, id: result.id })
@@ -271,16 +267,22 @@ export function FeedbackWidget({
         ) : null}
 
         {view === 'form' || view === 'editing' || view === 'sent' ? (
-          // One dialog from open to close: the thank-you takes the form's
-          // place without the dim going and coming back.
+          // One floating layer from open to close: the thank-you takes the
+          // form's place, where the visitor last moved it.
           <Layer
-            onEscape={() => view !== 'editing' && !confirmingCancel && close()}
-            onOutsideClick={close}
+            modal={forceModal}
+            onFocusStolen={() => setForcedOpen(state.token)}
             onDismissed={close}
+            onEscape={() => view !== 'editing' && !confirmingCancel && close()}
           >
             {view === 'sent' ? (
-              <SentPanel side={side} fromHeight={sentFrom} onClose={close} />
-            ) : /* Popups need their container in the dialog before anything opens. */
+              <SentPanel
+                side={side}
+                fromHeight={sentFrom}
+                onClose={close}
+                drag={drag}
+              />
+            ) : /* Popups need their container in the layer before anything opens. */
             popupRoot ? (
               <TooltipProvider>
                 <PopupContainerProvider container={popupRoot}>
@@ -296,7 +298,7 @@ export function FeedbackWidget({
                     hidden={view === 'editing' && !editorLeaving}
                     inert={view === 'editing'}
                     thumbRef={thumbs.ref}
-                    formRef={formRef}
+                    drag={drag}
                     onAddShot={() => dispatch({ kind: 'tuck' })}
                     onAddImages={files => void addImages(files)}
                     onCaptureScreen={() => void captureFromScreen()}
@@ -304,28 +306,6 @@ export function FeedbackWidget({
                     onClose={close}
                     onCancel={requestCancel}
                   />
-
-                  {view === 'editing' && editing ? (
-                    <Editor
-                      key={editing.key}
-                      shot={editing.shot}
-                      marks={editing.marks}
-                      pen={pen}
-                      origin={() => thumbs.rectOf(editing.key)}
-                      onClosing={() => setEditorLeaving(true)}
-                      onDone={marks => {
-                        setEditorLeaving(false)
-                        dispatch({ kind: 'markupDone', marks })
-                        backToPanel()
-                      }}
-                      onCancel={() => {
-                        setEditorLeaving(false)
-                        dispatch({ kind: 'markupCancel' })
-                        backToPanel()
-                      }}
-                    />
-                  ) : null}
-
                   <DiscardConfirm
                     open={confirmingCancel}
                     onKeep={() => setConfirmingCancel(false)}
@@ -336,6 +316,17 @@ export function FeedbackWidget({
             ) : null}
             <div ref={setPopupRoot} />
           </Layer>
+        ) : null}
+
+        {view === 'editing' && editing ? (
+          <EditorLayer
+            item={editing}
+            pen={pen}
+            origin={() => thumbs.rectOf(editing.key)}
+            onClosing={() => setEditorLeaving(true)}
+            onDone={marks => finishMarkup({ kind: 'markupDone', marks })}
+            onCancel={() => finishMarkup({ kind: 'markupCancel' })}
+          />
         ) : null}
       </div>
     </ShadowHost>
