@@ -156,10 +156,13 @@ test('bulk tasks skip a finding whose project is unclear', () => {
 })
 
 test('a finding task gets the person and date picked, or neither', () => {
-  assert.deepEqual(findingTaskFields({ assigneeId: 'u1', dueOn: '2026-12-20' }), {
-    assigneeIds: ['u1'],
-    dueOn: '2026-12-20',
-  })
+  assert.deepEqual(
+    findingTaskFields({ assigneeId: 'u1', dueOn: '2026-12-20' }),
+    {
+      assigneeIds: ['u1'],
+      dueOn: '2026-12-20',
+    }
+  )
   for (const none of [{}, { assigneeId: null, dueOn: null }, { dueOn: '' }]) {
     assert.deepEqual(findingTaskFields(none), { assigneeIds: [], dueOn: null })
   }
