@@ -17,6 +17,7 @@ import {
   MsOccurrenceBadge,
   MsSeverityBadge,
 } from '@/components/managed-services/ms-badges'
+import { MsFindingTitle } from '@/components/managed-services/ms-parts'
 import { EmptyValue } from '@/components/table/empty-value'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
@@ -127,6 +128,7 @@ export function FindingsTable({
         (!source || msSourceOf(f.key) === source) &&
         (!result || f.latestKind === result) &&
         (!q ||
+          q.replace(/^#/, '') === String(f.number) ||
           f.title.toLowerCase().includes(q) ||
           f.key.toLowerCase().includes(q))
     )
@@ -257,7 +259,7 @@ export function FindingsTable({
                 className={CLICKABLE_ROW_CLASS}
               >
                 <TableCell className='truncate font-medium' title={f.key}>
-                  {f.title}
+                  <MsFindingTitle finding={f} />
                 </TableCell>
                 <TableCell
                   className='text-muted-foreground truncate'

@@ -127,6 +127,8 @@ export type MsRunRow = {
 
 export type MsFindingRow = {
   id: string
+  /** Its number within the contract, shown as #14. */
+  number: number
   key: string
   /** The area that found it (before areas: the runner job). */
   job: string
@@ -170,6 +172,8 @@ export type MsFindingDetail = MsFindingRow & {
   /** The contract's projects, for the task, and the one the finding is about. */
   projects: { id: string; name: string }[]
   suggestedProjectId: string | null
+  /** Where it was found: the repo, or the service and its project. */
+  foundIn: string | null
   history: {
     runId: string
     runKind: MsRunKind
@@ -251,6 +255,7 @@ export type MsRunDetail = {
   jobs: MsRunJob[]
   items: {
     findingId: string
+    number: number
     key: string
     job: string
     area: string | null
@@ -273,6 +278,7 @@ export type MsRunDetail = {
    */
   review: {
     id: string
+    number: number
     title: string
     key: string
     job: string

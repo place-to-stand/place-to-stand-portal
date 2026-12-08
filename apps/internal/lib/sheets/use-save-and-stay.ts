@@ -39,7 +39,15 @@ export function useSaveAndStay(
   /** The record the sheet is showing; null on a create sheet. */
   recordId: string | null,
   /** Whether the sheet is open: closing it stops any wait. */
-  open: boolean
+  open: boolean,
+  {
+    /**
+     * Refresh the page behind after an edit. Pass false when the save action
+     * revalidates: its response already re-renders the page, and a second
+     * refresh racing it makes Next fall back to a full page load.
+     */
+    refreshPage = true,
+  }: { refreshPage?: boolean } = {}
 ) {
   const router = useRouter()
   const { open: openSheet, swap } = useSheetParams()
@@ -59,7 +67,7 @@ export function useSaveAndStay(
       announceKeptOpenSave()
       if (recordId) {
         emitSheetRecordSaved(entity, recordId)
-        router.refresh()
+        if (refreshPage) router.refresh()
         return
       }
       if (!id) {
@@ -80,7 +88,7 @@ export function useSaveAndStay(
       }
       router.refresh()
     },
-    [entity, openSheet, ownId, recordId, router, swap]
+    [entity, openSheet, ownId, recordId, refreshPage, router, swap]
   )
 
   return {

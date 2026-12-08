@@ -29,6 +29,7 @@ const findingLastSeen = () =>
 /** Built per query: the schema tables aren't read at module load. */
 export const findingRowFields = () => ({
   id: managedServiceFindings.id,
+  number: managedServiceFindings.number,
   key: managedServiceFindings.key,
   job: managedServiceFindings.job,
   area: managedServiceFindings.area,

@@ -1,7 +1,8 @@
 import { escapeHtml } from '@/lib/cli/markdown'
 
 import { MS_AREA_LABELS, msFindingArea } from './areas'
-import { msSourceLabel } from './run-areas'
+import { msFindingRef } from './constants'
+import { MS_SOURCE_LABELS, msSourceLabel } from './run-areas'
 import type { MsApp, MsFindingDetail } from './types'
 
 /** Turning a finding into a task: which project it goes on, and what it says. */
@@ -37,6 +38,30 @@ export function findingProjectId(apps: MsApp[], key: string): string | null {
   return hit?.projectId ?? (apps.length === 1 ? apps[0].projectId : null)
 }
 
+/**
+ * Where a finding was found, from the same key: the repo ("owner/repo") for
+ * code scans and GitHub activity, else the service and its project name
+ * ("Supabase: place-to-stand"). Null when the key names neither, or a
+ * Supabase ref no app on the contract has.
+ */
+export function findingFoundIn(apps: MsApp[], key: string): string | null {
+  const [service = '', entity = ''] = key.split(':')
+  if (!entity) return null
+  if (service === 'scan' && entity.startsWith('supabase-')) {
+    const ref = entity.slice('supabase-'.length)
+    const name = apps.flatMap(a => a.supabase).find(s => s.ref === ref)?.name
+    return name ? `${MS_SOURCE_LABELS.supabase}: ${name}` : null
+  }
+  if (service === 'scan' || service === 'status')
+    return entity.includes('/') ? entity : null
+  if (service !== 'vercel' && service !== 'supabase' && service !== 'posthog')
+    return null
+  const name = apps
+    .flatMap((a): { name: string }[] => a[service])
+    .find(p => slug(p.name) === entity)?.name
+  return `${MS_SOURCE_LABELS[service]}: ${name ?? entity}`
+}
+
 const paragraphs = (text: string) =>
   text
     .split(/\n{2,}/)
@@ -60,15 +85,24 @@ const paragraphs = (text: string) =>
 export function findingTaskDraft(
   finding: Pick<
     MsFindingDetail,
-    'title' | 'severity' | 'job' | 'area' | 'key' | 'evidence' | 'suggestedFix'
+    | 'number'
+    | 'title'
+    | 'severity'
+    | 'job'
+    | 'area'
+    | 'key'
+    | 'evidence'
+    | 'suggestedFix'
   >,
   findingPath: string
 ): { title: string; description: string } {
+  const named = `${msFindingRef(finding.number)} ${finding.title}`
   const title =
-    finding.title.length > TITLE_MAX
-      ? `${finding.title.slice(0, TITLE_MAX - 1).trimEnd()}…`
-      : finding.title
+    named.length > TITLE_MAX
+      ? `${named.slice(0, TITLE_MAX - 1).trimEnd()}…`
+      : named
   const meta = [
+    `Finding ${msFindingRef(finding.number)}`,
     `Severity: ${escapeHtml(finding.severity.replace('_', ' '))}`,
     `Area: ${MS_AREA_LABELS[msFindingArea(finding)]}`,
     `Source: ${msSourceLabel(finding.key)}`,

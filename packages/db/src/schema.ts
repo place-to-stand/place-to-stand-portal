@@ -3099,6 +3099,9 @@ export const managedServiceFindings = pgTable(
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     configId: uuid('config_id').notNull(),
+    // Short number people use to name it (#14), unique within its contract,
+    // set once when it is first seen (run ingest) and never changed.
+    number: integer().notNull(),
     // e.g. scan:owner/repo:rls-disabled, vercel:portal:production-build-failed
     key: text().notNull(),
     job: text().notNull(),
@@ -3142,6 +3145,10 @@ export const managedServiceFindings = pgTable(
     unique('managed_service_findings_config_key_key').on(
       table.configId,
       table.key
+    ),
+    uniqueIndex('managed_service_findings_config_number_key').on(
+      table.configId,
+      table.number
     ),
     index('idx_managed_service_findings_config_status').using(
       'btree',
