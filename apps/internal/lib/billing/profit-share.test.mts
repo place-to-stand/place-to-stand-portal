@@ -79,3 +79,20 @@ test('frozen partners (with their old amount) are paid the new amount', () => {
     [2_000, 2_000]
   )
 })
+
+test('drift keeps to the accounts a close froze', async () => {
+  const { accountsLikeSnapshot } = await import('./profit-share.ts')
+  const live = [
+    { id: 'chk', name: 'Checking', balance: 15200.01 },
+    { id: 'card', name: 'Mercury IO credit', balance: -64.9 },
+  ]
+  // Closed before the card was counted: the card stays out.
+  assert.deepEqual(accountsLikeSnapshot(live, [{ ...live[0]! }]), {
+    accounts: [live[0]],
+    balance: 15200.01,
+  })
+  // Closed with the card: it counts.
+  assert.equal(accountsLikeSnapshot(live, live).balance, 15135.11)
+  // No accounts frozen: every live account counts.
+  assert.equal(accountsLikeSnapshot(live, []).balance, 15135.11)
+})

@@ -28,6 +28,11 @@ import { MS_KV_GRID, MsKv } from './ms-parts'
 export function FindingSummary({ finding }: { finding: MsFindingDetail }) {
   return (
     <SheetSection>
+      {finding.foundIn ? (
+        <dl>
+          <MsKv label='Found in' value={finding.foundIn} />
+        </dl>
+      ) : null}
       <dl className='grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4'>
         <MsKv
           label='Severity'

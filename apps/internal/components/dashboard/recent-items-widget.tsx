@@ -1,13 +1,16 @@
 'use client'
 
 import { useId } from 'react'
-import { useRouter } from 'next/navigation'
 
 import { EmptyState } from '@placetostand/ui/empty-state'
-import { RecordRowButton } from '@/components/ui/record-row-button'
+import {
+  WidgetRecordRow,
+  WidgetRecordRowText,
+} from '@/components/ui/widget-record-row'
+import type { PaletteRecord } from '@/lib/command-palette/types'
 import { useRecentRecords } from '@/lib/command-palette/recent-items'
-import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
-import { cn } from '@/lib/utils'
+import { CLIENT_BILLING_TYPE_SELECT_OPTIONS } from '@/lib/companies/billing/billing-types'
+import { ENTITIES } from '@/lib/entity-accents'
 
 import { WidgetCard } from './widget-card'
 
@@ -20,7 +23,6 @@ const WIDGET_RECENT_COUNT = 8
  */
 export function RecentItemsWidget({ className }: { className?: string }) {
   const id = useId()
-  const router = useRouter()
   const { records, isLoading } = useRecentRecords()
   const items = (records ?? []).slice(0, WIDGET_RECENT_COUNT)
 
@@ -28,28 +30,18 @@ export function RecentItemsWidget({ className }: { className?: string }) {
     <WidgetCard id={id} title='Recent items' className={className}>
       {items.length > 0 ? (
         <ul className='divide-y'>
-          {items.map(record => {
-            const Icon = ENTITY_ICONS[record.entity]
-            return (
-              <li key={`${record.entity}-${record.id}`}>
-                <RecordRowButton
-                  onClick={() => router.push(record.href)}
-                  leading={
-                    <Icon
-                      data-accent=''
-                      aria-hidden
-                      className={cn(
-                        'size-4 shrink-0',
-                        ENTITY_ACCENTS[record.entity].icon
-                      )}
-                    />
-                  }
-                  title={record.title}
-                  subtitle={record.detail}
-                />
-              </li>
-            )
-          })}
+          {items.map(record => (
+            <WidgetRecordRow
+              key={`${record.entity}-${record.id}`}
+              entity={record.entity}
+              title={record.title}
+              subtitle={
+                <WidgetRecordRowText>{describe(record)}</WidgetRecordRowText>
+              }
+              open={{ href: record.href }}
+              label={`Open ${ENTITIES[record.entity].label.toLowerCase()}: ${record.title}`}
+            />
+          ))}
         </ul>
       ) : (
         <div className='p-4'>
@@ -64,4 +56,17 @@ export function RecentItemsWidget({ className }: { className?: string }) {
       )}
     </WidgetCard>
   )
+}
+
+/**
+ * The second line. Every row gets one so the list lines up: a record with
+ * no detail (a company) says what it is, and a client adds how it's billed.
+ */
+function describe(record: PaletteRecord): string {
+  if (record.detail) return record.detail
+  const kind = ENTITIES[record.entity].label
+  const billing = CLIENT_BILLING_TYPE_SELECT_OPTIONS.find(
+    option => option.value === record.billingType
+  )?.label
+  return billing ? `${kind} · ${billing}` : kind
 }

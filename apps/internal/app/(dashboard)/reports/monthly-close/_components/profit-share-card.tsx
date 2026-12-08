@@ -76,6 +76,11 @@ function Line({
   )
 }
 
+/** A balance that can be negative (the credit card owes): "−$189.94". */
+function formatSigned(amount: number): string {
+  return amount < 0 ? formatDeduction(amount) : formatCurrency(amount)
+}
+
 /**
  * Which balance this is. Nothing for a month still running: the summary strip
  * already says "so far", and the accounts are listed right below.
@@ -136,7 +141,7 @@ function ReadyBody({
             />
           ) : null}
           <span className='text-sm font-medium tabular-nums'>
-            {formatCurrency(data.balance)}
+            {formatSigned(data.balance)}
           </span>
         </div>
         {data.accounts.map((account, index) => (
@@ -152,7 +157,7 @@ function ReadyBody({
             />
             <span className='flex-1'>{account.name}</span>
             <span className='tabular-nums'>
-              {formatCurrency(account.balance)}
+              {formatSigned(account.balance)}
             </span>
           </div>
         ))}

@@ -19,8 +19,11 @@ type SheetFormHeaderProps = {
    * `leading` icon and gets a neutral rule.
    */
   entity?: AccentEntity
-  /** The record's name when editing; "Create <entity>" when creating. */
-  title: string
+  /**
+   * The record's name when editing; "Create <entity>" when creating. A node
+   * when the name carries a muted part (a finding's "#14").
+   */
+  title: ReactNode
   /**
    * Before the title: the person's avatar, say. Defaults to the entity's
    * icon; pass `null` for none.

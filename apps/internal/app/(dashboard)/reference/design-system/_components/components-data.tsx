@@ -57,7 +57,7 @@ import { listColumnsFor } from '@/lib/list-columns/columns'
 import { sortRows } from '@/lib/table/sort-rows'
 import { LinkedRecordsHoverCell } from '@/components/ui/linked-records-hover-cell'
 import { PaginationControls } from '@/components/ui/pagination-controls'
-import { RecordRowButton } from '@/components/ui/record-row-button'
+import { WidgetRecordRow } from '@/components/ui/widget-record-row'
 import { TruncationTooltip } from '@/components/ui/truncation-tooltip'
 import {
   PersonAvatar,
@@ -276,21 +276,31 @@ export function ComponentsRecordRows() {
             title='Alan Turing'
             description='SheetRecordRow with an avatar in place of the icon'
           />
-          <div className='rounded-lg border'>
-            <RecordRowButton
+          <ul className='divide-y overflow-hidden rounded-lg border'>
+            <WidgetRecordRow
+              entity='task'
               title='Ship pricing page'
-              subtitle='Website rebuild · Due Sep 30, 2026'
+              subtitle={
+                <span className='truncate'>
+                  Website rebuild · Due Sep 30, 2026
+                </span>
+              }
               trailing={<ProjectStatusBadge status='ACTIVE' />}
-              onClick={() => undefined}
-              className='rounded-t-lg'
+              open={{ onClick: () => undefined }}
+              label='View task: Ship pricing page'
             />
-            <RecordRowButton
-              title='Book the design review'
-              subtitle='RecordRowButton · widget lists'
-              onClick={() => undefined}
-              className='rounded-b-lg border-t'
+            <WidgetRecordRow
+              entity='company'
+              title='Acme Studio'
+              subtitle={
+                <span className='truncate'>
+                  WidgetRecordRow · Home widget lists
+                </span>
+              }
+              open={{ onClick: () => undefined }}
+              label='Open company: Acme Studio'
             />
-          </div>
+          </ul>
         </div>
       </Specimen>
     </DesignSection>

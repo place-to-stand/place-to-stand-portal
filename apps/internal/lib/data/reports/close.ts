@@ -10,7 +10,10 @@ import {
 } from '@/lib/activity/events'
 import { assertAdmin } from '@/lib/auth/permissions'
 import type { AppUser } from '@/lib/auth/session'
-import { type ProfitShareData } from '@/lib/billing/profit-share'
+import {
+  accountsLikeSnapshot,
+  type ProfitShareData,
+} from '@/lib/billing/profit-share'
 import { db } from '@/lib/db'
 import {
   fetchLateRecords,
@@ -774,7 +777,13 @@ async function liveProfitShareForDrift(
 ): Promise<ProfitShareData> {
   const usable: Extract<MonthEndBalanceResult, { ok: true }> =
     balance.ok && balance.monthComplete
-      ? balance
+      ? {
+          ...balance,
+          value: {
+            ...balance.value,
+            ...accountsLikeSnapshot(balance.value.accounts, frozen.accounts),
+          },
+        }
       : {
           ok: true,
           monthComplete: true,

@@ -6,6 +6,7 @@ import {
   MsOccurrenceBadge,
   MsSeverityBadge,
 } from '@/components/managed-services/ms-badges'
+import { MsFindingTitle } from '@/components/managed-services/ms-parts'
 import { EmptyValue } from '@/components/table/empty-value'
 import type { ListCells } from '@/components/table/list-columns'
 import { msSourceLabel } from '@/lib/managed-services/run-areas'
@@ -17,7 +18,7 @@ import type { FindingColumnId } from '../_lib/findings-list-columns'
 export const FINDING_CELLS: ListCells<MsFindingRow, FindingColumnId> = {
   title: f => (
     <TableCell className='truncate font-medium' title={f.key}>
-      {f.title}
+      <MsFindingTitle finding={f} />
     </TableCell>
   ),
   source: f => (

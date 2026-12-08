@@ -52,6 +52,7 @@ test('it falls back to the only project, or none', () => {
 test('the draft escapes the runner’s text and links back', () => {
   const draft = findingTaskDraft(
     {
+      number: 14,
       title: 'Missing <auth>',
       severity: 'needs_review',
       job: 'security_scan',
@@ -62,7 +63,8 @@ test('the draft escapes the runner’s text and links back', () => {
     },
     '/managed-services/x/findings?finding=1'
   )
-  assert.equal(draft.title, 'Missing <auth>')
+  assert.equal(draft.title, '#14 Missing <auth>')
+  assert.match(draft.description, /Finding #14 · /)
   assert.match(draft.description, /&lt;script&gt;/)
   assert.doesNotMatch(draft.description, /<script>/)
   assert.match(draft.description, /Severity: needs review/)

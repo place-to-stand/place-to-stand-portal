@@ -9,6 +9,10 @@ import { formatHours } from '@placetostand/ui/numbers'
 import type { DashboardTimeLogEntry } from '@/lib/dashboard/types'
 
 import { MetaLink } from '@/components/ui/meta-link'
+import {
+  WidgetRecordRow,
+  WidgetRecordRowSeparator,
+} from '@/components/ui/widget-record-row'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { MUTED_STATE_MARK_CLASS } from '@/lib/entity-state-icon'
 import { cn } from '@/lib/utils'
@@ -56,11 +60,10 @@ export function TimeLogList({
         </span>
       </div>
       {/*
-        -mx-2 lets each row's own px-2 push the hover surface past the text on
-        both sides, so the highlight has breathing room while the text stays
-        aligned with the stat cards above.
+        -mx-4 runs each row edge to edge, like every other widget list; the
+        row's own px-4 keeps its text in line with the stat cards above.
       */}
-      <ul className='divide-border -mx-2 divide-y'>
+      <ul className='divide-border -mx-4 divide-y'>
         {items.map(entry => (
           <TimeLogRow
             key={entry.id}
@@ -109,102 +112,80 @@ function TimeLogRow({
   })
 
   return (
-    <li className='group relative'>
-      {/*
-        Full-bleed overlay button rather than wrapping the row: the project
-        link on the second line needs to stay independently clickable, which
-        it does by sitting above this on the z-axis.
-      */}
-      <button
-        type='button'
-        onClick={() => onOpen(entry.id)}
-        disabled={isOpening}
-        className='hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-ring/50 absolute inset-x-0 inset-y-0.5 z-0 cursor-pointer rounded-md transition outline-none focus-visible:ring-[3px] disabled:cursor-wait'
-        aria-label={`Edit time log: ${label}, ${dateLabel}`}
-      />
-      <div className='pointer-events-none relative z-10 flex items-center gap-3 px-2 py-2'>
-        <div className='min-w-0 flex-1'>
-          {/* Primary line: the task alone, flush left so the titles stack. */}
-          <span className='text-foreground block truncate text-xs font-medium'>
-            {label}
-            {otherTasks.length ? (
-              <span className='text-muted-foreground font-normal'>
-                {' '}
-                +{otherTasks.length} more
-              </span>
-            ) : null}
-          </span>
-          {/* Secondary line: when it happened and where it landed. */}
-          <div className='text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-xs'>
-            <span className='bg-muted text-muted-foreground text-micro shrink-0 rounded px-1.5 py-0.5 leading-none tabular-nums'>
-              {dateLabel}
-            </span>
-            {entry.clientName ? (
-              <>
-                {entry.companyId ? (
-                  <MetaLink
-                    sheet={{ entity: 'company', id: entry.companyId }}
-                    className='pointer-events-auto relative z-20'
-                    icon={renderProjectTypeIcon(entry.projectType)}
-                  >
-                    {entry.clientName}
-                  </MetaLink>
-                ) : (
-                  <span className='inline-flex min-w-0 items-center gap-1'>
-                    {renderProjectTypeIcon(entry.projectType)}
-                    <span className='truncate'>{entry.clientName}</span>
-                  </span>
-                )}
-                <span aria-hidden className='shrink-0 opacity-50'>
-                  ·
-                </span>
-              </>
-            ) : null}
-            {projectHref ? (
-              <MetaLink
-                // A project opens its board, not its sheet.
-                href={projectHref}
-                className='pointer-events-auto relative z-20'
-                icon={
-                  <>
-                    {entry.clientName
-                      ? null
-                      : renderProjectTypeIcon(entry.projectType)}
-                    <ENTITY_ICONS.project
-                      className='size-3 shrink-0'
-                      aria-hidden
-                    />
-                  </>
-                }
-              >
-                {entry.projectName}
-              </MetaLink>
-            ) : (
-              <span className='inline-flex min-w-0 items-center gap-1'>
-                {entry.clientName
-                  ? null
-                  : renderProjectTypeIcon(entry.projectType)}
-                <ENTITY_ICONS.project className='size-3 shrink-0' aria-hidden />
-                <span className='truncate'>{entry.projectName}</span>
-              </span>
-            )}
-          </div>
-        </div>
-        {/*
-          The hours sit in their own column, centred against both lines, so the
-          number a scan is looking for is the one thing that isn't competing
-          for the primary line.
-        */}
-        <span className='text-foreground inline-flex shrink-0 items-center gap-1.5 text-base leading-none font-semibold tabular-nums'>
+    <WidgetRecordRow
+      entity='timeLog'
+      title={label}
+      titleSuffix={otherTasks.length ? `+${otherTasks.length} more` : undefined}
+      open={{ onClick: () => onOpen(entry.id), disabled: isOpening }}
+      label={`Edit time log: ${label}, ${dateLabel}`}
+      trailing={
+        <span className='inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums'>
           {isOpening ? (
-            <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden />
+            <Loader2 className='size-3.5 animate-spin' aria-hidden />
           ) : null}
           {formatHours(entry.hours)}
         </span>
-      </div>
-    </li>
+      }
+      subtitle={
+        <>
+          {/* When it happened, then where it landed. */}
+          <span className='shrink-0 tabular-nums'>{dateLabel}</span>
+          <WidgetRecordRowSeparator />
+          {entry.clientName ? (
+            <>
+              {entry.companyId ? (
+                <MetaLink
+                  sheet={{ entity: 'company', id: entry.companyId }}
+                  className={META_LINK_LAYER}
+                  icon={renderProjectTypeIcon(entry.projectType)}
+                >
+                  {entry.clientName}
+                </MetaLink>
+              ) : (
+                <span className='inline-flex min-w-0 items-center gap-1'>
+                  {renderProjectTypeIcon(entry.projectType)}
+                  <span className='truncate'>{entry.clientName}</span>
+                </span>
+              )}
+              <WidgetRecordRowSeparator />
+            </>
+          ) : null}
+          {projectHref ? (
+            <MetaLink
+              // A project opens its board, not its sheet.
+              href={projectHref}
+              className={META_LINK_LAYER}
+              icon={
+                <>
+                  {entry.clientName
+                    ? null
+                    : renderProjectTypeIcon(entry.projectType)}
+                  <ENTITY_ICONS.project
+                    className='size-3 shrink-0'
+                    aria-hidden
+                  />
+                </>
+              }
+            >
+              {entry.projectName}
+            </MetaLink>
+          ) : (
+            <span className='inline-flex min-w-0 items-center gap-1'>
+              {entry.clientName
+                ? null
+                : renderProjectTypeIcon(entry.projectType)}
+              <ENTITY_ICONS.project className='size-3 shrink-0' aria-hidden />
+              <span className='truncate'>{entry.projectName}</span>
+            </span>
+          )}
+        </>
+      }
+    />
   )
 }
+
+/** Links on the detail line sit above the row's own click target. */
+const META_LINK_LAYER = 'pointer-events-auto relative z-20'
 
 function renderProjectTypeIcon(projectType: string) {
   const className = 'size-3 shrink-0'

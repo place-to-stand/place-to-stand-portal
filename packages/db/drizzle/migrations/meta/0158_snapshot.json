@@ -1,5 +1,5 @@
 {
-  "id": "098a91cc-9bba-48a8-8d64-ea32e040fe0e",
+  "id": "4a923f3d-978f-4d2d-ab31-e6af35d1d918",
   "prevId": "79f4124e-c85b-4d81-8ed2-b8cf242a33c0",
   "version": "7",
   "dialect": "postgresql",
@@ -4480,6 +4480,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
         "key": {
           "name": "key",
           "type": "text",
@@ -4607,6 +4613,27 @@
         }
       },
       "indexes": {
+        "managed_service_findings_config_number_key": {
+          "name": "managed_service_findings_config_number_key",
+          "columns": [
+            {
+              "expression": "config_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_managed_service_findings_config_status": {
           "name": "idx_managed_service_findings_config_status",
           "columns": [
@@ -9033,82 +9060,6 @@
           "value": "effective_from = date_trunc('month', effective_from)::date"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.user_view_preferences": {
-      "name": "user_view_preferences",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "view_key": {
-          "name": "view_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "settings": {
-          "name": "settings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_view_preferences_user_id_fkey": {
-          "name": "user_view_preferences_user_id_fkey",
-          "tableFrom": "user_view_preferences",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "user_view_preferences_user_view_key": {
-          "name": "user_view_preferences_user_view_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "view_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.users": {

@@ -12,7 +12,10 @@ import {
   tasks,
   users,
 } from '@/lib/db/schema'
-import { findingProjectId } from '@/lib/managed-services/finding-task'
+import {
+  findingFoundIn,
+  findingProjectId,
+} from '@/lib/managed-services/finding-task'
 import type {
   MsFindingDetail,
   MsFindingRow,
@@ -129,6 +132,7 @@ export async function getFindingDetail(
         : null,
     projects: apps.map(a => ({ id: a.projectId, name: a.name })),
     suggestedProjectId: findingProjectId(apps, row.key),
+    foundIn: findingFoundIn(apps, row.key),
     memories: memories.map(m => ({ ...m, kind: m.kind as MsMemoryKind })),
     history: history.map(h => ({ ...h, runKind: h.runKind as MsRunKind })),
   }

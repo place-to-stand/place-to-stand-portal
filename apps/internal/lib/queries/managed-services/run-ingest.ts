@@ -176,6 +176,7 @@ export async function ingestRunnerRun(
     .where(eq(managedServiceRuns.id, run.id))
 
   const seen = new Set<string>()
+  let numbering = false
   const [contract] = await tx
     .select({ riskDays: managedServiceConfigs.acceptedRiskDays })
     .from(managedServiceConfigs)
@@ -204,10 +205,20 @@ export async function ingestRunnerRun(
     if (!findingId) {
       // A flag dismissed in the run that raised it was never a finding.
       if (f.kind === 'DISMISSED') continue
+      // Numbers are per contract: hold its lock until commit so two ingests
+      // for one contract can't both take the next number.
+      if (!numbering) {
+        numbering = true
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`ms-finding-number:${run.contractId}`}, 0))`
+        )
+      }
+      const fn = managedServiceFindings
       ;[{ id: findingId }] = await tx
         .insert(managedServiceFindings)
         .values({
           configId: run.contractId,
+          number: sql`(select coalesce(max(${fn.number}), 0) + 1 from ${fn} where ${fn.configId} = ${run.contractId})`,
           key: f.key,
           job: f.job,
           area: isMsArea(f.area) ? f.area : null,

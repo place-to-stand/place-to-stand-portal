@@ -129,6 +129,7 @@ export function FindingsTable({
         (!source || msSourceOf(f.key) === source) &&
         (!result || f.latestKind === result) &&
         (!q ||
+          q.replace(/^#/, '') === String(f.number) ||
           f.title.toLowerCase().includes(q) ||
           f.key.toLowerCase().includes(q))
     )

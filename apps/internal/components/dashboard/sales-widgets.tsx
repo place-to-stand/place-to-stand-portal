@@ -7,9 +7,11 @@ import { EmptyState } from '@placetostand/ui/empty-state'
 import type { SalesHomeData, SalesLeadItem } from '@/lib/dashboard/sales-types'
 import { LeadStatusBadge } from '@/components/leads/lead-status-badge'
 import { EmptyValue } from '@/components/table/empty-value'
-import { RecordRowButton } from '@/components/ui/record-row-button'
+import {
+  WidgetRecordRow,
+  WidgetRecordRowText,
+} from '@/components/ui/widget-record-row'
 import { LEAD_STATUS_LABELS } from '@/lib/leads/constants'
-import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 
 import { WidgetCard } from './widget-card'
 
@@ -28,8 +30,6 @@ function LeadList({
   emptyMessage: string
   daysLabel: string
 }) {
-  const { open } = useSheetParams()
-
   if (!leads.length) {
     return (
       <div className='p-4'>
@@ -41,23 +41,26 @@ function LeadList({
   return (
     <ul className='divide-y'>
       {leads.map(lead => (
-        <li key={lead.id}>
-          <RecordRowButton
-            onClick={() => open('lead', lead.id)}
-            title={lead.contactName}
-            subtitle={`${lead.companyName ? `${lead.companyName} · ` : ''}${LEAD_STATUS_LABELS[lead.status]}`}
-            trailing={
-              <span className='shrink-0 text-right'>
-                <span className='block text-sm font-semibold tabular-nums'>
-                  {describeDays(lead.daysSinceTouch)}
-                </span>
-                <span className='text-muted-foreground block text-xs'>
-                  {daysLabel}
-                </span>
+        <WidgetRecordRow
+          key={lead.id}
+          entity='lead'
+          title={lead.contactName}
+          subtitle={
+            <WidgetRecordRowText>{`${lead.companyName ? `${lead.companyName} · ` : ''}${LEAD_STATUS_LABELS[lead.status]}`}</WidgetRecordRowText>
+          }
+          open={{ sheet: { entity: 'lead', id: lead.id } }}
+          label={`View lead: ${lead.contactName}`}
+          trailing={
+            <span className='block text-right'>
+              <span className='block text-sm font-semibold tabular-nums'>
+                {describeDays(lead.daysSinceTouch)}
               </span>
-            }
-          />
-        </li>
+              <span className='text-muted-foreground block text-xs'>
+                {daysLabel}
+              </span>
+            </span>
+          }
+        />
       ))}
     </ul>
   )

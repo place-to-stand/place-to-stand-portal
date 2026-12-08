@@ -151,14 +151,16 @@ export function useSheetInit<E extends SheetInitEntity & SheetEntityKey>(
         if (saved.entity !== entity || saved.id !== value) {
           return
         }
-        fetchSheetInit(entity, value)
-          .then(payload => {
-            if (requestedValueRef.current === value) {
-              setData(payload as SheetInitPayloads[E])
-            }
-          })
-          // The sheet keeps what it has; the next open loads fresh.
-          .catch(() => {})
+        return (
+          fetchSheetInit(entity, value)
+            .then(payload => {
+              if (requestedValueRef.current === value) {
+                setData(payload as SheetInitPayloads[E])
+              }
+            })
+            // The sheet keeps what it has; the next open loads fresh.
+            .catch(() => {})
+        )
       }),
     [entity, value]
   )
