@@ -12,82 +12,44 @@ import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
 import { useArchivedToast } from '../use-archived-toast'
 import {
   BULK_ARCHIVE_ENTITIES,
+  BULK_ENTITIES,
   countLabel,
   type BulkActionResult,
   type BulkArchiveEntity,
-  type BulkSelectionInput,
+  type BulkEntity,
 } from '@/lib/bulk/archive-entities'
+import { cn } from '@/lib/utils'
 import {
   bulkSetArchived,
   resolveBulkMatchingIds,
 } from '@/app/(dashboard)/_actions/bulk-archive'
 
-import type { RowSelection } from './use-row-selection'
-import { describeBulkResult, type BulkVerb } from './bulk-result-toast'
+import type {
+  BulkBarAction,
+  BulkBarSelection,
+  BulkOptimistic,
+  RunBulkAction,
+} from './bulk-bar-types'
+import { describeBulkResult } from './bulk-result-toast'
 import { CHUNK_FAILED, runInChunks } from '@/lib/bulk/run-in-chunks'
 
 /** URL params that page the list rather than filter it. */
 const NON_FILTER_PARAMS = new Set(['page'])
 
-/**
- * A list's own bulk action beside Archive (Submissions: Mark acknowledged).
- * It runs over the same selection and reports through the same toasts.
- */
-export type BulkBarAction = BulkVerb & {
-  label: string
-  pendingLabel: string
-  icon: ReactNode
-  run: (selection: BulkSelectionInput) => Promise<BulkActionResult>
-}
-
-/**
- * Shows a change before the save lands (a board: archived cards leave, due
- * dates change). Gets the ids about to change and returns what to do once
- * the result is in, so refused ids can be put back.
- */
-export type BulkOptimistic = (
-  ids: readonly string[]
-) => (result: BulkActionResult) => void
-
-/**
- * Runs one bulk action from the bar, for controls a list adds itself (a
- * board's Set assignee and Set due date menus): same chunks, toasts and
- * refresh as the bar's own buttons.
- */
-export type RunBulkAction = (
-  verb: BulkVerb,
-  label: string,
-  action: (input: BulkSelectionInput) => Promise<BulkActionResult>,
-  optimistic?: BulkOptimistic,
-  /**
-   * Keeps the rows ticked after the change lands, for an edit that leaves
-   * them on screen (a board's Set assignee and Set due date).
-   */
-  options?: {
-    keepSelection?: boolean
-    /** An archive: its result toast offers Undo for the rows it changed. */
-    undoable?: boolean
-  }
-) => void
-
-/** What the bar reads of a selection: a list's ticks or a board's cards. */
-type BulkBarSelection = Pick<
-  RowSelection,
-  | 'ids'
-  | 'allMatching'
-  | 'count'
-  | 'matchingCount'
-  | 'active'
-  | 'canSelectAllMatching'
-  | 'selectAllMatching'
-  | 'clear'
->
-
 type BulkActionBarProps = {
   selection: BulkBarSelection
-  entity: BulkArchiveEntity
-  /** The active list archives; its Archive tab restores. */
-  mode: 'active' | 'archive'
+  entity: BulkEntity
+  /**
+   * The active list archives; its Archive tab restores. `actions`: a list
+   * that can't archive (findings) shows only its own actions and controls.
+   */
+  mode: 'active' | 'archive' | 'actions'
+  /**
+   * In place instead of over the page: for a list inside a sheet (a run
+   * report's findings), where a bar over the page would sit under it. It
+   * sticks to the bottom of the sheet's scroll.
+   */
+  inline?: boolean
   /**
    * The page's own set, as list params ("Select all" on /companies/clients
    * means clients): the URL's filters narrow it further.
@@ -138,6 +100,7 @@ export function BulkActionBar({
   archiveConfirm,
   nameOf,
   onDone,
+  inline = false,
   actions = [],
   controls,
   optimisticArchive,
@@ -151,7 +114,12 @@ export function BulkActionBar({
   const [isPending, startTransition] = useTransition()
   const [pendingLabel, setPendingLabel] = useState<string | null>(null)
   const confirm = useArchiveConfirm()
-  const words = BULK_ARCHIVE_ENTITIES[entity]
+  const words = BULK_ENTITIES[entity]
+  // The list's archive or restore, when it has one.
+  const archivable: BulkArchiveEntity | null =
+    mode !== 'actions' && entity in BULK_ARCHIVE_ENTITIES
+      ? (entity as BulkArchiveEntity)
+      : null
   const archive = mode === 'active'
 
   if (!selection.active) return null
@@ -176,13 +144,14 @@ export function BulkActionBar({
       let result: BulkActionResult
       let actedOn: string[] = pageIds
       try {
-        const resolved = allMatching
-          ? await resolveMatching({
-              entity,
-              params,
-              archived: mode === 'archive',
-            })
-          : { ids: pageIds }
+        const resolved =
+          allMatching && archivable
+            ? await resolveMatching({
+                entity: archivable,
+                params,
+                archived: mode === 'archive',
+              })
+            : { ids: pageIds }
         if ('error' in resolved) {
           result = { done: 0, failed: [], warnings: [], error: resolved.error }
         } else {
@@ -200,10 +169,10 @@ export function BulkActionBar({
         options?.undoable && result.done > 0 && !result.error
           ? messages.shift()
           : undefined
-      if (undoable) {
+      if (undoable && archivable) {
         const refused = new Set(result.failed.map(row => row.id))
         archivedToast({
-          entity,
+          entity: archivable,
           ids: actedOn.filter(id => !refused.has(id)),
           title: undoable.title,
           description: undoable.description ?? archiveExtra,
@@ -221,12 +190,13 @@ export function BulkActionBar({
   }
 
   const run = () =>
+    archivable &&
     runWith(
       archive
         ? { verb: 'archive', past: 'archived' }
         : { verb: 'restore', past: 'restored' },
       archive ? 'archive' : 'restore',
-      input => runAction({ entity, archive, selection: input }),
+      input => runAction({ entity: archivable, archive, selection: input }),
       archive ? optimisticArchive : undefined,
       { undoable: archive }
     )
@@ -258,99 +228,105 @@ export function BulkActionBar({
     })
   }
 
-  // The bar renders into <body>: as the list card's last child it would
-  // pick up the card's `space-y-*` gap (Tailwind v4 puts it on the child
-  // before) and grow the card while rows are selected.
+  const bar = (
+    <div
+      className={cn(
+        'pointer-events-none z-40 flex justify-center px-4',
+        inline ? 'sticky bottom-4' : 'fixed inset-x-0 bottom-6'
+      )}
+    >
+      <div
+        role='toolbar'
+        aria-label={`Bulk actions for ${words.plural}`}
+        className='bg-popover text-popover-foreground pointer-events-auto flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border py-2 pr-2 pl-4 text-sm shadow-lg'
+      >
+        <span className='font-medium tabular-nums' aria-live='polite'>
+          {selection.allMatching
+            ? `All ${selected} selected`
+            : `${selected} selected`}
+        </span>
+        {selection.canSelectAllMatching ? (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={selection.selectAllMatching}
+          >
+            <CheckCheck />
+            Select all {countLabel(entity, selection.matchingCount)}
+          </Button>
+        ) : null}
+        <div className='flex items-center gap-2'>
+          {controls?.(runWith, isPending)}
+          {actions.map(action => (
+            <Button
+              key={action.label}
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={isPending}
+              onClick={() => runWith(action, action.label, action.run)}
+            >
+              {pendingLabel === action.label ? (
+                <Loader2 className='animate-spin' />
+              ) : (
+                action.icon
+              )}
+              {pendingLabel === action.label
+                ? action.pendingLabel
+                : action.label}
+            </Button>
+          ))}
+          {!archivable ? null : archive ? (
+            <Button
+              type='button'
+              variant='destructive'
+              size='sm'
+              disabled={isPending}
+              onClick={requestRun}
+            >
+              {pendingLabel === 'archive' ? (
+                <Loader2 className='animate-spin' />
+              ) : (
+                <Archive />
+              )}
+              {pendingLabel === 'archive' ? 'Archiving…' : 'Archive'}
+            </Button>
+          ) : (
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={isPending}
+              onClick={run}
+            >
+              {pendingLabel === 'restore' ? (
+                <Loader2 className='animate-spin' />
+              ) : (
+                <RefreshCw />
+              )}
+              {pendingLabel === 'restore' ? 'Restoring…' : 'Restore'}
+            </Button>
+          )}
+          <RowActionButton
+            type='button'
+            label='Clear selection'
+            icon={<X />}
+            disabled={isPending}
+            onClick={selection.clear}
+          />
+        </div>
+      </div>
+    </div>
+  )
+
+  // Over the page, the bar renders into <body>: as the list card's last
+  // child it would pick up the card's `space-y-*` gap (Tailwind v4 puts it
+  // on the child before) and grow the card while rows are selected.
   return (
     <>
       {confirm.dialog}
-      {createPortal(
-        <div className='pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4'>
-          <div
-            role='toolbar'
-            aria-label={`Bulk actions for ${words.plural}`}
-            className='bg-popover text-popover-foreground pointer-events-auto flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border py-2 pr-2 pl-4 text-sm shadow-lg'
-          >
-            <span className='font-medium tabular-nums' aria-live='polite'>
-              {selection.allMatching
-                ? `All ${selected} selected`
-                : `${selected} selected`}
-            </span>
-            {selection.canSelectAllMatching ? (
-              <Button
-                type='button'
-                variant='outline'
-                size='sm'
-                onClick={selection.selectAllMatching}
-              >
-                <CheckCheck />
-                Select all {countLabel(entity, selection.matchingCount)}
-              </Button>
-            ) : null}
-            <div className='flex items-center gap-2'>
-              {controls?.(runWith, isPending)}
-              {actions.map(action => (
-                <Button
-                  key={action.label}
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  disabled={isPending}
-                  onClick={() => runWith(action, action.label, action.run)}
-                >
-                  {pendingLabel === action.label ? (
-                    <Loader2 className='animate-spin' />
-                  ) : (
-                    action.icon
-                  )}
-                  {pendingLabel === action.label
-                    ? action.pendingLabel
-                    : action.label}
-                </Button>
-              ))}
-              {archive ? (
-                <Button
-                  type='button'
-                  variant='destructive'
-                  size='sm'
-                  disabled={isPending}
-                  onClick={requestRun}
-                >
-                  {pendingLabel === 'archive' ? (
-                    <Loader2 className='animate-spin' />
-                  ) : (
-                    <Archive />
-                  )}
-                  {pendingLabel === 'archive' ? 'Archiving…' : 'Archive'}
-                </Button>
-              ) : (
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  disabled={isPending}
-                  onClick={run}
-                >
-                  {pendingLabel === 'restore' ? (
-                    <Loader2 className='animate-spin' />
-                  ) : (
-                    <RefreshCw />
-                  )}
-                  {pendingLabel === 'restore' ? 'Restoring…' : 'Restore'}
-                </Button>
-              )}
-              <RowActionButton
-                type='button'
-                label='Clear selection'
-                icon={<X />}
-                disabled={isPending}
-                onClick={selection.clear}
-              />
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      {inline ? bar : createPortal(bar, document.body)}
     </>
   )
 }

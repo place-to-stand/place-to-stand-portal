@@ -47,6 +47,22 @@ export const BULK_ARCHIVE_ENTITIES = {
 
 export type BulkArchiveEntity = keyof typeof BULK_ARCHIVE_ENTITIES
 
+/**
+ * Lists that act on several rows but never archive them (findings: one
+ * decision for all). Their bulk bar shows only the list's own actions.
+ */
+export const BULK_ACTION_ONLY_ENTITIES = {
+  finding: { singular: 'finding', plural: 'findings', list: 'findings' },
+} as const
+
+/** Every list with a bulk bar, and its words. */
+export const BULK_ENTITIES = {
+  ...BULK_ARCHIVE_ENTITIES,
+  ...BULK_ACTION_ONLY_ENTITIES,
+}
+
+export type BulkEntity = keyof typeof BULK_ENTITIES
+
 /** The most rows one bulk action touches. */
 export const BULK_ACTION_LIMIT = 500
 
@@ -75,7 +91,7 @@ export type BulkActionResult = {
   error?: string
 }
 
-export function countLabel(entity: BulkArchiveEntity, count: number) {
-  const words = BULK_ARCHIVE_ENTITIES[entity]
+export function countLabel(entity: BulkEntity, count: number) {
+  const words = BULK_ENTITIES[entity]
   return `${count} ${count === 1 ? words.singular : words.plural}`
 }

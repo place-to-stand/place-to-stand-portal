@@ -83,8 +83,14 @@ export type MsAreaSummary = {
   /** Services the area couldn't reach, which makes it Yellow. */
   unreachable: string[]
   /**
-   * The latest report's own counts. Its `findings` and `flagged` are what's
-   * open now, from any report; these are what this report found.
+   * Live only: the area's undecided findings (Open, confirmed or flagged),
+   * from any report: what the review lists show. `findings` and `flagged`
+   * also count Fixed in production, since those still grade.
+   */
+  toReview?: number
+  /**
+   * The latest report's own counts: what this report found, decided or not.
+   * Its `findings` and `flagged` are what grades now, from any report.
    */
   inRun?: { findings: number; flagged: number }
 }
@@ -163,6 +169,9 @@ export function msAreaSummaries(
       findings: confirmed.length,
       flagged: inArea.filter(i => i.kind === 'FLAGGED').length,
       unreachable,
+      ...(live
+        ? { toReview: inArea.filter(i => i.status === 'OPEN').length }
+        : {}),
     }
   })
 }
@@ -182,4 +191,34 @@ export function msReportAreas(
     ...a,
     inRun: { findings: mine[i].findings, flagged: mine[i].flagged },
   }))
+}
+
+/** One area's review counts, as the latest report's two lists split them. */
+export type MsAreaReview = {
+  /** Findings still in the grade that this report found. */
+  thisReport: number
+  /** Findings still in the grade only earlier reports found. */
+  earlier: number
+}
+
+/**
+ * The latest report's review queue (every finding still in the grade)
+ * counted by area, split as its lists are (this report / earlier reports),
+ * so the area counts and the lists below them always add up.
+ */
+export function msReviewByArea(
+  review: readonly {
+    job: string
+    key: string
+    area: string | null
+    inRun: boolean
+  }[]
+): Record<MsArea, MsAreaReview> {
+  const out = Object.fromEntries(
+    MS_AREA_VALUES.map(a => [a, { thisReport: 0, earlier: 0 }])
+  ) as Record<MsArea, MsAreaReview>
+  for (const f of review) {
+    out[msFindingArea(f)][f.inRun ? 'thisReport' : 'earlier'] += 1
+  }
+  return out
 }

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  bulkTaskProject,
+  findingTaskFields,
+  findingTaskOptionsSchema,
   findingFoundIn,
   findingProjectId,
   findingTaskDraft,
@@ -121,4 +124,57 @@ test('a bare vercel.com link is not the project', () => {
     label: 'Vercel: site',
     href: undefined,
   })
+})
+
+test('bulk tasks go on the project the finding is about', () => {
+  const projects = [{ id: 'p1' }, { id: 'p2' }]
+  assert.deepEqual(
+    bulkTaskProject({ task: null, suggestedProjectId: 'p2', projects }),
+    { projectId: 'p2' }
+  )
+})
+
+test('bulk tasks skip a finding that is a task already', () => {
+  assert.deepEqual(
+    bulkTaskProject({
+      task: { id: 't1' },
+      suggestedProjectId: 'p1',
+      projects: [{ id: 'p1' }],
+    }),
+    { error: 'It is already a task.' }
+  )
+})
+
+test('bulk tasks skip a finding whose project is unclear', () => {
+  const projects = [{ id: 'p1' }, { id: 'p2' }]
+  for (const suggestedProjectId of [null, 'gone']) {
+    assert.deepEqual(
+      bulkTaskProject({ task: null, suggestedProjectId, projects }),
+      { error: 'Open it to pick the project for its task.' }
+    )
+  }
+})
+
+test('a finding task gets the person and date picked, or neither', () => {
+  assert.deepEqual(
+    findingTaskFields({ assigneeId: 'u1', dueOn: '2026-12-20' }),
+    {
+      assigneeIds: ['u1'],
+      dueOn: '2026-12-20',
+    }
+  )
+  for (const none of [{}, { assigneeId: null, dueOn: null }, { dueOn: '' }]) {
+    assert.deepEqual(findingTaskFields(none), { assigneeIds: [], dueOn: null })
+  }
+})
+
+test('a finding task’s due date is a calendar day or empty', () => {
+  const ok = (dueOn: unknown) =>
+    findingTaskOptionsSchema.safeParse({ dueOn }).success
+  assert.ok(ok('2026-12-20'))
+  assert.ok(ok(''))
+  assert.ok(ok(null))
+  assert.ok(ok(undefined))
+  assert.ok(!ok('next week'))
+  assert.ok(!ok('2026-12-20T00:00:00Z'))
 })

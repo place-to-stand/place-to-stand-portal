@@ -17,30 +17,29 @@ import {
   MsOccurrenceBadge,
   MsSeverityBadge,
 } from '@/components/managed-services/ms-badges'
+import { FindingsBulkBar } from '@/components/managed-services/findings-bulk-bar'
 import { MsFindingTitle } from '@/components/managed-services/ms-parts'
+import {
+  RowSelectionProvider,
+  SelectAllHead,
+  SelectRowCell,
+  useRowSelection,
+} from '@/components/table/bulk-select'
 import { EmptyValue } from '@/components/table/empty-value'
-import { FilterBar } from '@/components/table-toolbar/filter-bar'
-import { FilterSelect } from '@/components/table-toolbar/filter-select'
-import { SearchInput } from '@/components/table-toolbar/search-input'
 import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
 import { useListParams } from '@/hooks/use-list-params'
 import {
-  MS_AREA_LABELS,
   MS_AREA_VALUES,
   msFindingArea,
   type MsArea,
 } from '@/lib/managed-services/areas'
 import {
-  MS_FINDING_STATUS_LABELS,
-  MS_FINDING_STATUS_TINTS,
   MS_FINDING_STATUS_VALUES,
-  MS_OCCURRENCE_LABELS,
-  MS_OCCURRENCE_TINTS,
   MS_OCCURRENCE_VALUES,
+  msFindingRef,
   msSeverityRank,
 } from '@/lib/managed-services/constants'
 import {
-  MS_SOURCE_LABELS,
   MS_SOURCE_VALUES,
   msSourceLabel,
   msSourceOf,
@@ -58,6 +57,8 @@ import {
   getClickableRowProps,
 } from '@/lib/table/clickable-row'
 import { sortRows } from '@/lib/table/sort-rows'
+
+import { FindingsFilters } from './findings-filters'
 
 const SORT_FIELDS = [
   'title',
@@ -86,13 +87,21 @@ const isSortValue = (v: string) => {
   )
 }
 
-/** One client's findings; a row opens the finding's sheet. */
+/**
+ * One client's findings; a row opens the finding's sheet. Tick rows to
+ * decide several at once (the bulk bar's Decide).
+ */
 export function FindingsTable({
   findings,
   basePath,
+  contractId,
+  acceptedRiskDays,
 }: {
   findings: MsFindingRow[]
   basePath: string
+  contractId: string
+  /** The contract's accepted-risk expiry, for the bulk decision. */
+  acceptedRiskDays: number
 }) {
   const { open } = useSheetParams()
   const { update, getParam, hasActiveFilters, reset } = useListParams({
@@ -160,6 +169,12 @@ export function FindingsTable({
     )
   }, [area, findings, source, q, result, sort.direction, sort.field, status])
 
+  // Every matching row is on the page, so there's no "Select all N".
+  const selection = useRowSelection(
+    rows.map(f => f.id),
+    rows.length
+  )
+
   const sortHead = (
     field: (typeof SORT_FIELDS)[number],
     label: string,
@@ -180,133 +195,104 @@ export function FindingsTable({
 
   return (
     <>
-      <FilterBar
-        search={
-          <SearchInput
-            value={getParam('q')}
-            onCommit={value => update({ q: value })}
-            placeholder='Search findings…'
-          />
-        }
-        activeFilterCount={
-          [status, area, source, result].filter(Boolean).length
-        }
+      <FindingsFilters
+        values={{ status, area, source, result }}
+        q={getParam('q')}
+        update={update}
         showReset={hasActiveFilters}
         onReset={reset}
-      >
-        <FilterSelect
-          value={status}
-          onChange={value => update({ status: value })}
-          placeholder='All statuses'
-          options={MS_FINDING_STATUS_VALUES.map(value => ({
-            value,
-            label: MS_FINDING_STATUS_LABELS[value],
-            badgeClassName: MS_FINDING_STATUS_TINTS[value],
-          }))}
-        />
-        <FilterSelect
-          value={result}
-          onChange={value => update({ result: value })}
-          placeholder='All results'
-          options={MS_OCCURRENCE_VALUES.map(value => ({
-            value,
-            label: MS_OCCURRENCE_LABELS[value],
-            badgeClassName: MS_OCCURRENCE_TINTS[value],
-          }))}
-        />
-        <FilterSelect
-          value={area}
-          onChange={value => update({ area: value })}
-          placeholder='All areas'
-          options={MS_AREA_VALUES.map(value => ({
-            value,
-            label: MS_AREA_LABELS[value],
-          }))}
-        />
-        <FilterSelect
-          value={source}
-          onChange={value => update({ source: value })}
-          placeholder='All sources'
-          options={MS_SOURCE_VALUES.map(value => ({
-            value,
-            label: MS_SOURCE_LABELS[value],
-          }))}
-        />
-      </FilterBar>
-      <div className='overflow-hidden rounded-lg border'>
-        <Table
-          density='compact'
-          layout='fixed'
-          stack
-          className='md:min-w-[64rem]'
-        >
-          <TableHeader>
-            <TableRow className='bg-muted/40'>
-              {sortHead('title', 'Finding', '')}
-              {sortHead('source', 'Source', 'w-[15%]')}
-              {sortHead('severity', 'Severity', 'w-[12%]')}
-              {sortHead('result', 'Result', 'w-[11%]')}
-              {sortHead('status', 'Status', 'w-[13%]')}
-              {sortHead('seen', 'Runs', 'w-[7%]', 'right')}
-              {sortHead('last', 'Last seen', 'w-[12%]')}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(f => (
-              <TableRow
-                key={f.id}
-                {...getClickableRowProps(() => open('finding', f.id))}
-                className={CLICKABLE_ROW_CLASS}
-              >
-                <TableCell className='truncate font-medium' title={f.key}>
-                  <MsFindingTitle finding={f} />
-                </TableCell>
-                <TableCell
-                  className='text-muted-foreground truncate'
-                  label='Source'
-                >
-                  {msSourceLabel(f.key)}
-                </TableCell>
-                <TableCell>
-                  <MsSeverityBadge severity={f.severity} />
-                </TableCell>
-                <TableCell>
-                  <MsOccurrenceBadge kind={f.latestKind} />
-                </TableCell>
-                <TableCell>
-                  <MsFindingStatusBadge status={f.status} />
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Runs'>
-                  {f.timesSeen}
-                </TableCell>
-                <TableCell
-                  className='text-muted-foreground md:pl-4'
-                  label='Last seen'
-                >
-                  {f.lastSeenAt ? (
-                    formatRelativeTime(f.lastSeenAt)
-                  ) : (
-                    <EmptyValue />
-                  )}
-                </TableCell>
+      />
+      <RowSelectionProvider selection={selection} entity='finding'>
+        <div className='overflow-hidden rounded-lg border'>
+          <Table
+            density='compact'
+            layout='fixed'
+            stack
+            className='md:min-w-[64rem]'
+          >
+            <TableHeader>
+              <TableRow className='bg-muted/40'>
+                <SelectAllHead />
+                {sortHead('title', 'Finding', '')}
+                {sortHead('source', 'Source', 'w-[15%]')}
+                {sortHead('severity', 'Severity', 'w-[12%]')}
+                {sortHead('result', 'Result', 'w-[11%]')}
+                {sortHead('status', 'Status', 'w-[13%]')}
+                {sortHead('seen', 'Runs', 'w-[7%]', 'right')}
+                {sortHead('last', 'Last seen', 'w-[12%]')}
               </TableRow>
-            ))}
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className='p-4'>
-                  <EmptyState
-                    message={
-                      findings.length === 0
-                        ? 'No findings yet.'
-                        : 'No findings match the current filters.'
-                    }
+            </TableHeader>
+            <TableBody>
+              {rows.map(f => (
+                <TableRow
+                  key={f.id}
+                  {...getClickableRowProps(() => open('finding', f.id))}
+                  className={CLICKABLE_ROW_CLASS}
+                  data-selected={selection.isSelected(f.id) || undefined}
+                >
+                  <SelectRowCell
+                    id={f.id}
+                    label={`${msFindingRef(f.number)} ${f.title}`}
                   />
-                </TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
-      </div>
+                  <TableCell className='truncate font-medium' title={f.key}>
+                    <MsFindingTitle finding={f} />
+                  </TableCell>
+                  <TableCell
+                    className='text-muted-foreground truncate'
+                    label='Source'
+                  >
+                    {msSourceLabel(f.key)}
+                  </TableCell>
+                  <TableCell>
+                    <MsSeverityBadge severity={f.severity} />
+                  </TableCell>
+                  <TableCell>
+                    <MsOccurrenceBadge kind={f.latestKind} />
+                  </TableCell>
+                  <TableCell>
+                    <MsFindingStatusBadge status={f.status} />
+                  </TableCell>
+                  <TableCell className='text-right tabular-nums' label='Runs'>
+                    {f.timesSeen}
+                  </TableCell>
+                  <TableCell
+                    className='text-muted-foreground md:pl-4'
+                    label='Last seen'
+                  >
+                    {f.lastSeenAt ? (
+                      formatRelativeTime(f.lastSeenAt)
+                    ) : (
+                      <EmptyValue />
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className='p-4'>
+                    <EmptyState
+                      message={
+                        findings.length === 0
+                          ? 'No findings yet.'
+                          : 'No findings match the current filters.'
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : null}
+            </TableBody>
+          </Table>
+        </div>
+      </RowSelectionProvider>
+      <FindingsBulkBar
+        selection={selection}
+        contractId={contractId}
+        acceptedRiskDays={acceptedRiskDays}
+        nameOf={id => {
+          const f = findings.find(row => row.id === id)
+          return f && `${msFindingRef(f.number)} ${f.title}`
+        }}
+      />
     </>
   )
 }

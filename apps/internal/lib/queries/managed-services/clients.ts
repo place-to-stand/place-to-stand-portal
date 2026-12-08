@@ -239,6 +239,7 @@ export async function getManagedClientBySlug(slug: string) {
       activatedAt: managedServiceConfigs.activatedAt,
       runnerKey: managedServiceConfigs.runnerKey,
       models: managedServiceConfigs.models,
+      acceptedRiskDays: managedServiceConfigs.acceptedRiskDays,
     })
     .from(managedServiceConfigs)
     .where(
@@ -261,6 +262,7 @@ export async function getManagedClientBySlug(slug: string) {
     enabled: row.enabled,
     activatedAt: row.activatedAt,
     runnerKey: row.runnerKey,
+    acceptedRiskDays: row.acceptedRiskDays,
     schedules,
     // Schedules sharing a job with another where neither decided what
     // happens when they land on the same day.

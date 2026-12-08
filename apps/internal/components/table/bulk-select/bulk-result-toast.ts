@@ -2,7 +2,7 @@ import type { ToastOptions } from '@/components/ui/use-toast'
 import {
   countLabel,
   type BulkActionResult,
-  type BulkArchiveEntity,
+  type BulkEntity,
 } from '@/lib/bulk/archive-entities'
 
 /** Refused rows named in the toast before it says "and N more". */
@@ -22,7 +22,7 @@ export function describeBulkResult({
   nameOf,
 }: {
   result: BulkActionResult
-  entity: BulkArchiveEntity
+  entity: BulkEntity
   verb: BulkVerb
   nameOf?: (id: string) => string | undefined
 }): ToastOptions[] {

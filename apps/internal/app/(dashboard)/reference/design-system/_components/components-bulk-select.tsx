@@ -71,7 +71,7 @@ export function ComponentsBulkSelect() {
     <DesignSection
       id='bulk-select'
       title='Bulk select'
-      when='Every list with an Archive row action. The first column holds a box that shows on hover (the header box always shows); once one row is ticked every box shows and the bulk bar rises from the bottom. The header box ticks the page, then the bar offers every matching row across pages.'
+      when='Every list with an Archive row action, and lists that act on several rows without archiving (Findings: Decide, with mode="actions"). The first column holds a box that shows on hover (the header box always shows); once one row is ticked every box shows and the bulk bar rises from the bottom. The header box ticks the page, then the bar offers every matching row across pages. Inside a sheet (a run report) the bar is inline, at the bottom of the sheet.'
     >
       <Specimen
         label='RowSelectionProvider, SelectAllHead, SelectRowCell, BulkActionBar'
