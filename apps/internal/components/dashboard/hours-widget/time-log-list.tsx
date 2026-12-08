@@ -114,7 +114,8 @@ function TimeLogRow({
   return (
     <WidgetRecordRow
       entity='timeLog'
-      title={otherTasks.length ? `${label} +${otherTasks.length} more` : label}
+      title={label}
+      titleSuffix={otherTasks.length ? `+${otherTasks.length} more` : undefined}
       open={{ onClick: () => onOpen(entry.id), disabled: isOpening }}
       label={`Edit time log: ${label}, ${dateLabel}`}
       trailing={

@@ -151,7 +151,9 @@ function TaskListItem({ task }: { task: AssignedTaskSummary }) {
           {/* No due date is the common case: say nothing. */}
           {task.dueOn ? (
             <>
-              <WidgetRecordRowSeparator />
+              {task.lead || clientCompanyId || task.project ? (
+                <WidgetRecordRowSeparator />
+              ) : null}
               <span
                 className={cn(
                   'inline-flex shrink-0 items-center gap-1',

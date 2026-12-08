@@ -1,7 +1,6 @@
 'use client'
 
 import { useId } from 'react'
-import { useRouter } from 'next/navigation'
 
 import { EmptyState } from '@placetostand/ui/empty-state'
 import {
@@ -24,7 +23,6 @@ const WIDGET_RECENT_COUNT = 8
  */
 export function RecentItemsWidget({ className }: { className?: string }) {
   const id = useId()
-  const router = useRouter()
   const { records, isLoading } = useRecentRecords()
   const items = (records ?? []).slice(0, WIDGET_RECENT_COUNT)
 
@@ -40,7 +38,7 @@ export function RecentItemsWidget({ className }: { className?: string }) {
               subtitle={
                 <WidgetRecordRowText>{describe(record)}</WidgetRecordRowText>
               }
-              open={{ onClick: () => router.push(record.href) }}
+              open={{ href: record.href }}
               label={`Open ${ENTITIES[record.entity].label.toLowerCase()}: ${record.title}`}
             />
           ))}

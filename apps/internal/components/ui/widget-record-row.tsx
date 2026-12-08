@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { SheetLink } from '@/components/ui/sheet-link'
@@ -11,15 +12,21 @@ import {
 import type { SheetTarget } from '@/lib/sheets/use-sheet-link'
 import { cn } from '@/lib/utils'
 
-/** What clicking the row does: open a record's sheet, or run a handler. */
+/**
+ * What clicking the row does: open a record's sheet, go to an app path, or
+ * run a handler (e.g. open an edit dialog).
+ */
 type WidgetRecordRowOpen =
   | { sheet: SheetTarget }
+  | { href: string }
   | { onClick: () => void; disabled?: boolean }
 
 type WidgetRecordRowProps = {
   /** The record's kind: its icon, in its colour, leads the row. */
   entity: AccentEntity
   title: string
+  /** Muted text after the title that never truncates, e.g. "+2 more". */
+  titleSuffix?: string
   /**
    * The muted second line. Every row has one, so rows line up. It may hold
    * links (`MetaLink` with `pointer-events-auto relative z-20`): they sit
@@ -34,7 +41,7 @@ type WidgetRecordRowProps = {
 }
 
 const TARGET_CLASS =
-  'hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-ring/50 absolute inset-0 z-0 cursor-pointer transition outline-none focus-visible:ring-[3px] focus-visible:ring-inset disabled:cursor-wait'
+  'hover:bg-muted/50 disabled:hover:bg-transparent focus-visible:bg-muted/50 focus-visible:ring-ring/50 absolute inset-0 z-0 cursor-pointer transition outline-none focus-visible:ring-[3px] focus-visible:ring-inset disabled:cursor-wait'
 
 /**
  * One record in a Home widget list (My tasks, My aging leads, My time logs,
@@ -45,6 +52,7 @@ const TARGET_CLASS =
 export function WidgetRecordRow({
   entity,
   title,
+  titleSuffix,
   subtitle,
   trailing,
   open,
@@ -58,11 +66,20 @@ export function WidgetRecordRow({
         The click target is an overlay, not a wrapper, so links on the detail
         line stay their own links.
       */}
+      {/* Links carry the full title for when it's cut off. */}
       {'sheet' in open ? (
         <SheetLink
           sheet={open.sheet}
           className={TARGET_CLASS}
           aria-label={label}
+          title={title}
+        />
+      ) : 'href' in open ? (
+        <Link
+          href={open.href}
+          className={TARGET_CLASS}
+          aria-label={label}
+          title={title}
         />
       ) : (
         <button
@@ -80,9 +97,14 @@ export function WidgetRecordRow({
           className={cn('size-4 shrink-0', ENTITY_ACCENTS[entity].icon)}
         />
         <div className='min-w-0 flex-1'>
-          <span className='block truncate text-sm font-medium' title={title}>
-            {title}
-          </span>
+          <div className='flex min-w-0 items-baseline gap-1 text-sm'>
+            <span className='truncate font-medium'>{title}</span>
+            {titleSuffix ? (
+              <span className='text-muted-foreground shrink-0'>
+                {titleSuffix}
+              </span>
+            ) : null}
+          </div>
           <div className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs'>
             {subtitle}
           </div>
