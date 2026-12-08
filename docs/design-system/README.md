@@ -28,7 +28,7 @@ This folder describes; the code decides. When they disagree, the code wins and t
 
 - `README.md`: this brand book.
 - `tokens.json`: every token with a usage note.
-- `components/`: one note per component family: accordion, alert, badge, board, brand-logo, bulk-select, button, card, context-menu, dialog, dropdown-menu, empty-state, entity-list, filter, form-section, input, page-form, row-action-button, select, sheet, stat-card, switch (with checkbox and segmented control), table, tabs, tags, toast.
+- `components/`: one note per component family: accordion, alert, badge, board, brand-logo, bulk-select, button, card, context-menu, dialog, dropdown-menu, empty-state, entity-list, filter, form-section, input, page-form, row-action-button, select, sheet, stat-card, switch (with checkbox and segmented control), table, tabs, tags, toast, widget-record-row.
 
 Both portals share `packages/ui` and its theme, plus `packages/portal-ui` for what is ours alone (brand, sign-in shell, status and entity colors); `@placetostand/ui` is published to npm for client products, so nothing about Place To Stand goes in it (see `docs/packages.md`). The client portal layers a few tokens of its own on top (a grey page, `chrome` for the top bar, `surface-1/2/3`), defined in `apps/client/styles/globals.css`.
 
