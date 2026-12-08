@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { formatCalendarDate } from '@placetostand/ui/dates'
 
 import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
+import { MS_SERVICE_STATE_LABELS } from '@/lib/managed-services/run-health'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 
 import { MsKv } from './ms-parts'
@@ -86,6 +87,37 @@ export function RunTraceDetails({ run }: { run: MsRunDetail }) {
         <MsKv
           label={labelOf('Verdicts reused', trace.estimated.verdicts)}
           value={`${trace.verdicts.reused} of ${trace.verdicts.total}`}
+        />
+      ) : null}
+      {trace.rechecked !== null ? (
+        <MsKv
+          label='Open findings re-checked'
+          value={String(trace.rechecked)}
+        />
+      ) : null}
+      {run.services.length ? (
+        <MsKv
+          wide
+          label='Service status'
+          value={
+            run.services.every(s => s.state === 'operational') ? (
+              `All normal (${run.services.map(s => s.service).join(', ')})`
+            ) : (
+              <ul className='flex flex-col gap-0.5'>
+                {run.services.map(s => (
+                  <li
+                    key={s.service}
+                    className='flex flex-wrap items-baseline gap-x-2'
+                  >
+                    <span>{s.service}</span>
+                    <span className='text-muted-foreground text-xs'>
+                      {MS_SERVICE_STATE_LABELS[s.state]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
         />
       ) : null}
       {trace.commits.length ? (

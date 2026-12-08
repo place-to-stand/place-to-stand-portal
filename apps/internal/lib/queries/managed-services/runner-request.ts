@@ -1,12 +1,22 @@
 import 'server-only'
 
-import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  sql,
+} from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
   managedServiceConfigs,
   managedServiceFindings,
   managedServiceMemories,
+  managedServiceRunFindings,
   managedServiceRuns,
 } from '@/lib/db/schema'
 import { msRiskReviewBy } from '@/lib/managed-services/constants'
@@ -75,63 +85,98 @@ function profileOf(
 }
 
 const MAX_MEMORIES = 200
+const MAX_OPEN = 200
+
+/**
+ * The contract's open and fixed-in-production scan findings that a model
+ * judged (not facts such as dependency advisories, which every scan
+ * recomputes), so a full scan re-checks each one.
+ */
+function openScanFindings(contractId: string) {
+  const f = managedServiceFindings
+  const rf = managedServiceRunFindings
+  return db
+    .select({
+      key: f.key,
+      severity: f.severity,
+      title: f.title,
+      evidence: f.evidence,
+      suggestedFix: f.suggestedFix,
+      files: f.files,
+    })
+    .from(f)
+    .where(
+      and(
+        eq(f.configId, contractId),
+        inArray(f.status, ['OPEN', 'FIXED_IN_PRODUCTION']),
+        like(f.key, 'scan:%'),
+        sql`exists (select 1 from ${rf} where ${rf.findingId} = ${f.id} and ${rf.kind} = 'FINDING' and ${rf.verified} is distinct from 'fact')`
+      )
+    )
+    .orderBy(desc(f.updatedAt))
+    .limit(MAX_OPEN)
+}
 
 /**
  * What earlier runs and the team decided, for the runner: the keys a person
  * accepted (until the acceptance is due for review) or marked a false
- * positive, the memories, and the last scan's deep-dive verdicts.
+ * positive, the memories, the last scan's deep-dive verdicts, and the open
+ * scan findings a full scan re-checks.
  */
 export async function runnerHistoryOf(
   contractId: string,
   now = new Date()
 ): Promise<RunnerHistory> {
-  const [decidedRows, memoryRows, [lastVerdicts]] = await Promise.all([
-    db
-      .select({
-        key: managedServiceFindings.key,
-        status: managedServiceFindings.status,
-        decidedAt: managedServiceFindings.decidedAt,
-        riskExpiresOn: managedServiceFindings.riskExpiresOn,
-      })
-      .from(managedServiceFindings)
-      .where(
-        and(
-          eq(managedServiceFindings.configId, contractId),
-          inArray(managedServiceFindings.status, [
-            'ACCEPTED_RISK',
-            'FALSE_POSITIVE',
-          ])
+  const [decidedRows, memoryRows, [lastVerdicts], openRows] = await Promise.all(
+    [
+      db
+        .select({
+          key: managedServiceFindings.key,
+          status: managedServiceFindings.status,
+          decidedAt: managedServiceFindings.decidedAt,
+          riskExpiresOn: managedServiceFindings.riskExpiresOn,
+        })
+        .from(managedServiceFindings)
+        .where(
+          and(
+            eq(managedServiceFindings.configId, contractId),
+            inArray(managedServiceFindings.status, [
+              'ACCEPTED_RISK',
+              'FALSE_POSITIVE',
+            ])
+          )
+        ),
+      db
+        .select({
+          kind: managedServiceMemories.kind,
+          title: managedServiceMemories.title,
+          body: managedServiceMemories.body,
+          scope: managedServiceMemories.scope,
+        })
+        .from(managedServiceMemories)
+        .where(
+          and(
+            eq(managedServiceMemories.configId, contractId),
+            isNull(managedServiceMemories.deletedAt)
+          )
         )
-      ),
-    db
-      .select({
-        kind: managedServiceMemories.kind,
-        title: managedServiceMemories.title,
-        body: managedServiceMemories.body,
-        scope: managedServiceMemories.scope,
-      })
-      .from(managedServiceMemories)
-      .where(
-        and(
-          eq(managedServiceMemories.configId, contractId),
-          isNull(managedServiceMemories.deletedAt)
+        .orderBy(desc(managedServiceMemories.updatedAt))
+        .limit(MAX_MEMORIES),
+      db
+        .select({ verdicts: managedServiceRuns.verdicts })
+        .from(managedServiceRuns)
+        .where(
+          and(
+            eq(managedServiceRuns.configId, contractId),
+            eq(managedServiceRuns.status, 'COMPLETED'),
+            isNotNull(managedServiceRuns.verdicts)
+          )
         )
-      )
-      .orderBy(desc(managedServiceMemories.updatedAt))
-      .limit(MAX_MEMORIES),
-    db
-      .select({ verdicts: managedServiceRuns.verdicts })
-      .from(managedServiceRuns)
-      .where(
-        and(
-          eq(managedServiceRuns.configId, contractId),
-          eq(managedServiceRuns.status, 'COMPLETED'),
-          isNotNull(managedServiceRuns.verdicts)
-        )
-      )
-      .orderBy(desc(managedServiceRuns.startedAt))
-      .limit(1),
-  ])
+        .orderBy(desc(managedServiceRuns.startedAt))
+        .limit(1),
+      openScanFindings(contractId),
+    ]
+  )
   const [contract] = await db
     .select({ riskDays: managedServiceConfigs.acceptedRiskDays })
     .from(managedServiceConfigs)
@@ -160,6 +205,14 @@ export async function runnerHistoryOf(
     verdicts: Array.isArray(lastVerdicts?.verdicts)
       ? (lastVerdicts.verdicts as unknown[])
       : [],
+    open: openRows.map(r => ({
+      key: r.key,
+      severity: r.severity,
+      title: r.title,
+      evidence: r.evidence,
+      suggested_fix: r.suggestedFix ?? '',
+      files: r.files ?? [],
+    })),
   }
 }
 
