@@ -30,7 +30,7 @@ says `Changelog: none`.
 - **Managed services:** a run warns when a check didn't finish and when GitHub, Vercel, Supabase or PostHog had problems while it ran.
 - **Managed services:** the Pull request reviews setting moved from Services to Findings in a contract's Setup.
 - **Managed services:** every finding has a number (#14) that stays the same across reports; search the Findings list by it.
-- **Managed services:** a finding shows which repository or service it was found in.
+- **Managed services:** a finding shows which repository or service it was found in, with a link to open it.
 - **Managed services:** deciding findings from a report keeps the report open; Refresh updates its ratings and lists.
 
 ## Week of November 30, 2026

@@ -1,5 +1,7 @@
 'use client'
 
+import { ExternalLink } from 'lucide-react'
+
 import {
   Accordion,
   AccordionContent,
@@ -19,10 +21,26 @@ import {
 } from '@/lib/managed-services/constants'
 import { toTitleCase } from '@/lib/managed-services/title-case'
 import { msSourceLabel } from '@/lib/managed-services/run-areas'
-import type { MsFindingDetail } from '@/lib/managed-services/types'
+import type { MsFindingDetail, MsFoundIn } from '@/lib/managed-services/types'
 
 import { MsOccurrenceBadge, MsSeverityBadge } from './ms-badges'
 import { MS_KV_GRID, MsKv } from './ms-parts'
+
+/** The repo or service project, opening it on GitHub, Vercel or Supabase when we can. */
+function FoundIn({ foundIn }: { foundIn: MsFoundIn }) {
+  if (!foundIn.href) return foundIn.label
+  return (
+    <a
+      href={foundIn.href}
+      target='_blank'
+      rel='noopener noreferrer'
+      className='inline-flex items-center gap-1 hover:underline'
+    >
+      {foundIn.label}
+      <ExternalLink className='size-3.5 shrink-0' aria-hidden />
+    </a>
+  )
+}
 
 /** What the finding is: where it came from, how bad, what the latest run said. */
 export function FindingSummary({ finding }: { finding: MsFindingDetail }) {
@@ -30,7 +48,10 @@ export function FindingSummary({ finding }: { finding: MsFindingDetail }) {
     <SheetSection>
       {finding.foundIn ? (
         <dl>
-          <MsKv label='Found in' value={finding.foundIn} />
+          <MsKv
+            label='Found in'
+            value={<FoundIn foundIn={finding.foundIn} />}
+          />
         </dl>
       ) : null}
       <dl className='grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4'>

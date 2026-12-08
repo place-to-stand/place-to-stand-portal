@@ -12,12 +12,15 @@ import { EmptyState } from '@placetostand/ui/empty-state'
 
 import { FindingRecordRow } from '@/components/managed-services/ms-record-rows'
 import { SheetRecordList } from '@/components/sheets/sheet-record-row'
-import { msSeverityRank } from '@/lib/managed-services/constants'
+import {
+  MS_OCCURRENCE_LABELS,
+  msSeverityRank,
+} from '@/lib/managed-services/constants'
 import { subscribeFindingDecided } from '@/lib/managed-services/finding-decided'
 import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsFindingStatus, MsRunDetail } from '@/lib/managed-services/types'
 
-import { MsFindingStatusBadge, MsOccurrenceBadge } from './ms-badges'
+import { MsFindingStatusBadge } from './ms-badges'
 
 /** Statuses saved since the report loaded, by finding id. */
 export type DecidedFindings = Record<string, MsFindingStatus>
@@ -45,7 +48,11 @@ export function useDecidedFindings(run: MsRunDetail) {
   return decided
 }
 
-/** Undecided findings, most severe first. Collapsible; starts closed. */
+/**
+ * Undecided findings, most severe first. Collapsible; starts closed. Every
+ * row's badge is its severity; an unconfirmed one says so on its detail line
+ * ("Code scan · Flagged").
+ */
 export function ReviewGroup({
   title,
   description,
@@ -82,13 +89,15 @@ export function ReviewGroup({
                     <FindingRecordRow
                       key={f.id}
                       finding={f}
-                      note={msSourceLabel(f.key)}
+                      note={
+                        f.latestKind === 'FINDING'
+                          ? msSourceLabel(f.key)
+                          : `${msSourceLabel(f.key)} · ${MS_OCCURRENCE_LABELS[f.latestKind]}`
+                      }
                       badge={
                         status && status !== 'OPEN' ? (
                           <MsFindingStatusBadge status={status} />
-                        ) : f.latestKind === 'FINDING' ? undefined : (
-                          <MsOccurrenceBadge kind={f.latestKind} />
-                        )
+                        ) : undefined
                       }
                     />
                   )
