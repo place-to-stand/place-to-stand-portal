@@ -107,7 +107,10 @@ export async function fetchMercuryCreditAccounts(
     if (error instanceof MercuryApiError && error.status === 404) return []
     throw error
   }
-  const active = accounts.filter(account => account.status === 'active')
+  // Sorted by id so the numbering below is the same on every read.
+  const active = accounts
+    .filter(account => account.status === 'active')
+    .sort((a, b) => a.id.localeCompare(b.id))
   return active.map((account, index) => ({
     id: account.id,
     name:

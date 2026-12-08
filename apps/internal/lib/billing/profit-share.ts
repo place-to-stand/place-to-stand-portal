@@ -58,6 +58,28 @@ export type ProfitShareData = {
 const round2 = (value: number): number => Math.round(value * 100) / 100
 
 /**
+ * The live month-end accounts limited to the ones a closed month froze, with
+ * their total. Closes saved before the credit card was counted have no card
+ * row; comparing them with a live balance that includes it would read as
+ * drift when nothing in the month changed. A snapshot with no accounts
+ * listed keeps every live account.
+ */
+export function accountsLikeSnapshot(
+  live: ProfitShareAccount[],
+  frozen: ProfitShareAccount[]
+): { accounts: ProfitShareAccount[]; balance: number } {
+  const frozenIds = new Set(frozen.map(account => account.id))
+  const accounts =
+    frozenIds.size > 0
+      ? live.filter(account => frozenIds.has(account.id))
+      : live
+  return {
+    accounts,
+    balance: round2(accounts.reduce((sum, a) => sum + a.balance, 0)) + 0,
+  }
+}
+
+/**
  * True when the profit share is set up and the month (1-indexed) is on or
  * after its start.
  */
