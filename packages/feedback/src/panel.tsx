@@ -118,11 +118,13 @@ export function Panel({
     <form
       ref={attach}
       role='dialog'
-      className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 transition-none duration-200 data-hidden:invisible`}
+      className={`${PANEL_SHELL} animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 transition-none duration-200 data-dropping:overflow-hidden data-hidden:invisible`}
       data-side={side}
       data-panel=''
       style={moved}
       data-hidden={hidden ? '' : undefined}
+      // A drag near the edge would scroll the panel under the drop zone.
+      data-dropping={drop.dragging ? '' : undefined}
       inert={hidden || inert}
       aria-labelledby={`${id}-title`}
       {...drop.handlers}

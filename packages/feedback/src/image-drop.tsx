@@ -106,11 +106,16 @@ export function useImageDrop({
       event.preventDefault()
       const kind = locked ? 'other' : dragKind(event, full)
       event.dataTransfer.dropEffect = kind === 'images' ? 'copy' : 'none'
-      if (drag === null) {
-        const panel = event.currentTarget
+      // The zone covers what's on screen of the panel, wherever it's
+      // scrolled to (the panel can't scroll while a drag is over it).
+      const panel = event.currentTarget
+      if (
+        panel.scrollTop !== frame.top ||
+        panel.clientHeight !== frame.height
+      ) {
         setFrame({ top: panel.scrollTop, height: panel.clientHeight })
-        setError(null)
       }
+      if (drag === null) setError(null)
       if (kind !== drag) setDrag(kind)
     },
     onDragLeave: (event: DragEvent<HTMLElement>) => {
@@ -153,6 +158,7 @@ export function useImageDrop({
       }
       return take(data.files)
     },
+    dragging: drag !== null,
     overlay: drag ? <DropOverlay drag={drag} frame={frame} /> : null,
     error,
   }
