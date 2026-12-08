@@ -57,6 +57,7 @@ import {
   UserAvatar,
 } from '@/components/ui/user-avatar'
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
+import { ARCHIVED_ROW_CLASS } from '@/lib/table/archived-row'
 import { cn } from '@/lib/utils'
 import { ProjectStatusBadge } from '@/components/projects/project-status-badge'
 import { getProjectStatusToken } from '@/lib/constants'
@@ -107,7 +108,7 @@ export function ComponentsRecordRows() {
     <DesignSection
       id='record-rows'
       title='Record rows'
-      when='A record inside a sheet list or widget: the entity’s icon, its name, one muted detail line and trailing actions. Every list of people, companies or leads uses the same row so they read the same everywhere. A row that holds form fields (title, portal access, a closer’s share) keeps that first line and puts the fields on a second line inside the card, each with its label on the left.'
+      when='A record inside a sheet list or widget: the entity’s icon, its name, one muted detail line and trailing actions. Every list of people, companies or leads uses the same row so they read the same everywhere. A row that holds form fields (title, portal access, a closer’s share) keeps that first line and puts the fields on a second line inside the card, each with its label on the left. An archived record’s card takes archived: it dims like an archived table row and says Archived.'
     >
       <Specimen
         label='Entity preview rows'
@@ -155,6 +156,12 @@ export function ComponentsRecordRows() {
               email: 'grace@cobalt.co',
             }}
             note='Pending save'
+            openable={false}
+          />
+          <CompanyRecordRow
+            company={{ id: 'design-old-co', name: 'Old Harbor Co' }}
+            note='Archived'
+            archived
             openable={false}
           />
           <ContactRecordRow
@@ -324,6 +331,8 @@ type SampleProject = {
   hours: number
   people: string[]
   due: string | null
+  /** Shows how an archive list dims a row (ARCHIVED_ROW_CLASS). */
+  archived?: boolean
 }
 
 const PROJECTS: SampleProject[] = [
@@ -358,6 +367,7 @@ const PROJECTS: SampleProject[] = [
     hours: 8,
     people: ['Ada Lovelace'],
     due: 'Aug 2, 2026',
+    archived: true,
   },
 ]
 
@@ -507,7 +517,12 @@ export function SampleProjectList({
             ) : null}
             {rows.length ? (
               rows.map(row => (
-                <TableRow key={row.name}>
+                <TableRow
+                  key={row.name}
+                  // An archive list dims its rows with the one shared class;
+                  // the select box and Restore stay sharp (table.md).
+                  className={row.archived ? ARCHIVED_ROW_CLASS : undefined}
+                >
                   <TableCell>
                     <span className='flex min-w-0 items-center gap-2'>
                       <ENTITY_ICONS.project
@@ -545,11 +560,21 @@ export function SampleProjectList({
                   </TableCell>
                   <TableCell className='max-md:ml-auto'>
                     <RecordRowActions>
-                      <RecordRowAction
-                        kind='archive'
-                        entity='project'
-                        onClick={() => undefined}
-                      />
+                      {row.archived ? (
+                        <RecordRowAction
+                          kind='restore'
+                          entity='project'
+                          onClick={() => undefined}
+                        />
+                      ) : (
+                        // Archive is never a row button (right click and
+                        // the bulk bar do it); active projects offer Edit.
+                        <RecordRowAction
+                          kind='edit'
+                          entity='project'
+                          onClick={() => undefined}
+                        />
+                      )}
                     </RecordRowActions>
                   </TableCell>
                 </TableRow>
@@ -584,7 +609,7 @@ export function ComponentsTables() {
     <DesignSection
       id='tables'
       title='Tables and toolbar'
-      when='Lists of records. Search first, then filters inline (a Filters sheet on phones). Sortable tables use layout="fixed" with a width on every header; rows stack into cards below md. A missing value is an em dash. One row height for every list, group rows included: the shared TableCell sets it (a 28px content box: 41px compact, 45px default); never pad or size a cell to change it.'
+      when='Lists of records. Search first, then filters inline (a Filters sheet on phones). Sortable tables use layout="fixed" with a width on every header; rows stack into cards below md. An archived row (Pricing page here) is dimmed by the one shared ARCHIVED_ROW_CLASS, its Restore kept sharp. A missing value is an em dash. One row height for every list, group rows included: the shared TableCell sets it (a 28px content box: 41px compact, 45px default); never pad or size a cell to change it.'
     >
       <Specimen
         label='List: FilterBar, sortable fixed table, row actions, pagination'

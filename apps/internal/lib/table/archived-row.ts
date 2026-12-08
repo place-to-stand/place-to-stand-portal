@@ -10,3 +10,10 @@
  */
 export const ARCHIVED_ROW_CLASS =
   '[&>td]:opacity-60 [&>td:last-child]:opacity-100 [&>td[data-slot=table-select-cell]]:opacity-100'
+
+/**
+ * Dimming for an archived record's card in a sheet list (`SheetRecordRow`'s
+ * `archived`): the same strength as `ARCHIVED_ROW_CLASS`, on the whole card,
+ * since a card's only actions open it.
+ */
+export const ARCHIVED_RECORD_CLASS = 'opacity-60'

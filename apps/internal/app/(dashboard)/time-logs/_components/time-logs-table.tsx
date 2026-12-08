@@ -27,6 +27,7 @@ import { useListParams } from '@/hooks/use-list-params'
 import { PersonAvatar } from '@/components/ui/user-avatar'
 import { LinkedRecordsHoverCell } from '@/components/ui/linked-records-hover-cell'
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
+import { ARCHIVED_ROW_CLASS } from '@/lib/table/archived-row'
 import { cn } from '@/lib/utils'
 import type { DashboardTimeLogEntry } from '@/lib/dashboard/types'
 import { useTimeLogEditContext } from '@/lib/projects/time-log/use-time-log-edit-context'
@@ -181,12 +182,12 @@ export function TimeLogsTable({
                       data-selected={selection.isSelected(item.id) || undefined}
                       {...(isArchive
                         ? {}
-                        : {
-                            ...getClickableRowProps(
-                              () => void editor.open(item.id)
-                            ),
-                            className: CLICKABLE_ROW_CLASS,
-                          })}
+                        : getClickableRowProps(
+                            () => void editor.open(item.id)
+                          ))}
+                      className={
+                        isArchive ? ARCHIVED_ROW_CLASS : CLICKABLE_ROW_CLASS
+                      }
                     >
                       <SelectRowCell
                         id={item.id}
