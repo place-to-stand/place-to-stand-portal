@@ -62,6 +62,46 @@ function IssueList({
   )
 }
 
+/** Files reviewed of files in scope, and what wasn't reviewed. */
+function Coverage({
+  coverage,
+}: {
+  coverage: NonNullable<MsRunHealth['coverage']>
+}) {
+  const { done, total } = coverage.files
+  return (
+    <HealthRow label='Files reviewed' value={`${done} of ${total}`}>
+      <div className='bg-muted flex h-1.5 overflow-hidden rounded-full'>
+        <div
+          className={cn(
+            'h-full rounded-full',
+            done < total ? 'bg-warning' : 'bg-success/70'
+          )}
+          style={{ flexGrow: done, flexBasis: 0 }}
+        />
+        <div style={{ flexGrow: Math.max(total - done, 0), flexBasis: 0 }} />
+      </div>
+      {coverage.gaps.length ? (
+        <IssueList
+          title='Not reviewed'
+          items={coverage.gaps.map(g => ({
+            key: g.label,
+            name: g.label,
+            detail: lower(g.reason),
+          }))}
+        />
+      ) : null}
+      {coverage.notes.length ? (
+        <ul className='text-muted-foreground flex flex-col gap-0.5 text-xs'>
+          {coverage.notes.map(n => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      ) : null}
+    </HealthRow>
+  )
+}
+
 /**
  * Whether to trust the run: how much it covered and the services it leaned
  * on. Colour marks only the bar and
@@ -74,38 +114,27 @@ export function RunHealthPanel({
   health: MsRunHealth
   services: MsServiceStatus[]
 }) {
-  const { coverage, serviceImpact } = health
-  const troubled = services.filter(msServiceTroubled)
-  const { done, total } = coverage.files
+  const { coverage } = health
+  const issues = serviceIssues(health, services)
+  const failedReads = issues.filter(i => i.failedReads).length
+  const statusSummary = services.some(msServiceTroubled)
+    ? msServicesSummary(services)
+    : null
   return (
     <div className='flex flex-col gap-4'>
-      <HealthRow label='Files reviewed' value={`${done} of ${total}`}>
-        <div className='bg-muted flex h-1.5 overflow-hidden rounded-full'>
-          <div
-            className={cn(
-              'h-full rounded-full',
-              done < total ? 'bg-warning' : 'bg-success/70'
-            )}
-            style={{ flexGrow: done, flexBasis: 0 }}
-          />
-          <div style={{ flexGrow: Math.max(total - done, 0), flexBasis: 0 }} />
-        </div>
-        {coverage.gaps.length ? (
-          <IssueList
-            title='Not reviewed'
-            items={coverage.gaps.map(g => ({
-              key: g.label,
-              name: g.label,
-              detail: lower(g.reason),
-            }))}
-          />
-        ) : null}
-      </HealthRow>
+      {coverage ? <Coverage coverage={coverage} /> : null}
 
       {services.length ? (
         <HealthRow
           label='Services'
-          value={troubled.length ? msServicesSummary(services) : 'All normal'}
+          value={
+            [
+              failedReads ? `${failedReads} with failed reads` : null,
+              statusSummary,
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'All normal'
+          }
         >
           <ul className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs'>
             {services.map(s => (
@@ -126,15 +155,13 @@ export function RunHealthPanel({
               </li>
             ))}
           </ul>
-          {troubled.length ? (
+          {issues.length ? (
             <IssueList
-              title='Affected this run'
-              items={troubled.map(t => ({
-                key: t.service,
-                name: t.service,
-                detail: lower(
-                  serviceImpact[t.service] ?? 'nothing this run missed'
-                ),
+              title='Service issues'
+              items={issues.map(i => ({
+                key: i.service,
+                name: i.service,
+                detail: i.detail,
               }))}
             />
           ) : null}
@@ -142,6 +169,34 @@ export function RunHealthPanel({
       ) : null}
     </div>
   )
+}
+
+/**
+ * Every service with a problem this run: reads of ours that failed (whatever
+ * its status page said), or a status page that reported a problem.
+ */
+function serviceIssues(health: MsRunHealth, services: MsServiceStatus[]) {
+  const names = [
+    ...new Set([
+      ...Object.keys(health.serviceImpact),
+      ...services.filter(msServiceTroubled).map(s => s.service),
+    ]),
+  ]
+  return names.map(service => {
+    const impact = health.serviceImpact[service]
+    const page = services.find(s => s.service === service)
+    const reported =
+      page && msServiceTroubled(page)
+        ? `status page reported ${page.state}`
+        : null
+    return {
+      service,
+      failedReads: !!impact,
+      detail: impact
+        ? [lower(impact), reported].filter(Boolean).join('; ')
+        : `${reported ?? 'status page reported a problem'}; nothing this run read failed`,
+    }
+  })
 }
 
 /** Each phase as a bar on one time axis, so overlap and the slow one show. */
@@ -184,8 +239,8 @@ export function msRunHealthSummary(
   health: MsRunHealth,
   services: MsServiceStatus[]
 ) {
-  const gaps = health.coverage.gaps.length
-  const troubled = services.filter(msServiceTroubled).length
+  const gaps = health.coverage?.gaps.length ?? 0
+  const troubled = serviceIssues(health, services).length
   const parts = [
     gaps ? `${gaps} not reviewed` : null,
     troubled

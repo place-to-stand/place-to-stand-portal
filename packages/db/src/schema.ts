@@ -3032,6 +3032,9 @@ export const managedServiceRuns = pgTable(
     // Vercel, Supabase, PostHog) when it finished: [{ service, state,
     // description, issues, url }]. Null for runs before it.
     serviceStatus: jsonb('service_status'),
+    // How the run itself went, from the runner: { coverage: { files, gaps },
+    // serviceImpact, phases }. Null for runs before it.
+    runHealth: jsonb('run_health'),
     costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
     costDetail: jsonb('cost_detail'),
     // While running: the runner's latest per-job progress.

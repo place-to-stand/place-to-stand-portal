@@ -171,6 +171,7 @@ export async function ingestRunnerRun(
         : {}),
       costUsd: o.costUsd === undefined ? null : String(o.costUsd),
       costDetail: r.cost ?? null,
+      runHealth: r.runHealth ?? null,
       updatedAt: now,
     })
     .where(eq(managedServiceRuns.id, run.id))
