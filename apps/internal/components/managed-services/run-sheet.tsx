@@ -1,11 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ExternalLink } from 'lucide-react'
 
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { formatCurrency } from '@placetostand/ui/numbers'
-import { Separator } from '@placetostand/ui/separator'
 
 import { checkWorkflowRunLink } from '@/app/(dashboard)/managed-services/actions/runs'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
@@ -19,18 +17,14 @@ import {
   MS_TIMESTAMP_STYLE,
   msWorkflowRunUrl,
 } from '@/lib/managed-services/constants'
-import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
-import {
-  MS_CODE_SCAN_LABELS,
-  msRunKindLabel,
-} from '@/lib/managed-services/run-areas'
+import { msRunKindLabel } from '@/lib/managed-services/run-areas'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
 import { MsRatingBadge, MsReportStateBadge } from './ms-badges'
-import { MS_KV_GRID, MsKv, msDuration } from './ms-parts'
+import { MsKv, msDuration } from './ms-parts'
 import { RunReport } from './run-report'
-import { RunTraceDetails } from './run-trace'
+import { RunSidebar } from './run-sidebar'
 
 /**
  * The run's Vercel Workflows page once the check comes back; null until
@@ -75,10 +69,6 @@ export function RunSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const roles = Object.entries(run.costByRole).sort(
-    (a, b) => b[1].usd - a[1].usd
-  )
-  const models = Object.entries(run.models).filter(([, m]) => m)
   const workflowUrl = useWorkflowRunUrl(run.workflowRunId, run.completedAt)
   const title = `${msRunKindLabel(run.kind, run.codeScan)}, ${formatCalendarDate(run.startedAt, MS_TIMESTAMP_STYLE)}`
 
@@ -112,8 +102,8 @@ export function RunSheet({
               SHEET_SIDE_COLUMN_CLASSES.default
             )}
           >
-            <div className='flex flex-col gap-6 px-6 pt-6 pb-8'>
-              <SheetSection>
+            <div className='flex flex-col gap-5 px-6 pt-6 pb-8'>
+              <SheetSection title='Run details'>
                 <dl className='grid grid-cols-3 gap-x-4 gap-y-3'>
                   <MsKv
                     label='Took'
@@ -134,86 +124,7 @@ export function RunSheet({
                 </dl>
               </SheetSection>
 
-              <Separator />
-              <SheetSection title='Run details'>
-                <div className='flex flex-col gap-6'>
-                  <dl className={MS_KV_GRID}>
-                    <MsKv
-                      label='Reports run'
-                      value={
-                        run.covers.length
-                          ? run.covers.map(a => MS_AREA_LABELS[a]).join(', ')
-                          : null
-                      }
-                    />
-                    {run.covers.includes('code') ? (
-                      <MsKv
-                        label='Code scanned'
-                        value={
-                          run.codeScan
-                            ? MS_CODE_SCAN_LABELS[run.codeScan]
-                            : 'Not recorded'
-                        }
-                      />
-                    ) : null}
-                    <RunTraceDetails run={run} />
-                    <MsKv
-                      wide
-                      label='Workflow run'
-                      value={
-                        run.workflowRunId ? (
-                          workflowUrl ? (
-                            <a
-                              href={workflowUrl}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                              className='inline-flex items-center gap-1 underline-offset-4 hover:underline'
-                            >
-                              <code className='text-xs'>
-                                {run.workflowRunId}
-                              </code>
-                              <ExternalLink className='size-3.5' aria-hidden />
-                            </a>
-                          ) : (
-                            <code className='text-xs'>{run.workflowRunId}</code>
-                          )
-                        ) : null
-                      }
-                    />
-                  </dl>
-                  {models.length ? (
-                    <>
-                      <SheetSection title='Models'>
-                        <dl className={MS_KV_GRID}>
-                          {models.map(([role, model]) => (
-                            <MsKv
-                              key={role}
-                              label={role}
-                              value={<code className='text-xs'>{model}</code>}
-                            />
-                          ))}
-                        </dl>
-                      </SheetSection>
-                    </>
-                  ) : null}
-
-                  {roles.length ? (
-                    <>
-                      <SheetSection title='Cost by role'>
-                        <dl className={MS_KV_GRID}>
-                          {roles.map(([role, c]) => (
-                            <MsKv
-                              key={role}
-                              label={`${role} (${c.requests})`}
-                              value={formatCurrency(c.usd)}
-                            />
-                          ))}
-                        </dl>
-                      </SheetSection>
-                    </>
-                  ) : null}
-                </div>
-              </SheetSection>
+              <RunSidebar run={run} workflowUrl={workflowUrl} />
             </div>
           </div>
         </div>
