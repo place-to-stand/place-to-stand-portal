@@ -130,8 +130,8 @@ export type MsRunRow = {
    * was the latest report (from its start until the next report's start).
    */
   resolvedItems: number
-  /** The parts of the run that didn't finish. */
-  gaps: MsIncomplete[]
+  /** What the run didn't check: parts that didn't finish, review batches that didn't. */
+  gaps: { label: string; reason: string }[]
   /** While running: the latest progress, and how long such runs take. */
   progress: MsRunProgress | null
   expectedMs: number | null
@@ -243,11 +243,10 @@ export type MsRunDetail = {
   /** Parts of the run that didn't finish (empty when everything ran). */
   incomplete: MsIncomplete[]
   /**
-   * How the run itself went (coverage, gaps, phase timings), once the runner
-   * reports it. Until then it's absent and the sheet hides Run health and
-   * Timeline.
+   * How the run itself went (coverage, gaps, phase timings), from the runner.
+   * Null for runs before it; the sheet then hides Run health and Timeline.
    */
-  runHealth?: MsRunHealth | null
+  runHealth: MsRunHealth | null
   /** The services' status pages when it finished (empty before it). */
   services: MsServiceStatus[]
   error: string | null
@@ -350,14 +349,15 @@ export type MsMemoryClient = {
 
 /** How a run itself went, as the runner would report it. */
 export type MsRunHealth = {
+  /** The code scan's reach; null when the run didn't scan code. */
   coverage: {
-    batches: { done: number; total: number }
     files: { done: number; total: number }
-    /** Review batches that didn't finish. */
+    /** Review batches that didn't finish, files skipped over budget. */
     gaps: { label: string; reason: string }[]
-  }
-  reliability: { attempts: number; retries: number; timeouts: number }
-  /** Each phase's span, in ms from the run's start. */
+    /** Files left out of the total because they had nothing to review. */
+    notes: string[]
+  } | null
+  /** Each phase's span, in ms from the run's first step. */
   phases: { name: string; startMs: number; endMs: number; note?: string }[]
   /** What a troubled service cost this run, by service name. */
   serviceImpact: Record<string, string>

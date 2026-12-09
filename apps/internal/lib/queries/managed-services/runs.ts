@@ -27,6 +27,8 @@ import {
 import { msRunAreas, type MsCodeScan } from '@/lib/managed-services/run-areas'
 import {
   msIncompleteOf,
+  msRunGaps,
+  msRunHealthOf,
   msServiceStatusOf,
 } from '@/lib/managed-services/run-health'
 
@@ -89,6 +91,7 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
       costUsd: managedServiceRuns.costUsd,
       jobs: managedServiceRuns.jobs,
       progress: managedServiceRuns.progress,
+      runHealth: managedServiceRuns.runHealth,
       items: sql<number>`(select count(*)::int from ${managedServiceRunFindings} rf where rf.run_id = managed_service_runs.id)`,
       newItems: sql<number>`(select count(*)::int from ${managedServiceFindings} f where f.first_seen_run_id = managed_service_runs.id)`,
     })
@@ -108,7 +111,7 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
     (await listLiveAreaItems([contractId])).get(contractId) ?? []
   const latestId = msLatestReportId(rows)
   const { toReview, lastDecidedAt } = counts.get(contractId)!
-  return rows.map(({ runAreas, reviewStartedAt, ...r }) => ({
+  return rows.map(({ runAreas, reviewStartedAt, runHealth, ...r }) => ({
     ...r,
     covers: msRunAreas({ kind: r.kind, areas: runAreas }),
     codeScan: r.codeScan as MsCodeScan | null,
@@ -124,7 +127,7 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
     ),
     toReview: r.id === latestId ? toReview : null,
     resolvedItems: resolved.get(r.id) ?? 0,
-    gaps: msIncompleteOf(r.jobs),
+    gaps: msRunGaps(r.jobs, runHealth),
     state:
       r.kind === 'full_report'
         ? msReportState(
@@ -210,6 +213,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
     trace,
     incomplete: msIncompleteOf(r.jobs),
     services: msServiceStatusOf(r.serviceStatus),
+    runHealth: msRunHealthOf(r.runHealth),
     error: r.error,
     rating: r.overallRating,
     reason: r.overallReason,
