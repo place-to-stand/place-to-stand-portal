@@ -57,16 +57,18 @@ import {
   getClickableRowProps,
 } from '@/lib/table/clickable-row'
 import { sortRows } from '@/lib/table/sort-rows'
-import { RunProgressLine } from '@/components/managed-services/run-progress'
 
+import { progressCells, reportInProgress } from './report-progress-cells'
+import { ReportGaps } from './report-gaps'
 import { ReportStateHelp } from './report-state-help'
 
 const SORT_FIELDS = [
   'date',
-  'summary',
   ...MS_AREA_VALUES,
-  'items',
+  'review',
   'new',
+  'resolved',
+  'gaps',
   'cost',
 ] as const
 const areaRating = (report: MsRunRow, area: MsArea) =>
@@ -128,18 +130,20 @@ export function ReportsTable({
         switch (sort.field) {
           case 'date':
             return Date.parse(r.startedAt)
-          case 'summary':
-            return r.reason
           case 'code':
           case 'intrusion':
           case 'health': {
             const rating = areaRating(r, sort.field)
             return rating ? MS_RATING_VALUES.indexOf(rating) : null
           }
-          case 'items':
-            return r.items
+          case 'review':
+            return r.toReview
           case 'new':
             return r.newItems
+          case 'resolved':
+            return r.resolvedItems
+          case 'gaps':
+            return r.gaps.length
           case 'cost':
             return r.costUsd === null ? null : Number(r.costUsd)
         }
@@ -147,6 +151,11 @@ export function ReportsTable({
       sort.direction
     )
   }, [q, reports, sort.direction, sort.field, state])
+
+  const inProgressCells = progressCells(
+    CELLS,
+    columns.visible.map(column => column.id)
+  )
 
   return (
     <>
@@ -219,7 +228,11 @@ export function ReportsTable({
                 {...getClickableRowProps(() => open('run', r.id))}
                 className={CLICKABLE_ROW_CLASS}
               >
-                <ListColumnCells columns={columns} cells={CELLS} row={r} />
+                <ListColumnCells
+                  columns={columns}
+                  cells={reportInProgress(r) ? inProgressCells : CELLS}
+                  row={r}
+                />
               </TableRow>
             ))}
             {rows.length === 0 ? (
@@ -266,32 +279,24 @@ const CELLS: ListCells<MsRunRow, ReportColumnId> = {
   code: r => <AreaCell report={r} area='code' />,
   intrusion: r => <AreaCell report={r} area='intrusion' />,
   health: r => <AreaCell report={r} area='health' />,
-  summary: r => (
-    <TableCell
-      className='text-muted-foreground truncate'
-      title={r.reason ?? undefined}
-    >
-      {r.status === 'RUNNING' ? (
-        <RunProgressLine
-          startedAt={r.startedAt}
-          expectedMs={r.expectedMs}
-          progress={r.progress}
-        />
-      ) : r.status === 'FAILED' ? (
-        'Didn’t complete'
-      ) : (
-        (r.reason ?? <EmptyValue />)
-      )}
-    </TableCell>
-  ),
-  items: r => (
-    <TableCell className='text-right tabular-nums' label='Findings'>
-      {r.items}
+  review: r => (
+    <TableCell className='text-right tabular-nums' label='To review'>
+      {r.toReview === null ? <EmptyValue /> : r.toReview}
     </TableCell>
   ),
   new: r => (
     <TableCell className='text-right tabular-nums' label='New'>
       {r.newItems}
+    </TableCell>
+  ),
+  resolved: r => (
+    <TableCell className='text-right tabular-nums' label='Resolved'>
+      {r.resolvedItems}
+    </TableCell>
+  ),
+  gaps: r => (
+    <TableCell className='text-right' label='Gaps'>
+      <ReportGaps gaps={r.gaps} />
     </TableCell>
   ),
   cost: r => (

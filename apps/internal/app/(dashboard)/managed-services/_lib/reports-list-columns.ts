@@ -6,12 +6,24 @@ export type ReportColumnId =
   | 'date'
   | 'state'
   | MsArea
-  | 'summary'
-  | 'items'
+  | 'review'
   | 'new'
+  | 'resolved'
+  | 'gaps'
   | 'cost'
 
-/** A managed client's Reports list's columns: one rating column per area. */
+/** The counts a running or failed report shows one line across instead. */
+export const REPORT_COUNT_COLUMNS = [
+  'review',
+  'new',
+  'resolved',
+  'gaps',
+] as const satisfies readonly ReportColumnId[]
+
+/**
+ * A managed client's Reports list's columns: one rating column per area,
+ * then the report's counts. Cost takes the room left over.
+ */
 export function reportListColumns() {
   const areas: ListColumn<ReportColumnId>[] = MS_AREA_VALUES.map(area => ({
     id: area,
@@ -23,15 +35,22 @@ export function reportListColumns() {
     { id: 'date', label: 'Date', sort: 'date', width: 152, pinned: true },
     { id: 'state', label: 'State', width: 120 },
     ...areas,
-    { id: 'summary', label: 'Summary', sort: 'summary' },
     {
-      id: 'items',
-      label: 'Findings',
-      sort: 'items',
+      id: 'review',
+      label: 'To review',
+      sort: 'review',
       width: 96,
       align: 'right',
     },
-    { id: 'new', label: 'New', sort: 'new', width: 64, align: 'right' },
-    { id: 'cost', label: 'Cost', sort: 'cost', width: 88, align: 'right' },
+    { id: 'new', label: 'New', sort: 'new', width: 72, align: 'right' },
+    {
+      id: 'resolved',
+      label: 'Resolved',
+      sort: 'resolved',
+      width: 96,
+      align: 'right',
+    },
+    { id: 'gaps', label: 'Gaps', sort: 'gaps', width: 72, align: 'right' },
+    { id: 'cost', label: 'Cost', sort: 'cost', align: 'right' },
   ])
 }
