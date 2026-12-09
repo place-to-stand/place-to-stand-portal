@@ -1,10 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { chromium, type FullConfig } from '@playwright/test'
 import postgres from 'postgres'
-
-import { passTwoFactor, secretPath } from './two-factor'
 
 /**
  * Signs in the local test users with one-time recovery links from the LOCAL
@@ -106,9 +104,10 @@ export default async function globalSetup(config: FullConfig) {
         !url.pathname.startsWith('/sign-in'),
       { timeout: 30_000 }
     )
-    const secret = await passTwoFactor(page)
-    if (!secret) throw new Error(`No two-factor setup for ${email}`)
-    writeFileSync(secretPath(role), secret)
+    // A local Supabase owes no two-factor step: a stop there is a bug.
+    if (new URL(page.url()).pathname === '/two-factor') {
+      throw new Error(`Local sign-in for ${email} asked for two-factor`)
+    }
     await context.storageState({
       path: path.join(__dirname, `.auth/${role}.json`),
     })

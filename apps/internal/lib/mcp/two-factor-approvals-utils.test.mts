@@ -25,6 +25,8 @@ const session = (id: string, ms: number): OAuthSession => ({
 const empty = { approvals: [], sessions: [] }
 const approved = withApproval(empty, 'claude', now)
 
+const HOSTED = 'https://abcdefghijklmnop.supabase.co'
+
 test('the first session of the app after a page approval claims it', () => {
   const real = session('real', 1_000)
   const claimed = approvalClaimedBy(approved, 'claude', real, [real])
@@ -121,27 +123,57 @@ test('reads only well-formed entries and keeps the lists short', () => {
 
 test('two-factor steps: code when an app is set up, setup for staff only', () => {
   assert.equal(
-    twoFactorStep({ role: 'CLIENT', hasTwoFactor: false, aal: 'aal1' }),
+    twoFactorStep({
+      role: 'CLIENT',
+      hasTwoFactor: false,
+      aal: 'aal1',
+      supabaseUrl: HOSTED,
+    }),
     null
   )
   assert.equal(
-    twoFactorStep({ role: 'ADMIN', hasTwoFactor: false, aal: 'aal1' }),
+    twoFactorStep({
+      role: 'ADMIN',
+      hasTwoFactor: false,
+      aal: 'aal1',
+      supabaseUrl: HOSTED,
+    }),
     'setup'
   )
   assert.equal(
-    twoFactorStep({ role: 'SALES', hasTwoFactor: false, aal: 'aal2' }),
+    twoFactorStep({
+      role: 'SALES',
+      hasTwoFactor: false,
+      aal: 'aal2',
+      supabaseUrl: HOSTED,
+    }),
     'setup'
   )
   assert.equal(
-    twoFactorStep({ role: 'CLIENT', hasTwoFactor: true, aal: 'aal1' }),
+    twoFactorStep({
+      role: 'CLIENT',
+      hasTwoFactor: true,
+      aal: 'aal1',
+      supabaseUrl: HOSTED,
+    }),
     'code'
   )
   assert.equal(
-    twoFactorStep({ role: 'ADMIN', hasTwoFactor: true, aal: undefined }),
+    twoFactorStep({
+      role: 'ADMIN',
+      hasTwoFactor: true,
+      aal: undefined,
+      supabaseUrl: HOSTED,
+    }),
     'code'
   )
   assert.equal(
-    twoFactorStep({ role: 'ADMIN', hasTwoFactor: true, aal: 'aal2' }),
+    twoFactorStep({
+      role: 'ADMIN',
+      hasTwoFactor: true,
+      aal: 'aal2',
+      supabaseUrl: HOSTED,
+    }),
     null
   )
 })

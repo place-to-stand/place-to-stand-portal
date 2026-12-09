@@ -8,6 +8,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { users } from '@pts/db/schema'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
+import { getEnv } from '@/lib/env.server'
 import {
   hasTwoFactorSql,
   twoFactorPath,
@@ -126,6 +127,7 @@ const resolveSignIn = cache(async (): Promise<SignInResolution> => {
         role: profile.role,
         hasTwoFactor: profile.hasTwoFactor,
         aal: data.claims.aal,
+        supabaseUrl: getEnv().NEXT_PUBLIC_SUPABASE_URL,
       }),
     }
   } catch (profileError) {
