@@ -1,3 +1,5 @@
+import type { MsRunHealth } from './types'
+
 /**
  * How healthy a run itself was: the parts that didn't finish, and the status
  * pages of the services it relies on when it ran. Both come from the runner;
@@ -92,4 +94,58 @@ export const MS_SERVICE_STATE_LABELS: Record<MsServiceState, string> = {
   degraded: 'Degraded',
   outage: 'Outage',
   unknown: 'Unknown',
+}
+
+const num = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : 0
+
+/** How a run itself went, from its stored `run_health`; null when absent. */
+export function msRunHealthOf(value: unknown): MsRunHealth | null {
+  if (!isObject(value)) return null
+  const c = isObject(value.coverage) ? value.coverage : null
+  const files = c && isObject(c.files) ? c.files : null
+  const impact = isObject(value.serviceImpact) ? value.serviceImpact : {}
+  return {
+    coverage: c
+      ? {
+          files: { done: num(files?.done), total: num(files?.total) },
+          gaps: Array.isArray(c.gaps)
+            ? c.gaps.filter(isObject).map(g => ({
+                label: text(g.label) || 'A review batch',
+                reason: text(g.reason) || 'Failed',
+              }))
+            : [],
+          notes: Array.isArray(c.notes)
+            ? c.notes.map(text).filter(Boolean)
+            : [],
+        }
+      : null,
+    phases: Array.isArray(value.phases)
+      ? value.phases.filter(isObject).map(p => ({
+          name: text(p.name),
+          startMs: num(p.startMs),
+          endMs: num(p.endMs),
+          ...(text(p.note) ? { note: text(p.note) } : {}),
+        }))
+      : [],
+    serviceImpact: Object.fromEntries(
+      Object.entries(impact).flatMap(([k, v]) =>
+        text(v) ? [[k, text(v)]] : []
+      )
+    ),
+  }
+}
+
+/**
+ * What a run didn't check, for the reports table: parts that didn't finish
+ * and code review batches that didn't, each with a short reason.
+ */
+export function msRunGaps(jobs: unknown, runHealth: unknown) {
+  return [
+    ...msIncompleteOf(jobs).map(x => ({
+      label: x.label,
+      reason: `${x.partial ? 'partial' : 'didn’t run'} (${x.reason})`,
+    })),
+    ...(msRunHealthOf(runHealth)?.coverage?.gaps ?? []),
+  ]
 }

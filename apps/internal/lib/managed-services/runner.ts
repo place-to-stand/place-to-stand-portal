@@ -131,6 +131,8 @@ export type RunnerRun = {
   completedAt?: string
   output?: RunnerOutput
   cost?: unknown
+  /** Once completed: coverage, service impact and phase timings. */
+  runHealth?: unknown
   error?: string
   /** While running: each area's progress, from its workflow steps. */
   progress?: MsRunProgress
