@@ -54,6 +54,28 @@ export function MsKv({
 
 export const MS_KV_GRID = 'grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2'
 
+/** Label left, value right: one compact line of a side column's `<dl>`. */
+export function MsRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className='flex min-w-0 items-baseline justify-between gap-4'>
+      <dt className='text-muted-foreground shrink-0 text-sm'>{label}</dt>
+      <dd className='min-w-0 text-right text-sm break-words tabular-nums'>
+        {value ?? '—'}
+      </dd>
+    </div>
+  )
+}
+
+/** "user_review" or "verifyModel" as words: "User review", "Verify model". */
+export const msHumanize = (key: string) => {
+  const words = key
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .trim()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
 /** "42s" under a minute, "3m 12s" above it. */
 export function msDuration(startedAt: string, completedAt: string | null) {
   if (!completedAt) return null

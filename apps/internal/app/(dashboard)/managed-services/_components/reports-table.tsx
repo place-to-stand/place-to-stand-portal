@@ -49,14 +49,16 @@ import {
 import { sortRows } from '@/lib/table/sort-rows'
 import { RunProgressLine } from '@/components/managed-services/run-progress'
 
+import { ReportGaps } from './report-gaps'
 import { ReportStateHelp } from './report-state-help'
 
 const SORT_FIELDS = [
   'date',
-  'summary',
   ...MS_AREA_VALUES,
-  'items',
+  'review',
   'new',
+  'resolved',
+  'gaps',
   'cost',
 ] as const
 const areaRating = (report: MsRunRow, area: MsArea) =>
@@ -117,18 +119,20 @@ export function ReportsTable({
         switch (sort.field) {
           case 'date':
             return Date.parse(r.startedAt)
-          case 'summary':
-            return r.reason
           case 'code':
           case 'intrusion':
           case 'health': {
             const rating = areaRating(r, sort.field)
             return rating ? MS_RATING_VALUES.indexOf(rating) : null
           }
-          case 'items':
-            return r.items
+          case 'review':
+            return r.toReview
           case 'new':
             return r.newItems
+          case 'resolved':
+            return r.resolvedItems
+          case 'gaps':
+            return r.gaps.length
           case 'cost':
             return r.costUsd === null ? null : Number(r.costUsd)
         }
@@ -209,10 +213,11 @@ export function ReportsTable({
                   {sortHead(area, MS_AREA_LABELS[area], 'w-[11%]')}
                 </Fragment>
               ))}
-              {sortHead('summary', 'Summary', '')}
-              {sortHead('items', 'Findings', 'w-[9%]', 'right')}
-              {sortHead('new', 'New', 'w-[6%]', 'right')}
-              {sortHead('cost', 'Cost', 'w-[8%]', 'right')}
+              {sortHead('review', 'To review', 'w-[9%]', 'right')}
+              {sortHead('new', 'New', 'w-[7%]', 'right')}
+              {sortHead('resolved', 'Resolved', 'w-[9%]', 'right')}
+              {sortHead('gaps', 'Gaps', 'w-[7%]', 'right')}
+              {sortHead('cost', 'Cost', '', 'right')}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -240,28 +245,40 @@ export function ReportsTable({
                     </TableCell>
                   )
                 })}
-                <TableCell
-                  className='text-muted-foreground truncate'
-                  title={r.reason ?? undefined}
-                >
-                  {r.status === 'RUNNING' ? (
-                    <RunProgressLine
-                      startedAt={r.startedAt}
-                      expectedMs={r.expectedMs}
-                      progress={r.progress}
-                    />
-                  ) : r.status === 'FAILED' ? (
-                    'Didn’t complete'
-                  ) : (
-                    (r.reason ?? <EmptyValue />)
-                  )}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Findings'>
-                  {r.items}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='New'>
-                  {r.newItems}
-                </TableCell>
+                {r.status === 'RUNNING' || r.status === 'FAILED' ? (
+                  <TableCell colSpan={4} className='text-muted-foreground'>
+                    {r.status === 'RUNNING' ? (
+                      <RunProgressLine
+                        startedAt={r.startedAt}
+                        expectedMs={r.expectedMs}
+                        progress={r.progress}
+                      />
+                    ) : (
+                      'Didn’t complete'
+                    )}
+                  </TableCell>
+                ) : (
+                  <>
+                    <TableCell
+                      className='text-right tabular-nums'
+                      label='To review'
+                    >
+                      {r.toReview === null ? <EmptyValue /> : r.toReview}
+                    </TableCell>
+                    <TableCell className='text-right tabular-nums' label='New'>
+                      {r.newItems}
+                    </TableCell>
+                    <TableCell
+                      className='text-right tabular-nums'
+                      label='Resolved'
+                    >
+                      {r.resolvedItems}
+                    </TableCell>
+                    <TableCell className='text-right' label='Gaps'>
+                      <ReportGaps gaps={r.gaps} />
+                    </TableCell>
+                  </>
+                )}
                 <TableCell className='text-right tabular-nums' label='Cost'>
                   {r.costUsd === null ? (
                     <EmptyValue />
@@ -273,7 +290,7 @@ export function ReportsTable({
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6 + MS_AREA_VALUES.length} className='p-4'>
+                <TableCell colSpan={7 + MS_AREA_VALUES.length} className='p-4'>
                   <EmptyState
                     message={
                       reports.length === 0
