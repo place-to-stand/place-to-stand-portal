@@ -1,0 +1,1 @@
+ALTER TABLE "managed_service_runs" ADD COLUMN "run_health" jsonb;

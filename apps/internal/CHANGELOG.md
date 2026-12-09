@@ -23,6 +23,7 @@ says `Changelog: none`.
 ## Week of December 7, 2026
 
 - **Lists:** pick, reorder and resize the columns on any list with the Columns button or by dragging a header's edge. Your layout is saved for you on each list.
+- **Managed services:** a run's sheet shows its run health (files reviewed, what wasn't, service issues) and a timeline of how long each phase took.
 - **Managed services:** the reports list shows what's left to review, what's new, what was resolved and any checks that didn't finish, in place of the findings total and summary.
 - **Send feedback:** the panel stays open while you click around the portal and open sheets beneath it, and you can drag it out of the way by its header.
 - **Send feedback:** add several screenshots to one report, paste or drop in images, and mark up or remove each. The panel steps aside while you get the page ready for the next shot.
