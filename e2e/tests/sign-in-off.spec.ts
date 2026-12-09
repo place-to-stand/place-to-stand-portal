@@ -5,8 +5,6 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { FIRST_CELL, archiveFromSheetMenu } from './helpers'
 import postgres from 'postgres'
 
-import { passTwoFactor } from '../two-factor'
-
 /**
  * Turning off "Can sign in" really locks someone out, everywhere, and
  * turning it back on lets them in again. For a new Admin and a new Sales
@@ -79,15 +77,10 @@ async function skipFirstPasswordReset(email: string) {
 }
 
 /**
- * Signs in through the link, then sets up or enters two-factor (staff must
- * have it); returns where it landed and the authenticator secret.
+ * Signs in through the link (a local Supabase asks for no two-factor step);
+ * returns where it landed.
  */
-async function signIn(
-  browser: Browser,
-  email: string,
-  home: string,
-  secret?: string
-) {
+async function signIn(browser: Browser, email: string, home: string) {
   // Empty: not the project's stored admin sign-in.
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
@@ -101,9 +94,8 @@ async function signIn(
       redirect_to: home,
     })
     await page.goto(`/auth/confirm?${params}`)
-    secret = await passTwoFactor(page, secret)
   }
-  return { context, page, linkIssued: Boolean(token), secret }
+  return { context, page, linkIssued: Boolean(token) }
 }
 
 /** The session's access token (the CLI's bearer) from the auth cookie. */
@@ -204,7 +196,7 @@ for (const [role, home] of [
 
     // Switched back on: they can sign in again.
     await setCanSignIn(page, email, true)
-    const back = await signIn(browser, email, home, user.secret)
+    const back = await signIn(browser, email, home)
     expect(back.linkIssued).toBe(true)
     await expect(back.page).toHaveURL(new RegExp(home))
     await back.context.close()

@@ -55,23 +55,27 @@ test('adding and removing an authenticator app each send our email', async ({
   page,
   baseURL,
 }) => {
-  // Global setup set the first app up on the two-factor step.
   await runNoticeJob(baseURL)
-  await expect.poll(() => countMail(admin, ADDED)).toBeGreaterThan(0)
   const added = await countMail(admin, ADDED)
   const removed = await countMail(admin, REMOVED)
 
+  // Global setup leaves the admin with no app (a local Supabase asks for
+  // none): set one up, then a backup, from Account → Security.
   await page.goto('/my/home?account=security')
-  await page.getByRole('button', { name: 'Add backup app' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Add an authenticator app' })
-  const secret = (
-    await dialog.locator('p.select-all').innerText({ timeout: 15_000 })
-  ).replace(/\s+/g, '')
-  await dialog.getByLabel('6-digit code').fill(totpCode(secret))
-  await dialog.getByRole('button', { name: 'Turn on' }).click()
-  await expect(dialog).toBeHidden()
+  for (const button of ['Set up', 'Add backup app']) {
+    await page.getByRole('button', { name: button }).click()
+    const dialog = page.getByRole('dialog', {
+      name: 'Add an authenticator app',
+    })
+    const secret = (
+      await dialog.locator('p.select-all').innerText({ timeout: 15_000 })
+    ).replace(/\s+/g, '')
+    await dialog.getByLabel('6-digit code').fill(totpCode(secret))
+    await dialog.getByRole('button', { name: 'Turn on' }).click()
+    await expect(dialog).toBeHidden()
+  }
   await runNoticeJob(baseURL)
-  await expect.poll(() => countMail(admin, ADDED)).toBe(added + 1)
+  await expect.poll(() => countMail(admin, ADDED)).toBe(added + 2)
 
   const backup = page.getByRole('button', {
     name: /^Remove Authenticator app \d/,

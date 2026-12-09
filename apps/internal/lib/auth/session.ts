@@ -149,6 +149,7 @@ const resolveSignIn = cache(async (): Promise<SignInResolution> => {
               role: user.role,
               hasTwoFactor: user.hasTwoFactor,
               aal: data.claims.aal,
+              supabaseUrl: serverEnv.NEXT_PUBLIC_SUPABASE_URL,
             }),
           }
         : SIGNED_OUT
@@ -323,6 +324,7 @@ export async function loadTokenSignIn(
       role: current.role,
       hasTwoFactor: current.hasTwoFactor,
       aal,
+      supabaseUrl: serverEnv.NEXT_PUBLIC_SUPABASE_URL,
     }),
   }
 }
