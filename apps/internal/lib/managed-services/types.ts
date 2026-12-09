@@ -123,6 +123,15 @@ export type MsRunRow = {
   state: MsReportState | null
   items: number
   newItems: number
+  /** The latest report only: items waiting for a decision. Null otherwise. */
+  toReview: number | null
+  /**
+   * Full reports: findings closed as resolved or not reproduced while this
+   * was the latest report (from its start until the next report's start).
+   */
+  resolvedItems: number
+  /** The parts of the run that didn't finish. */
+  gaps: MsIncomplete[]
   /** While running: the latest progress, and how long such runs take. */
   progress: MsRunProgress | null
   expectedMs: number | null
@@ -233,6 +242,12 @@ export type MsRunDetail = {
   trace: MsRunTrace
   /** Parts of the run that didn't finish (empty when everything ran). */
   incomplete: MsIncomplete[]
+  /**
+   * How the run itself went (coverage, gaps, phase timings), once the runner
+   * reports it. Until then it's absent and the sheet hides Run health and
+   * Timeline.
+   */
+  runHealth?: MsRunHealth | null
   /** The services' status pages when it finished (empty before it). */
   services: MsServiceStatus[]
   error: string | null
@@ -331,4 +346,19 @@ export type MsMemoryClient = {
   name: string
   repos: string[]
   findings: { id: string; key: string; title: string }[]
+}
+
+/** How a run itself went, as the runner would report it. */
+export type MsRunHealth = {
+  coverage: {
+    batches: { done: number; total: number }
+    files: { done: number; total: number }
+    /** Review batches that didn't finish. */
+    gaps: { label: string; reason: string }[]
+  }
+  reliability: { attempts: number; retries: number; timeouts: number }
+  /** Each phase's span, in ms from the run's start. */
+  phases: { name: string; startMs: number; endMs: number; note?: string }[]
+  /** What a troubled service cost this run, by service name. */
+  serviceImpact: Record<string, string>
 }

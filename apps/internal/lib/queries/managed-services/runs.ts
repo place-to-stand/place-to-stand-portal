@@ -31,6 +31,7 @@ import {
 } from '@/lib/managed-services/run-health'
 
 import { listAreaItems, listLiveAreaItems } from './area-items'
+import { listResolvedAt, resolvedPerReport } from './resolved-counts'
 import { findingLatestKind } from './finding-fields'
 import { listReviewCounts } from './review-counts'
 import { getRunTrace } from './run-trace'
@@ -94,13 +95,15 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
     .from(managedServiceRuns)
     .where(eq(managedServiceRuns.configId, contractId))
     .orderBy(desc(managedServiceRuns.startedAt))
-  const [areaItems, expected, counts] = await Promise.all([
+  const [areaItems, expected, counts, closedAt] = await Promise.all([
     listAreaItems(rows.filter(r => r.kind === 'full_report').map(r => r.id)),
     rows.some(r => r.status === 'RUNNING')
       ? expectedDurations(contractId)
       : new Map<string, number>(),
     listReviewCounts([contractId]),
+    listResolvedAt(contractId),
   ])
+  const resolved = resolvedPerReport(rows, closedAt)
   const liveItems =
     (await listLiveAreaItems([contractId])).get(contractId) ?? []
   const latestId = msLatestReportId(rows)
@@ -119,6 +122,9 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
       areaItems.get(r.id) ?? [],
       r.id === latestId ? liveItems : null
     ),
+    toReview: r.id === latestId ? toReview : null,
+    resolvedItems: resolved.get(r.id) ?? 0,
+    gaps: msIncompleteOf(r.jobs),
     state:
       r.kind === 'full_report'
         ? msReportState(

@@ -1,12 +1,17 @@
-import type { ReactNode } from 'react'
-
+import { BADGE_TINTS } from '@placetostand/ui/badge-tints'
+import { Badge } from '@placetostand/ui/badge'
 import { formatCalendarDate } from '@placetostand/ui/dates'
 
 import { MS_TIMESTAMP_STYLE } from '@/lib/managed-services/constants'
-import { MS_SERVICE_STATE_LABELS } from '@/lib/managed-services/run-health'
+import {
+  MS_SERVICE_STATE_LABELS,
+  type MsServiceState,
+  type MsServiceStatus,
+} from '@/lib/managed-services/run-health'
 import type { MsRunDetail } from '@/lib/managed-services/types'
+import { cn } from '@/lib/utils'
 
-import { MsKv } from './ms-parts'
+import { MsRow } from './ms-parts'
 
 /** A repo's commit, short, linked to it on GitHub. */
 function Commit({ repo, sha }: { repo: string; sha: string }) {
@@ -19,20 +24,6 @@ function Commit({ repo, sha }: { repo: string; sha: string }) {
     >
       <code className='text-xs'>{sha.slice(0, 7)}</code>
     </a>
-  )
-}
-
-/** One line per repo: its name, then what follows. */
-function RepoLines({ rows }: { rows: { repo: string; value: ReactNode }[] }) {
-  return (
-    <ul className='flex flex-col gap-0.5'>
-      {rows.map(({ repo, value }) => (
-        <li key={repo} className='flex flex-wrap items-baseline gap-x-2'>
-          <span>{repo}</span>
-          <span className='text-muted-foreground text-xs'>{value}</span>
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -66,88 +57,179 @@ function SinceValue({
 const labelOf = (label: string, estimated: boolean) =>
   estimated ? `${label} (estimated)` : label
 
-/**
- * Run details for tracing a run back: who started it, the commits it
- * scanned, what a changed-files scan compared against, and the deep-dive
- * verdicts it reused. Rendered inside the Run details grid.
- */
-export function RunTraceDetails({ run }: { run: MsRunDetail }) {
+/** Who or what started the run. */
+export function msStartedBy(run: MsRunDetail) {
   const { trace } = run
-  const startedBy =
-    run.trigger === 'SCHEDULED'
-      ? trace.scheduledFor
-        ? `Schedule (due ${formatCalendarDate(trace.scheduledFor, MS_TIMESTAMP_STYLE)})`
-        : 'Schedule'
-      : (trace.requestedBy ?? 'Unknown')
+  if (run.trigger !== 'SCHEDULED') return trace.requestedBy ?? 'Unknown'
+  return trace.scheduledFor
+    ? `Schedule (due ${formatCalendarDate(trace.scheduledFor, MS_TIMESTAMP_STYLE)})`
+    : 'Schedule'
+}
 
+/**
+ * The deep-dive verdicts it reused and the open findings it re-checked, as
+ * rows of the Run section's `<dl>`.
+ */
+export function RunTraceCounts({ run }: { run: MsRunDetail }) {
+  const { trace } = run
   return (
     <>
-      <MsKv label='Started by' value={startedBy} />
       {trace.verdicts ? (
-        <MsKv
+        <MsRow
           label={labelOf('Verdicts reused', trace.estimated.verdicts)}
           value={`${trace.verdicts.reused} of ${trace.verdicts.total}`}
         />
       ) : null}
       {trace.rechecked !== null ? (
-        <MsKv
+        <MsRow
           label='Open findings re-checked'
           value={String(trace.rechecked)}
         />
       ) : null}
-      {run.services.length ? (
-        <MsKv
-          wide
-          label='Service status'
-          value={
-            run.services.every(s => s.state === 'operational') ? (
-              `All normal (${run.services.map(s => s.service).join(', ')})`
-            ) : (
-              <ul className='flex flex-col gap-0.5'>
-                {run.services.map(s => (
-                  <li
-                    key={s.service}
-                    className='flex flex-wrap items-baseline gap-x-2'
-                  >
-                    <span>{s.service}</span>
-                    <span className='text-muted-foreground text-xs'>
-                      {MS_SERVICE_STATE_LABELS[s.state]}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )
-          }
-        />
-      ) : null}
-      {trace.commits.length ? (
-        <MsKv
-          wide
-          label='Commits scanned'
-          value={
-            <RepoLines
-              rows={trace.commits.map(c => ({
-                repo: c.repo,
-                value: <Commit repo={c.repo} sha={c.sha} />,
-              }))}
-            />
-          }
-        />
-      ) : null}
-      {trace.since?.length ? (
-        <MsKv
-          wide
-          label={labelOf('Compared against', trace.estimated.since)}
-          value={
-            <RepoLines
-              rows={trace.since.map(s => ({
-                repo: s.repo,
-                value: <SinceValue {...s} />,
-              }))}
-            />
-          }
-        />
-      ) : null}
     </>
+  )
+}
+
+/** The owner every repo shares ("acme" for acme/web, acme/api), else null. */
+function sharedOwner(repos: string[]) {
+  const owners = new Set(
+    repos.map(r => (r.includes('/') ? r.split('/')[0] : ''))
+  )
+  const [owner] = owners
+  return owners.size === 1 && owner ? owner : null
+}
+
+/** The repos a run scanned: each one's commit, and what it compared against. */
+export function RunCodeScanned({ run }: { run: MsRunDetail }) {
+  const { commits, since, estimated } = run.trace
+  const owner = sharedOwner([
+    ...commits.map(c => c.repo),
+    ...(since ?? []).map(s => s.repo),
+  ])
+  const name = (repo: string) => (owner ? repo.slice(owner.length + 1) : repo)
+
+  return (
+    <div className='flex flex-col gap-4'>
+      {commits.length ? (
+        <div className='flex flex-col gap-1.5'>
+          <p className='text-muted-foreground text-xs'>
+            Commits scanned{owner ? ` in ${owner}` : ''}
+          </p>
+          <ul className='flex flex-col gap-1'>
+            {commits.map(c => (
+              <li
+                key={c.repo}
+                className='flex min-w-0 items-baseline justify-between gap-3'
+              >
+                <span className='truncate' title={c.repo}>
+                  {name(c.repo)}
+                </span>
+                <Commit repo={c.repo} sha={c.sha} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {since?.length ? (
+        <div className='flex flex-col gap-1.5'>
+          <p className='text-muted-foreground text-xs'>
+            {labelOf('Compared against', estimated.since)}
+          </p>
+          <ul className='flex flex-col gap-1.5'>
+            {since.map(s => (
+              <li key={s.repo} className='flex min-w-0 flex-col'>
+                <span className='truncate' title={s.repo}>
+                  {name(s.repo)}
+                </span>
+                <span className='text-muted-foreground text-xs'>
+                  <SinceValue {...s} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export const MS_SERVICE_STATE_DOTS: Record<MsServiceState, string> = {
+  operational: 'bg-success/70',
+  degraded: 'bg-warning',
+  outage: 'bg-destructive',
+  unknown: 'bg-muted-foreground/40',
+}
+
+const STATE_TINTS: Record<MsServiceState, string> = {
+  operational: BADGE_TINTS.neutral,
+  degraded: BADGE_TINTS.amber,
+  outage: BADGE_TINTS.rose,
+  unknown: BADGE_TINTS.neutral,
+}
+
+const STATE_ORDER: MsServiceState[] = [
+  'outage',
+  'degraded',
+  'unknown',
+  'operational',
+]
+
+/** A service whose own status page reported a problem. */
+export const msServiceTroubled = (s: MsServiceStatus) =>
+  s.state === 'degraded' || s.state === 'outage'
+
+/** "All normal", else what isn't: "1 outage · 2 degraded". */
+export function msServicesSummary(services: MsServiceStatus[]) {
+  const parts = STATE_ORDER.filter(state => state !== 'operational').flatMap(
+    state => {
+      const n = services.filter(s => s.state === state).length
+      return n ? [`${n} ${MS_SERVICE_STATE_LABELS[state].toLowerCase()}`] : []
+    }
+  )
+  return parts.length ? parts.join(' · ') : 'All normal'
+}
+
+/** Each service's status when the run finished, any problem first. */
+export function RunServices({ services }: { services: MsServiceStatus[] }) {
+  const sorted = [...services].sort(
+    (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state)
+  )
+  return (
+    <ul className='flex flex-col gap-1.5'>
+      {sorted.map(s => {
+        const normal = s.state === 'operational'
+        return (
+          <li
+            key={s.service}
+            className='flex min-w-0 items-center justify-between gap-3'
+          >
+            <span className='flex min-w-0 items-center gap-2'>
+              <span
+                aria-hidden
+                className={cn(
+                  'size-2 shrink-0 rounded-full',
+                  MS_SERVICE_STATE_DOTS[s.state]
+                )}
+              />
+              <span
+                className={cn('truncate', !normal && 'font-medium')}
+                title={s.description || undefined}
+              >
+                {s.service}
+              </span>
+            </span>
+            {normal ? (
+              <span className='text-muted-foreground text-xs'>
+                {MS_SERVICE_STATE_LABELS[s.state]}
+              </span>
+            ) : (
+              <Badge variant='outline' className={STATE_TINTS[s.state]}>
+                {MS_SERVICE_STATE_LABELS[s.state]}
+              </Badge>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }

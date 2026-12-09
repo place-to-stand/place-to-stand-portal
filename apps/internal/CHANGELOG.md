@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of December 7, 2026
 
+- **Managed services:** the reports list shows what's left to review, what's new, what was resolved and any checks that didn't finish, in place of the findings total and summary.
 - **Send feedback:** the panel stays open while you click around the portal and open sheets beneath it, and you can drag it out of the way by its header.
 - **Send feedback:** add several screenshots to one report, paste or drop in images, and mark up or remove each. The panel steps aside while you get the page ready for the next shot.
 - **Feedback:** reports show every picture sent, and Turn into task attaches all of them.
