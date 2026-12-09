@@ -73,7 +73,9 @@ export function ManagedClientCard({ client }: { client: MsClientRow }) {
       {report ? (
         <div className='grid grid-cols-3 gap-1.5'>
           {report.areas.map(result => {
-            const { area, findings, flagged } = result
+            const { area } = result
+            // Undecided findings, as the footer and the report's lists count.
+            const toReview = result.toReview ?? 0
             const Icon = MS_AREA_ICONS[area]
             return (
               <div
@@ -81,7 +83,7 @@ export function ManagedClientCard({ client }: { client: MsClientRow }) {
                 className='bg-muted/40 flex min-w-0 flex-col gap-1 rounded-md px-2 py-1.5'
                 title={
                   result.ok
-                    ? `${findings} ${findings === 1 ? 'finding' : 'findings'}, ${flagged} flagged${result.unreachable.length ? `. ${result.unreachable.join(', ')} couldn’t be reached` : ''}`
+                    ? `${toReview} to review${result.unreachable.length ? `. ${result.unreachable.join(', ')} couldn’t be reached` : ''}`
                     : undefined
                 }
               >
@@ -91,10 +93,7 @@ export function ManagedClientCard({ client }: { client: MsClientRow }) {
                     <span className='truncate'>{MS_AREA_LABELS[area]}</span>
                   </span>
                   {result.rating ? (
-                    <span className='shrink-0 tabular-nums'>
-                      {findings}
-                      {flagged ? ` · ${flagged}` : ''}
-                    </span>
+                    <span className='shrink-0 tabular-nums'>{toReview}</span>
                   ) : null}
                 </div>
                 {result.rating ? (

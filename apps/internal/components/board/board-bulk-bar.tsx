@@ -37,6 +37,7 @@ import {
   keepCalendarKeys,
   quickDueDates,
 } from '@/components/table/due-date-picks'
+import { peopleInAll } from '@/lib/assignees/people-in-all'
 import type { AssigneeOption } from '@/lib/assignees/types'
 import { idsToPutBack } from '@/lib/dnd/board-selection'
 import { toCalendarDate, WEEK_STARTS_ON } from '@/lib/dates/calendar-date'
@@ -176,14 +177,6 @@ function taskOptionsUrls(
   return [...oneTaskPerGroup.values()]
     .sort()
     .map(id => `/api/tasks/${id}/assignee-options`)
-}
-
-/** The people every list offers, in the first list's order. */
-function peopleInAll(lists: AssigneeOption[][]) {
-  const [first = [], ...rest] = lists
-  return first.filter(person =>
-    rest.every(list => list.some(other => other.id === person.id))
-  )
 }
 
 const UserIcon = ENTITY_ICONS.user

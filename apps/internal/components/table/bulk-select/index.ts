@@ -5,9 +5,10 @@ export {
   SelectRowCell,
   useSelectedRowProps,
 } from './select-cells'
-export {
-  BulkActionBar,
-  type BulkBarAction,
-  type BulkOptimistic,
-  type RunBulkAction,
-} from './bulk-action-bar'
+export { BulkActionBar } from './bulk-action-bar'
+export type {
+  BulkBarAction,
+  BulkBarSelection,
+  BulkOptimistic,
+  RunBulkAction,
+} from './bulk-bar-types'

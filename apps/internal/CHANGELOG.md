@@ -33,6 +33,9 @@ says `Changelog: none`.
 - **Managed services:** every finding has a number (#14) that stays the same across reports; search the Findings list by it.
 - **Managed services:** a finding shows which repository or service it was found in, with a link to open it.
 - **Managed services:** deciding findings from a report keeps the report open; Refresh updates its ratings and lists.
+- **Managed services:** decide several findings at once or turn them into tasks: tick them in a report or on Findings, then Decide or Make tasks.
+- **Managed services:** pick an assignee and due date for tasks made from findings, one at a time or with Make tasks on several.
+- **Managed services:** a report lists findings marked Fixed in production too, so every finding behind an area's rating is listed.
 
 ## Week of November 30, 2026
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import {
   Accordion,
@@ -10,6 +10,7 @@ import {
 } from '@placetostand/ui/accordion'
 import { EmptyState } from '@placetostand/ui/empty-state'
 
+import { useBoardSelection } from '@/components/board/board-selection'
 import { FindingRecordRow } from '@/components/managed-services/ms-record-rows'
 import { SheetRecordList } from '@/components/sheets/sheet-record-row'
 import {
@@ -21,6 +22,9 @@ import { msSourceLabel } from '@/lib/managed-services/run-areas'
 import type { MsFindingStatus, MsRunDetail } from '@/lib/managed-services/types'
 
 import { MsFindingStatusBadge } from './ms-badges'
+
+/** A Fixed in production finding's note: it still grades until confirmed. */
+const FIXED_WAITING = 'Fixed in production, waiting for the next report'
 
 /** Statuses saved since the report loaded, by finding id. */
 export type DecidedFindings = Record<string, MsFindingStatus>
@@ -48,10 +52,32 @@ export function useDecidedFindings(run: MsRunDetail) {
   return decided
 }
 
+type ReviewItems = MsRunDetail['review']
+
+/** Most severe first: the order the lists show. */
+const bySeverity = (items: ReviewItems) =>
+  [...items].sort(
+    (a, b) => msSeverityRank(a.severity) - msSeverityRank(b.severity)
+  )
+
 /**
- * Undecided findings, most severe first. Collapsible; starts closed. Every
- * row's badge is its severity; an unconfirmed one says so on its detail line
- * ("Code scan · Flagged").
+ * The open findings picked for a bulk decision. Each list is a board
+ * column: Shift-click picks a range down one list, ⌘-click (Ctrl) one
+ * finding, a plain click opens it. Only the latest report's lists select.
+ */
+export function useReviewSelection(run: MsRunDetail, lists: ReviewItems[]) {
+  const columns = useMemo(
+    () => lists.map(items => bySeverity(items).map(f => f.id)),
+    [lists]
+  )
+  return useBoardSelection(columns, run.live)
+}
+
+/**
+ * Findings still in the grade, most severe first. Collapsible; starts
+ * closed. Every row's badge is its severity (or a decision saved since the
+ * report loaded); its detail line says when it's unconfirmed ("Code scan ·
+ * Flagged") or marked fixed and waiting for the next report.
  */
 export function ReviewGroup({
   title,
@@ -62,7 +88,7 @@ export function ReviewGroup({
 }: {
   title: string
   description?: string
-  items: MsRunDetail['review']
+  items: ReviewItems
   decided: DecidedFindings
   empty?: string
 }) {
@@ -78,30 +104,29 @@ export function ReviewGroup({
           ) : null}
           {items.length ? (
             <SheetRecordList>
-              {[...items]
-                .sort(
-                  (a, b) =>
-                    msSeverityRank(a.severity) - msSeverityRank(b.severity)
+              {bySeverity(items).map(f => {
+                const status = decided[f.id]
+                return (
+                  <FindingRecordRow
+                    key={f.id}
+                    finding={f}
+                    note={[
+                      msSourceLabel(f.key),
+                      f.latestKind === 'FINDING'
+                        ? null
+                        : MS_OCCURRENCE_LABELS[f.latestKind],
+                      f.status === 'FIXED_IN_PRODUCTION' ? FIXED_WAITING : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    badge={
+                      status && status !== 'OPEN' ? (
+                        <MsFindingStatusBadge status={status} />
+                      ) : undefined
+                    }
+                  />
                 )
-                .map(f => {
-                  const status = decided[f.id]
-                  return (
-                    <FindingRecordRow
-                      key={f.id}
-                      finding={f}
-                      note={
-                        f.latestKind === 'FINDING'
-                          ? msSourceLabel(f.key)
-                          : `${msSourceLabel(f.key)} · ${MS_OCCURRENCE_LABELS[f.latestKind]}`
-                      }
-                      badge={
-                        status && status !== 'OPEN' ? (
-                          <MsFindingStatusBadge status={status} />
-                        ) : undefined
-                      }
-                    />
-                  )
-                })}
+              })}
             </SheetRecordList>
           ) : (
             <EmptyState message={empty ?? 'Nothing to review.'} />

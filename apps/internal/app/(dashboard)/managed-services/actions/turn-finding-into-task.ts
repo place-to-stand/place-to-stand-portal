@@ -8,7 +8,11 @@ import { assertCan } from '@/lib/auth/permissions'
 import { requireUser } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { managedServiceFindings, tasks } from '@/lib/db/schema'
-import { findingTaskDraft } from '@/lib/managed-services/finding-task'
+import {
+  findingTaskDraft,
+  findingTaskFields,
+  findingTaskOptionsSchema,
+} from '@/lib/managed-services/finding-task'
 import { getFindingDetail } from '@/lib/queries/managed-services'
 import { managedFindingHref } from '@/lib/sheets/hrefs'
 import { archiveTask } from '@/lib/tasks/archive-task'
@@ -19,22 +23,40 @@ export type TurnFindingIntoTaskResult =
   | { taskId: string; error?: undefined }
   | { error: string; taskId?: undefined }
 
-const inputSchema = z.object({ id: z.uuid(), projectId: z.uuid() })
+const inputSchema = findingTaskOptionsSchema.extend({
+  id: z.uuid(),
+  projectId: z.uuid(),
+})
 
 /**
  * Makes a task from a finding on one of its contract's projects: the
  * finding's title, and its evidence, suggested fix and a link back in the
- * description. The task starts On deck with nobody assigned; the finding
- * points at it. A finding has at most one live task.
+ * description. The task starts On deck, due on `dueOn` (no due date when
+ * none is picked), assigned to `assigneeId` (nobody when none is picked), refused like the task sheet's save if that person
+ * can't take a task on the project. The finding points at it. A finding has
+ * at most one live task.
  */
 export async function turnFindingIntoTask(input: {
   id: string
   projectId: string
+  assigneeId?: string | null
+  /** `YYYY-MM-DD`; none by default. */
+  dueOn?: string | null
 }): Promise<TurnFindingIntoTaskResult> {
   const user = await requireUser()
   assertCan(user, 'managed_services.manage')
   const parsed = inputSchema.safeParse(input)
-  if (!parsed.success) return { error: 'Pick a project for the task.' }
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0]
+    return {
+      error:
+        field === 'dueOn'
+          ? 'Pick a due date.'
+          : field === 'assigneeId'
+            ? 'Pick who gets the task.'
+            : 'Pick a project for the task.',
+    }
+  }
 
   const finding = await getFindingDetail(parsed.data.id)
   if (!finding) return { error: 'This finding no longer exists.' }
@@ -54,7 +76,7 @@ export async function turnFindingIntoTask(input: {
       title: draft.title,
       description: draft.description,
       status: 'ON_DECK',
-      assigneeIds: [],
+      ...findingTaskFields(parsed.data),
       attachments: { toAttach: [], toRemove: [] },
     },
     'ADMIN_UI'
