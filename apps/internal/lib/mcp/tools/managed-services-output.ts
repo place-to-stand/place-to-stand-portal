@@ -2,6 +2,7 @@ import 'server-only'
 
 import { msSourceOf } from '@/lib/managed-services/run-areas'
 import { msFindingArea } from '@/lib/managed-services/areas'
+import { msAwaitsReview } from '@/lib/managed-services/finding-tasked'
 import { MS_SERVICE_VALUES, MS_SERVICES } from '@/lib/managed-services/services'
 import {
   msNeededServices,
@@ -188,6 +189,18 @@ export const findingListItem = (slug: string, f: MsFindingRow) => ({
   timesSeen: f.timesSeen,
   firstSeenAt: iso(f.firstSeenAt),
   lastSeenAt: iso(f.lastSeenAt),
+  // Waiting for a decision: Open, with no task or its task Done (then it's
+  // to be marked Fixed in production). The portal's To review.
+  toReview: msAwaitsReview(f),
+  // The task made from it, if any: its status and who has it.
+  task: f.liveTask
+    ? {
+        id: f.liveTask.id,
+        status: f.liveTask.status,
+        assignee: f.liveTask.assignee?.name ?? null,
+        assignees: f.liveTask.assignees,
+      }
+    : null,
   path: managedFindingHref(slug, f.id),
 })
 

@@ -16,6 +16,7 @@ import {
 import { NotFoundError } from '@/lib/errors/http'
 import { MS_AREA_VALUES, msFindingArea } from '@/lib/managed-services/areas'
 import { MS_FINDING_STATUS_VALUES } from '@/lib/managed-services/constants'
+import { msAwaitsReview } from '@/lib/managed-services/finding-tasked'
 import {
   MS_SOURCE_VALUES,
   msAreasOfKind,
@@ -133,7 +134,7 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'list_managed_findings',
     title: 'List managed-services findings',
     description:
-      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), source (scan, status for GitHub activity, vercel, supabase, posthog), severity and status. status defaults to OPEN. get_managed_finding returns the evidence, suggested fix and history. To make a task from a finding, put its path in the task.',
+      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), source (scan, status for GitHub activity, vercel, supabase, posthog), severity, status, its task (status and assignee) if one was made, and toReview. status defaults to OPEN. toReview: true lists what still waits for a decision, as the portal’s To review: Open with no task, or with its task Done (to be marked Fixed in production); a finding whose task is underway is being fixed, not to review. get_managed_finding returns the evidence, suggested fix and history. To make a task from a finding, put its path in the task.',
     effect: 'read',
     input: {
       contract: contractSlug,
@@ -149,10 +150,16 @@ export function registerManagedServiceTools(server: McpServer) {
         .optional()
         .describe('Match the severity exactly, ignoring case (e.g. high).'),
       search: searchText.describe('Match on the title.').optional(),
+      toReview: z
+        .boolean()
+        .optional()
+        .describe(
+          'true: only findings waiting for a decision (the portal’s To review); status is then ignored.'
+        ),
       limit: listLimit,
     },
     run: async (
-      { contract, status, area, source, severity, search, limit },
+      { contract, status, area, source, severity, search, toReview, limit },
       { user }
     ) => {
       const client = await contractOf(user, contract)
@@ -160,7 +167,7 @@ export function registerManagedServiceTools(server: McpServer) {
       const findings = (await fetchManagedFindings(user, client.contractId))
         .filter(
           f =>
-            f.status === status &&
+            (toReview ? msAwaitsReview(f) : f.status === status) &&
             (!area || msFindingArea(f) === area) &&
             (!source || msSourceOf(f.key) === source) &&
             (!severity ||
