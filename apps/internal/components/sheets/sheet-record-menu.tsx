@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import { Archive, ChevronDown, Copy } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
@@ -24,6 +26,8 @@ type SheetRecordMenuProps = {
   archiveDisabled?: boolean
   /** Why Archive is off, shown under it ("Stop billing first."). */
   archiveDisabledReason?: string | null
+  /** The record's own items, first (a run's "Download report"). */
+  items?: ReactNode
 }
 
 /**
@@ -38,8 +42,9 @@ export function SheetRecordMenu({
   onRequestArchive,
   archiveDisabled = false,
   archiveDisabledReason = null,
+  items,
 }: SheetRecordMenuProps) {
-  if (!onDuplicate && !onRequestArchive) {
+  if (!items && !onDuplicate && !onRequestArchive) {
     return null
   }
 
@@ -60,6 +65,10 @@ export function SheetRecordMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
+        {items}
+        {items && (onDuplicate || onRequestArchive) ? (
+          <DropdownMenuSeparator />
+        ) : null}
         {onDuplicate ? (
           <DropdownMenuItem onClick={onDuplicate}>
             <Copy />

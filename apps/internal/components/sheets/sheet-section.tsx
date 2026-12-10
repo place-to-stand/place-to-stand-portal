@@ -38,6 +38,11 @@ type SheetSectionProps = {
    * 8px above it, like a section with a +. Implied by `action`.
    */
   list?: boolean
+  /**
+   * `lg`: a larger title, for the one section that heads a sheet's main list
+   * (a run's Findings).
+   */
+  size?: 'default' | 'lg'
   /** Inline after the title (a count badge). */
   titleAddon?: ReactNode
   /** Right-aligned slot on the title row (a "Link repository" button, a picker, a count). */
@@ -58,6 +63,7 @@ export function SheetSection({
   description,
   action,
   titleAddon,
+  size = 'default',
   list = false,
   children,
   className,
@@ -78,7 +84,12 @@ export function SheetSection({
       {title ? (
         <div className='flex flex-col gap-1'>
           <div className='flex min-h-5 items-center justify-between gap-2'>
-            <h3 className='flex items-center gap-2 text-sm font-semibold tracking-tight'>
+            <h3
+              className={cn(
+                'flex items-center gap-2 font-semibold tracking-tight',
+                size === 'lg' ? 'text-base' : 'text-sm'
+              )}
+            >
               {Icon ? (
                 <Icon
                   className={cn(
