@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
@@ -11,7 +11,7 @@ import type { MsAreaItem } from '@/lib/managed-services/areas'
 import { MS_GRADED_STATUSES } from '@/lib/managed-services/constants'
 import type { MsJob, MsOccurrenceKind } from '@/lib/managed-services/types'
 
-import { findingLatestKind } from './finding-fields'
+import { findingAwaitsReview, findingLatestKind } from './finding-fields'
 
 /** What each run reported, enough to sort it into areas. */
 export async function listAreaItems(
@@ -67,6 +67,7 @@ export async function listLiveAreaItems(
       kind: findingLatestKind(),
       severity: f.severity,
       status: f.status,
+      tasked: sql<boolean>`not ${findingAwaitsReview()} and ${f.status} = 'OPEN'`,
     })
     .from(f)
     .where(

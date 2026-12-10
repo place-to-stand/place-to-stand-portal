@@ -19,6 +19,7 @@ import type {
 } from '@/lib/managed-services/types'
 import { msReportAreas } from '@/lib/managed-services/areas'
 import { MS_GRADED_STATUSES } from '@/lib/managed-services/constants'
+import { msAwaitsReview } from '@/lib/managed-services/finding-tasked'
 import {
   msLatestReportId,
   msReportState,
@@ -34,7 +35,7 @@ import {
 
 import { listAreaItems, listLiveAreaItems } from './area-items'
 import { listResolvedAt, resolvedPerReport } from './resolved-counts'
-import { findingLatestKind } from './finding-fields'
+import { findingLatestKind, findingLiveTask } from './finding-fields'
 import { listReviewCounts } from './review-counts'
 import { getRunTrace } from './run-trace'
 
@@ -172,6 +173,7 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
       title: managedServiceRunFindings.title,
       firstSeenRunId: managedServiceFindings.firstSeenRunId,
       status: managedServiceFindings.status,
+      liveTask: findingLiveTask(),
     })
     .from(managedServiceRunFindings)
     .innerJoin(
@@ -236,8 +238,8 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
         ? msReportState(
             r,
             latestId,
-            // Still to review: only undecided findings, not fixes waiting.
-            review.filter(f => f.status === 'OPEN').length,
+            // Still to review: undecided and untasked, not fixes waiting.
+            review.filter(msAwaitsReview).length,
             msReviewStarted(r, counts?.get(r.configId)?.lastDecidedAt ?? null)
           )
         : null,
@@ -283,6 +285,7 @@ async function listReviewQueue(contractId: string) {
       severity: f.severity,
       status: f.status,
       latestKind: findingLatestKind(),
+      liveTask: findingLiveTask(),
     })
     .from(f)
     .where(

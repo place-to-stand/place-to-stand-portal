@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { Check, Copy, Download, ScrollText } from 'lucide-react'
 
 import { Button } from '@placetostand/ui/button'
@@ -63,9 +64,15 @@ export function ReportDialog({
 }) {
   const name = fileName(contractName, startedAt)
   const { copied, copy } = useCopyTick(markdown)
+  // Focus starts on Close: left to the dialog, it lands on the report's
+  // first link and scrolls the preview down to it.
+  const close = useRef<HTMLButtonElement>(null)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='flex max-h-[85vh] flex-col sm:max-w-3xl'>
+      <DialogContent
+        className='flex max-h-[85vh] flex-col sm:max-w-3xl'
+        initialFocus={close}
+      >
         <DialogHeader>
           <DialogTitle>Full report</DialogTitle>
           <DialogDescription>{name}</DialogDescription>
@@ -75,6 +82,7 @@ export function ReportDialog({
         </div>
         <DialogFooter>
           <Button
+            ref={close}
             type='button'
             variant='outline'
             onClick={() => onOpenChange(false)}

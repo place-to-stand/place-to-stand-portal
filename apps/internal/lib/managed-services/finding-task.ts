@@ -153,6 +153,50 @@ export function findingTaskDraft(
 }
 
 /**
+ * One task for several findings on a project (Make tasks, One task per
+ * project): "Fix 3 findings: #15 …, #17 …", and a section per finding with
+ * its evidence, suggested fix and link. One finding gets its own draft.
+ */
+export function findingsTaskDraft(
+  findings: (Parameters<typeof findingTaskDraft>[0] & { path: string })[]
+): { title: string; description: string } {
+  if (findings.length === 1) {
+    return findingTaskDraft(findings[0], findings[0].path)
+  }
+  const named = `Fix ${findings.length} findings: ${findings
+    .map(f => `${msFindingRef(f.number)} ${f.title}`)
+    .join(', ')}`
+  const title =
+    named.length > TITLE_MAX
+      ? `${named.slice(0, TITLE_MAX - 1).trimEnd()}…`
+      : named
+  const sections = findings.map(f => {
+    const meta = [
+      `Severity: ${escapeHtml(f.severity.replace('_', ' '))}`,
+      `Area: ${MS_AREA_LABELS[msFindingArea(f)]}`,
+      `Source: ${msSourceLabel(f.key)}`,
+    ].join(' · ')
+    return [
+      `<h2>${msFindingRef(f.number)} ${escapeHtml(f.title)}</h2>`,
+      `<p>${meta}</p>`,
+      '<h3>Evidence</h3>',
+      paragraphs(f.evidence),
+      ...(f.suggestedFix
+        ? ['<h3>Suggested fix</h3>', paragraphs(f.suggestedFix)]
+        : []),
+      `<p><a href="${escapeHtml(f.path)}">Open the finding</a></p>`,
+    ].join('')
+  })
+  return {
+    title,
+    description: [
+      `<p>${findings.length} findings, one task. Close each finding with the PR once it's done.</p>`,
+      ...sections,
+    ].join(''),
+  }
+}
+
+/**
  * Where the bulk bar's Make tasks puts a finding's task: the project it is
  * about. A finding that already has a task, or whose project can't be told
  * (the sheet asks the person), is skipped with the reason.

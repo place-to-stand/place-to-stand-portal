@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react'
 
-import { formatRelativeTime } from '@placetostand/ui/dates'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import {
   Table,
@@ -12,20 +11,12 @@ import {
   TableRow,
 } from '@placetostand/ui/table'
 
-import {
-  MsFindingStatusBadge,
-  MsOccurrenceBadge,
-  MsSeverityBadge,
-} from '@/components/managed-services/ms-badges'
 import { FindingsBulkBar } from '@/components/managed-services/findings-bulk-bar'
-import { MsFindingTitle } from '@/components/managed-services/ms-parts'
 import {
   RowSelectionProvider,
   SelectAllHead,
-  SelectRowCell,
   useRowSelection,
 } from '@/components/table/bulk-select'
-import { EmptyValue } from '@/components/table/empty-value'
 import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
 import { useListParams } from '@/hooks/use-list-params'
 import {
@@ -52,13 +43,10 @@ import type {
 } from '@/lib/managed-services/types'
 import { parseSortParam } from '@/lib/pagination/sort'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
-import {
-  CLICKABLE_ROW_CLASS,
-  getClickableRowProps,
-} from '@/lib/table/clickable-row'
 import { sortRows } from '@/lib/table/sort-rows'
 
-import { FindingsFilters } from './findings-filters'
+import { FindingsFilters, isTaskFilter } from './findings-filters'
+import { FindingsTableRow } from './findings-table-row'
 
 const SORT_FIELDS = [
   'title',
@@ -66,10 +54,13 @@ const SORT_FIELDS = [
   'severity',
   'result',
   'status',
+  'task',
   'seen',
   'last',
 ] as const
 const DEFAULT_SORT = { field: 'status', direction: 'asc' } as const
+/** Task sort: the furthest along last. */
+const TASK_ORDER = ['BLOCKED', 'ON_DECK', 'IN_PROGRESS', 'DONE']
 
 const oneOf =
   <T extends string>(values: readonly T[]) =>
@@ -112,6 +103,7 @@ export function FindingsTable({
       area: { isValid: isArea },
       source: { isValid: isSource },
       result: { isValid: isResult },
+      task: { isValid: isTaskFilter },
       q: {},
     },
   })
@@ -124,6 +116,7 @@ export function FindingsTable({
   const area = pick('area', isArea)
   const source = pick('source', isSource)
   const result = pick('result', isResult)
+  const task = pick('task', isTaskFilter)
   const q = getParam('q')?.trim().toLowerCase() || undefined
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
@@ -136,6 +129,7 @@ export function FindingsTable({
         (!area || msFindingArea(f) === area) &&
         (!source || msSourceOf(f.key) === source) &&
         (!result || f.latestKind === result) &&
+        (!task || (task === 'tasked') === Boolean(f.liveTask)) &&
         (!q ||
           q.replace(/^#/, '') === String(f.number) ||
           f.title.toLowerCase().includes(q) ||
@@ -159,6 +153,8 @@ export function FindingsTable({
             return MS_OCCURRENCE_VALUES.indexOf(f.latestKind)
           case 'status':
             return MS_FINDING_STATUS_VALUES.indexOf(f.status)
+          case 'task':
+            return f.liveTask ? TASK_ORDER.indexOf(f.liveTask.status) : null
           case 'seen':
             return f.timesSeen
           case 'last':
@@ -167,7 +163,17 @@ export function FindingsTable({
       },
       sort.direction
     )
-  }, [area, findings, source, q, result, sort.direction, sort.field, status])
+  }, [
+    area,
+    findings,
+    source,
+    q,
+    result,
+    sort.direction,
+    sort.field,
+    status,
+    task,
+  ])
 
   // Every matching row is on the page, so there's no "Select all N".
   const selection = useRowSelection(
@@ -196,7 +202,7 @@ export function FindingsTable({
   return (
     <>
       <FindingsFilters
-        values={{ status, area, source, result }}
+        values={{ status, area, source, result, task }}
         q={getParam('q')}
         update={update}
         showReset={hasActiveFilters}
@@ -214,62 +220,27 @@ export function FindingsTable({
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
                 {sortHead('title', 'Finding', '')}
-                {sortHead('source', 'Source', 'w-[15%]')}
-                {sortHead('severity', 'Severity', 'w-[12%]')}
-                {sortHead('result', 'Result', 'w-[11%]')}
-                {sortHead('status', 'Status', 'w-[13%]')}
-                {sortHead('seen', 'Runs', 'w-[7%]', 'right')}
-                {sortHead('last', 'Last seen', 'w-[12%]')}
+                {sortHead('source', 'Source', 'w-[13%]')}
+                {sortHead('severity', 'Severity', 'w-[10%]')}
+                {sortHead('result', 'Result', 'w-[10%]')}
+                {sortHead('status', 'Status', 'w-[12%]')}
+                {sortHead('task', 'Task', 'w-[16%]')}
+                {sortHead('seen', 'Runs', 'w-[6%]', 'right')}
+                {sortHead('last', 'Last seen', 'w-[11%]')}
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map(f => (
-                <TableRow
+                <FindingsTableRow
                   key={f.id}
-                  {...getClickableRowProps(() => open('finding', f.id))}
-                  className={CLICKABLE_ROW_CLASS}
-                  data-selected={selection.isSelected(f.id) || undefined}
-                >
-                  <SelectRowCell
-                    id={f.id}
-                    label={`${msFindingRef(f.number)} ${f.title}`}
-                  />
-                  <TableCell className='truncate font-medium' title={f.key}>
-                    <MsFindingTitle finding={f} />
-                  </TableCell>
-                  <TableCell
-                    className='text-muted-foreground truncate'
-                    label='Source'
-                  >
-                    {msSourceLabel(f.key)}
-                  </TableCell>
-                  <TableCell>
-                    <MsSeverityBadge severity={f.severity} />
-                  </TableCell>
-                  <TableCell>
-                    <MsOccurrenceBadge kind={f.latestKind} />
-                  </TableCell>
-                  <TableCell>
-                    <MsFindingStatusBadge status={f.status} />
-                  </TableCell>
-                  <TableCell className='text-right tabular-nums' label='Runs'>
-                    {f.timesSeen}
-                  </TableCell>
-                  <TableCell
-                    className='text-muted-foreground md:pl-4'
-                    label='Last seen'
-                  >
-                    {f.lastSeenAt ? (
-                      formatRelativeTime(f.lastSeenAt)
-                    ) : (
-                      <EmptyValue />
-                    )}
-                  </TableCell>
-                </TableRow>
+                  finding={f}
+                  selected={selection.isSelected(f.id)}
+                  onOpen={() => open('finding', f.id)}
+                />
               ))}
               {rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className='p-4'>
+                  <TableCell colSpan={9} className='p-4'>
                     <EmptyState
                       message={
                         findings.length === 0
