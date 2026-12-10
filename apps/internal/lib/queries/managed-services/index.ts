@@ -43,6 +43,7 @@ export {
   listMemoryClients,
 } from './memories'
 export { getRunDetail, listRuns } from './runs'
+export { cancelRun } from './run-cancel'
 export {
   claimDueSchedules,
   startRun,

@@ -29,6 +29,17 @@ import {
   msServicesSummary,
   StartedBy,
 } from './run-trace'
+import { HelpTip } from '@/components/ui/help-tip'
+
+import {
+  CODE_SCANNED_HELP,
+  COST_HELP,
+  MODELS_HELP,
+  RUN_HEALTH_HELP,
+  TIMELINE_HELP,
+  WORKFLOW_RUN_HELP,
+} from './run-sidebar-help'
+import { cn } from '@/lib/utils'
 
 /** Each model setting's role, in the order the run uses them. */
 const MODEL_ROLES: Record<string, string> = {
@@ -77,19 +88,23 @@ function SideSection({
   title,
   summary,
   alert = false,
+  help,
   children,
 }: {
   value: string
   title: string
   summary?: string
   alert?: boolean
+  /** A line or two (or a short list) explaining the section, behind a ?. */
+  help?: ReactNode
   children: ReactNode
 }) {
   return (
-    <AccordionItem value={value}>
+    <AccordionItem value={value} className='relative'>
       <AccordionTrigger className='py-3 text-sm font-semibold tracking-tight'>
         <span className='flex min-w-0 flex-1 items-baseline justify-between gap-3'>
-          <span className='shrink-0'>{title}</span>
+          {/* Room after the title for the ? laid over the header below. */}
+          <span className={cn('shrink-0', help && 'pe-5')}>{title}</span>
           {summary ? (
             <span className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs font-normal tabular-nums'>
               {alert ? (
@@ -103,6 +118,18 @@ function SideSection({
           ) : null}
         </span>
       </AccordionTrigger>
+      {help ? (
+        // The ? sits over the header, not in it: a button can't hold one.
+        // The invisible title lines it up just after the real one.
+        <div className='pointer-events-none absolute inset-x-0 top-0 flex items-center py-3 text-sm font-semibold tracking-tight'>
+          <span aria-hidden className='invisible'>
+            {title}
+          </span>
+          <span className='pointer-events-auto ms-1.5 flex'>
+            <HelpTip label={title}>{help}</HelpTip>
+          </span>
+        </div>
+      ) : null}
       <AccordionContent className='pt-1 pb-4'>{children}</AccordionContent>
     </AccordionItem>
   )
@@ -179,6 +206,7 @@ export function RunSidebar({
         {coversCode || repoCount ? (
           <MsRow
             label='Code scanned'
+            help={CODE_SCANNED_HELP}
             value={[
               run.codeScan ? MS_CODE_SCAN_LABELS[run.codeScan] : 'Not recorded',
               repoCount ? plural(repoCount, 'repo') : null,
@@ -192,6 +220,7 @@ export function RunSidebar({
         {run.workflowRunId ? (
           <MsRow
             label='Workflow run'
+            help={WORKFLOW_RUN_HELP}
             value={<WorkflowRun id={run.workflowRunId} url={workflowUrl} />}
           />
         ) : null}
@@ -202,6 +231,7 @@ export function RunSidebar({
           <SideSection
             value='health'
             title='Run health'
+            help={RUN_HEALTH_HELP}
             summary={msRunHealthSummary(health, services)}
             alert={msRunHealthSummary(health, services) !== 'All good'}
           >
@@ -213,6 +243,7 @@ export function RunSidebar({
           <SideSection
             value='timeline'
             title='Timeline'
+            help={TIMELINE_HELP}
             summary={`${Math.round(ran / 60_000)} min · ${plural(health.phases.length, 'phase')}`}
           >
             <RunTimeline health={health} />
@@ -234,6 +265,7 @@ export function RunSidebar({
           <SideSection
             value='models'
             title='Models'
+            help={MODELS_HELP}
             summary={plural(byModel.size, 'model')}
           >
             <ul className='flex flex-col gap-2'>
@@ -251,6 +283,7 @@ export function RunSidebar({
           <SideSection
             value='cost'
             title='Cost'
+            help={COST_HELP}
             summary={`${formatCurrency(roleUsd)} · ${plural(calls, 'call')}`}
           >
             <ul className='flex flex-col gap-1'>

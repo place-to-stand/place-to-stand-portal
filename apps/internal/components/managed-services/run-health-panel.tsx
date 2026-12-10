@@ -11,6 +11,7 @@ import {
   msServiceTroubled,
   msServicesSummary,
 } from './run-trace'
+import { HelpTip } from '@/components/ui/help-tip'
 
 const secs = (ms: number) => {
   const s = Math.round(ms / 1000)
@@ -21,16 +22,21 @@ const secs = (ms: number) => {
 function HealthRow({
   label,
   value,
+  help,
   children,
 }: {
   label: string
   value: ReactNode
+  help?: ReactNode
   children?: ReactNode
 }) {
   return (
     <div className='flex flex-col gap-1.5'>
       <div className='flex items-baseline justify-between gap-3 text-sm'>
-        <span>{label}</span>
+        <span className='flex items-center gap-1'>
+          {label}
+          {help ? <HelpTip label={label}>{help}</HelpTip> : null}
+        </span>
         <span className='tabular-nums'>{value}</span>
       </div>
       {children}
@@ -70,7 +76,18 @@ function Coverage({
 }) {
   const { done, total } = coverage.files
   return (
-    <HealthRow label='Files reviewed' value={`${done} of ${total}`}>
+    <HealthRow
+      label='Files reviewed'
+      value={`${done} of ${total}`}
+      help={
+        <>
+          <p>
+            Files with auth, API, data or config code, each reviewed in full.
+          </p>
+          <p>Files with nothing to review aren’t counted.</p>
+        </>
+      }
+    >
       <div className='bg-muted flex h-1.5 overflow-hidden rounded-full'>
         <div
           className={cn(
@@ -127,6 +144,12 @@ export function RunHealthPanel({
       {services.length ? (
         <HealthRow
           label='Services'
+          help={
+            <ul>
+              <li>Dot: the service’s public status page.</li>
+              <li>Service issues: reads of ours that failed this run.</li>
+            </ul>
+          }
           value={
             [
               failedReads ? `${failedReads} with failed reads` : null,
