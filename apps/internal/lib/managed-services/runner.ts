@@ -224,6 +224,14 @@ export async function getRunnerRun(
   )) as RunnerRun
 }
 
+/** Asks the runner to cancel a run that hasn't finished. */
+export async function cancelRunnerRun(workflowRunId: string, reason: string) {
+  await call(`/api/runs/${encodeURIComponent(workflowRunId)}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  })
+}
+
 /**
  * Whether a run's page in the Vercel dashboard still has its data: false
  * only once the runner reports retention deleted it (`expiredAt`). When the

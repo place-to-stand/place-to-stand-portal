@@ -22,6 +22,8 @@ says `Changelog: none`.
 
 ## Week of December 7, 2026
 
+- **Managed services:** a running report can be stopped with Cancel run; it's recorded as cancelled by you.
+- **Managed services:** a report's run details have ? tooltips explaining what each one means.
 - **Managed services:** a report's Findings can be sorted by severity, and Actions → View/download full report shows the report with Copy and Download.
 - **Lists:** pick, reorder and resize the columns on any list with the Columns button or by dragging a header's edge. Your layout is saved for you on each list.
 - **Managed services:** a run's sheet shows its run health (files reviewed, what wasn't, service issues) and a timeline of how long each phase took.

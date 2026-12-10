@@ -122,6 +122,14 @@ export function RunSheet({
                   />
                   <MsKv
                     label='Cost'
+                    help={
+                      <>
+                        <p>AI model spend for this run.</p>
+                        <p>
+                          Sandbox and compute are billed separately by Vercel.
+                        </p>
+                      </>
+                    }
                     value={
                       run.costUsd === null ? null : formatCurrency(run.costUsd)
                     }

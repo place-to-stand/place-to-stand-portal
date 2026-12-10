@@ -610,6 +610,13 @@
   },
   {
     "type": "action",
+    "name": "cancelManagedRun",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
+    "kind": "admin",
+    "capability": null
+  },
+  {
+    "type": "action",
     "name": "saveManagedSchedule",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/runs.ts",
     "kind": "admin",

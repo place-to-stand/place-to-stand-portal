@@ -12,6 +12,8 @@ import { msRunKindLabel } from '@/lib/managed-services/run-areas'
 import type { MsJobProgress, MsRunProgress } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
+import { CancelRun } from './cancel-run'
+
 /** How often an open running run checks the runner. */
 const POLL_MS = 10_000
 
@@ -148,7 +150,10 @@ export function RunProgressPanel({
   return (
     <div className='space-y-4'>
       <div className='space-y-2'>
-        <p className='text-sm'>Running · {timing(elapsed, expectedMs)}</p>
+        <div className='flex items-center justify-between gap-3'>
+          <p className='text-sm'>Running · {timing(elapsed, expectedMs)}</p>
+          <CancelRun runId={runId} />
+        </div>
         {percent !== null ? (
           <Progress value={percent} aria-label='Time elapsed' />
         ) : null}
