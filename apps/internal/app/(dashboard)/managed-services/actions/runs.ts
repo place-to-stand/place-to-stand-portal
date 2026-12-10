@@ -16,6 +16,7 @@ import { getRunnerRunViewable } from '@/lib/managed-services/runner'
 import type { MsSelection } from '@/lib/managed-services/run-areas'
 import { msScheduleOverlaps } from '@/lib/managed-services/schedule-plan'
 import {
+  cancelRun,
   deleteSchedule,
   listSchedules,
   markScheduledSlot,
@@ -41,6 +42,19 @@ export async function startManagedRun(input: {
   })
   revalidatePath('/managed-services', 'layout')
   return result.ok ? { runId: result.runId } : { error: result.error }
+}
+
+/** Stops a run that's still going; it's recorded as cancelled by you. */
+export async function cancelManagedRun(input: {
+  runId: string
+}): Promise<{ error?: string }> {
+  const user = await requireUser()
+  assertCan(user, 'managed_services.manage')
+  const runId = z.uuid().safeParse(input.runId)
+  if (!runId.success) return { error: 'Run not found.' }
+  const result = await cancelRun(runId.data, user.full_name ?? 'someone')
+  revalidatePath('/managed-services', 'layout')
+  return result.ok ? {} : { error: result.error }
 }
 
 /** Adds a schedule to a client, or changes one. */
