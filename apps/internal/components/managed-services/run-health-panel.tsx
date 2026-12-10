@@ -137,23 +137,28 @@ export function RunHealthPanel({
           }
         >
           <ul className='text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs'>
-            {services.map(s => (
-              <li
-                key={s.service}
-                className='flex items-center gap-1.5'
-                title={s.description || undefined}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'size-2 rounded-full',
-                    MS_SERVICE_STATE_DOTS[s.state]
-                  )}
-                />
-                {s.service}
-                <span className='sr-only'>{s.state}</span>
-              </li>
-            ))}
+            {services.map(s => {
+              const state = dotState(s, health)
+              return (
+                <li
+                  key={s.service}
+                  className='flex items-center gap-1.5'
+                  title={s.description || undefined}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'size-2 rounded-full',
+                      MS_SERVICE_STATE_DOTS[state]
+                    )}
+                  />
+                  {s.service}
+                  <span className='sr-only'>
+                    {state === s.state ? s.state : `${s.state}, reads failed`}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
           {issues.length ? (
             <IssueList
@@ -169,6 +174,17 @@ export function RunHealthPanel({
       ) : null}
     </div>
   )
+}
+
+/**
+ * A service's dot: its status page, or degraded when this run's reads of it
+ * failed while the page said operational, so every service issue has a
+ * coloured dot.
+ */
+function dotState(s: MsServiceStatus, health: MsRunHealth) {
+  return health.serviceImpact[s.service] && !msServiceTroubled(s)
+    ? 'degraded'
+    : s.state
 }
 
 /**
