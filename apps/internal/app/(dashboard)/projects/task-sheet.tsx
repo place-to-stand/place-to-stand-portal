@@ -17,16 +17,7 @@ import {
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { ClipboardList, HelpCircle } from 'lucide-react'
-
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@placetostand/ui/tooltip'
-import { cn } from '@/lib/utils'
 import { useViewerAccess } from '@/components/providers/viewer-access-provider'
 import { roleCan } from '@/lib/auth/capabilities'
 import { LEADS_FIRST_ROLES } from '@/lib/auth/roles'
@@ -59,7 +50,6 @@ import { SheetNoticeSlot } from '@/components/sheets/sheet-notice-slot'
 import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
 import { SheetPresence } from '@/components/sheets/sheet-presence'
 import { TaskSheetForm } from './_components/task-sheet/task-sheet-form'
-import { PlanningPanel } from './_components/task-sheet/planning-panel'
 import { TaskCommentsPanel } from './_components/task-sheet/task-comments-panel'
 import { SheetActivitySection } from '@/components/sheets/sheet-activity-section'
 import type { BoardColumnId } from '@/lib/projects/board/board-constants'
@@ -173,25 +163,6 @@ export function TaskSheet(props: TaskSheetProps) {
     }
   }, [props.open])
 
-  // Planning panel is collapsed by default; user expands it on demand.
-  const [isPlanningOpen, setIsPlanningOpen] = useState(false)
-  // Deferred mount: the panel's reads (session, revisions, deployments) only
-  // run once the user expands it — after that it stays mounted so the
-  // collapse animation has content to slide away. Opening it never writes;
-  // the session is created by Start planning.
-  const [hasPlanningMounted, setHasPlanningMounted] = useState(false)
-  const planningTaskId = props.task?.id ?? null
-  const [prevPlanningTaskId, setPrevPlanningTaskId] = useState(planningTaskId)
-
-  // The board reuses one TaskSheet instance across tasks — reset planning
-  // state on task switch so a hidden mounted panel doesn't load planning for
-  // tasks the user never expanded planning on. Adjust-during-
-  // render (not an effect) so React restarts the render immediately.
-  if (prevPlanningTaskId !== planningTaskId) {
-    setPrevPlanningTaskId(planningTaskId)
-    setIsPlanningOpen(false)
-    setHasPlanningMounted(false)
-  }
   const dragCounterRef = useRef(0)
   const attachmentsDisabled = isPending || !props.canManage
   const dropDisabled = attachmentsDisabled || isUploadingAttachments
@@ -401,14 +372,6 @@ export function TaskSheet(props: TaskSheetProps) {
   const taskPanelClientId = taskProject?.client?.id ?? null
   // The form's current lead: a lead task has no project.
   const watchedLeadId = form.watch('leadId') ?? null
-  // Project members (non-admins) don't see time logs or planning.
-  const canDeploy = Boolean(
-    isAdmin &&
-    props.task &&
-    taskProject?.githubRepos &&
-    taskProject.githubRepos.length > 0
-  )
-
   return (
     <>
       <Sheet open={props.open} onOpenChange={handleSheetOpenChange}>
@@ -416,26 +379,7 @@ export function TaskSheet(props: TaskSheetProps) {
           hideCloseButton
           skipMountAnimation={skipMountAnimation}
           columns={1}
-          className={cn(
-            'flex w-full flex-col gap-0 overflow-hidden p-0',
-            // The one exception to the two widths: the expanded planning
-            // panel (560px) widens the sheet beside the 720px task column
-            // and the 36px rail, and gives it back when it collapses.
-            props.task &&
-              canDeploy &&
-              isPlanningOpen &&
-              'sm:max-w-[1316px] lg:w-[1316px] lg:max-w-[calc(100vw-2rem)]'
-          )}
-          // Inline so it wins over the primitive's transition classes: the
-          // sheet edge glides in sync with the panel's width transition.
-          style={
-            props.task
-              ? {
-                  transition:
-                    'max-width 300ms ease-in-out, width 300ms ease-in-out',
-                }
-              : undefined
-          }
+          className='flex w-full flex-col gap-0 overflow-hidden p-0'
         >
           {/* Header — spans full width */}
           <SheetFormHeader
@@ -469,18 +413,8 @@ export function TaskSheet(props: TaskSheetProps) {
             }
           />
 
-          {/* Two-column body */}
           <div className='relative flex flex-1 overflow-hidden'>
-            {/* Left column: task content */}
-            <div
-              className={cn(
-                'flex h-full w-full min-w-0 flex-col',
-                // Fills the sheet; held at 720px beside open planning.
-                isPlanningOpen && canDeploy
-                  ? 'sm:w-[720px] sm:shrink-0'
-                  : 'flex-1'
-              )}
-            >
+            <div className='flex h-full w-full min-w-0 flex-1 flex-col'>
               {/* Scrollable area */}
               <div
                 // pb-6 matches the px-6 the sections inside use, so the gap
@@ -600,89 +534,6 @@ export function TaskSheet(props: TaskSheetProps) {
                 isEditing={isEditing}
               />
             </div>
-
-            {/* Planning rail — vertical accordion tab, stays left of the panel */}
-            {props.task && isAdmin ? (
-              canDeploy ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type='button'
-                      onClick={() => {
-                        setHasPlanningMounted(true)
-                        setIsPlanningOpen(open => !open)
-                      }}
-                      aria-expanded={isPlanningOpen}
-                      className={cn(
-                        'text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-ring/50 flex w-9 shrink-0 cursor-pointer flex-col items-center gap-2 border-l py-3 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
-                        isPlanningOpen ? 'bg-muted/60' : 'bg-muted/30'
-                      )}
-                    >
-                      <ClipboardList className='h-4 w-4' />
-                      <span className='rotate-180 text-xs font-medium tracking-wide [writing-mode:vertical-rl]'>
-                        Planning
-                      </span>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side='left'>
-                    {isPlanningOpen ? 'Hide planning' : 'Show planning'}
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div
-                        // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-tabindex -- keyboard focus opens the tooltip that explains the rail
-                        tabIndex={0}
-                        className='bg-muted/30 text-muted-foreground/50 flex w-9 shrink-0 flex-col items-center gap-2 border-l py-3'
-                      >
-                        <ClipboardList className='h-4 w-4' />
-                        <span className='rotate-180 text-xs font-medium tracking-wide [writing-mode:vertical-rl]'>
-                          Planning
-                        </span>
-                        <HelpCircle className='h-3.5 w-3.5' />
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent side='left' className='max-w-[220px]'>
-                      Planning needs a GitHub repo linked to this task&rsquo;s
-                      project. Link one in the project&rsquo;s settings to
-                      enable it.
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )
-            ) : null}
-
-            {/* Planning panel — width-animated so it slides open from the rail.
-                Mounted on first expand only (it loads planning data), then
-                kept mounted so the collapse can animate. */}
-            {canDeploy ? (
-              <div
-                // `inert` (not just aria-hidden) — the mounted-but-collapsed
-                // panel must not keep keyboard-focusable controls in the tab
-                // order.
-                inert={!isPlanningOpen}
-                className={cn(
-                  'shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out',
-                  isPlanningOpen ? 'w-[560px]' : 'w-0',
-                  // A phone has no room beside the task: the open panel
-                  // covers it instead, leaving the rail as its toggle.
-                  isPlanningOpen &&
-                    'max-sm:bg-background max-sm:absolute max-sm:inset-y-0 max-sm:right-9 max-sm:left-0 max-sm:z-10 max-sm:w-auto'
-                )}
-              >
-                {hasPlanningMounted &&
-                  props.task &&
-                  taskProject?.githubRepos &&
-                  taskProject.githubRepos.length > 0 && (
-                    <PlanningPanel
-                      task={props.task}
-                      githubRepos={taskProject.githubRepos}
-                    />
-                  )}
-              </div>
-            ) : null}
           </div>
         </SheetContent>
       </Sheet>

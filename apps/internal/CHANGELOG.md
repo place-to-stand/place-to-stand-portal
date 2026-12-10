@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of December 7, 2026
 
+- **Tasks:** the Planning panel and its worker dispatch are gone from the task sheet, and task cards no longer show a worker badge.
 - **Managed services:** Claude can list the findings left to review, and shows each finding's task.
 - **Managed services:** findings show their task and assignee, and tasked findings leave To review.
 - **Managed services:** Make tasks can put the selected findings in one task per project, or one task for all.

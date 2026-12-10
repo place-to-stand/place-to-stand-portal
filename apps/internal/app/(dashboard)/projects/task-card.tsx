@@ -9,10 +9,8 @@ import {
 } from 'react'
 import { CSS } from '@dnd-kit/utilities'
 import { useSortable } from '@dnd-kit/sortable'
-import { Bot, CalendarDays, User, Users } from 'lucide-react'
+import { CalendarDays, User, Users } from 'lucide-react'
 
-import { Badge } from '@placetostand/ui/badge'
-import { BADGE_TINTS } from '@placetostand/ui/badge-tints'
 import { formatHours } from '@placetostand/ui/numbers'
 
 import {
@@ -33,11 +31,7 @@ import {
   useSelectableCard,
 } from '@/components/board/board-selection'
 import { cn } from '@/lib/utils'
-import type {
-  ProjectTypeValue,
-  TaskWithRelations,
-  WorkerStatusValue,
-} from '@/lib/types'
+import type { ProjectTypeValue, TaskWithRelations } from '@/lib/types'
 import {
   TASK_DUE_TONE_CLASSES,
   getTaskDueMeta,
@@ -196,9 +190,6 @@ function CardContent({
                 </span>
               ) : null}
             </div>
-          ) : null}
-          {task.worker_status ? (
-            <WorkerBadge status={task.worker_status} />
           ) : null}
         </div>
         <CardAssigneeAvatars assignees={assignees} />
@@ -434,29 +425,6 @@ function renderProjectTypeIcon(
       className={cn(className, MUTED_STATE_MARK_CLASS)}
       aria-hidden
     />
-  )
-}
-
-const WORKER_BADGE_CONFIG: Partial<
-  Record<WorkerStatusValue, { label: string; className: string }>
-> = {
-  dispatched: { label: 'Dispatched', className: BADGE_TINTS.blue },
-  working: { label: 'Executing', className: BADGE_TINTS.amber },
-  implementing: { label: 'Executing', className: BADGE_TINTS.amber },
-  plan_ready: { label: 'Plan ready', className: BADGE_TINTS.blue },
-  pr_created: { label: 'PR created', className: BADGE_TINTS.emerald },
-  error: { label: 'Error', className: BADGE_TINTS.rose },
-  cancelled: { label: 'Cancelled', className: BADGE_TINTS.orange },
-}
-
-function WorkerBadge({ status }: { status: WorkerStatusValue }) {
-  const config = WORKER_BADGE_CONFIG[status]
-  if (!config) return null
-  return (
-    <Badge variant='outline' className={cn('w-fit', config.className)}>
-      <Bot />
-      {config.label}
-    </Badge>
   )
 }
 

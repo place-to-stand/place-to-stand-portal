@@ -197,14 +197,6 @@
       "count": 1
     }
   },
-  "app/(dashboard)/projects/_components/task-sheet/planning-panel.tsx": {
-    "max-lines": {
-      "count": 1
-    },
-    "typescript/no-misused-promises": {
-      "count": 1
-    }
-  },
   "app/(dashboard)/projects/actions/change-task-due-date.ts": {
     "typescript/no-deprecated": {
       "count": 1
@@ -213,19 +205,6 @@
   "app/(dashboard)/projects/actions/change-task-status.ts": {
     "typescript/no-deprecated": {
       "count": 1
-    }
-  },
-  "app/(dashboard)/projects/actions/planning.ts": {
-    "typescript/no-deprecated": {
-      "count": 2
-    }
-  },
-  "app/(dashboard)/projects/actions/trigger-worker.ts": {
-    "max-lines": {
-      "count": 1
-    },
-    "typescript/no-deprecated": {
-      "count": 4
     }
   },
   "app/(dashboard)/projects/task-card.tsx": {
@@ -414,16 +393,6 @@
       "count": 1
     }
   },
-  "app/api/planning/generate/route.ts": {
-    "typescript/no-deprecated": {
-      "count": 5
-    }
-  },
-  "app/api/planning/threads/[threadId]/revisions/route.ts": {
-    "typescript/no-deprecated": {
-      "count": 1
-    }
-  },
   "app/api/project-members/route.ts": {
     "typescript/no-deprecated": {
       "count": 1
@@ -470,16 +439,6 @@
     }
   },
   "app/api/tasks/[taskId]/comments/route.ts": {
-    "typescript/no-deprecated": {
-      "count": 1
-    }
-  },
-  "app/api/tasks/[taskId]/deployments/route.ts": {
-    "typescript/no-deprecated": {
-      "count": 1
-    }
-  },
-  "app/api/tasks/[taskId]/planning/route.ts": {
     "typescript/no-deprecated": {
       "count": 1
     }
@@ -731,11 +690,6 @@
   },
   "lib/form-submissions/delivery/audience.ts": {
     "typescript/no-deprecated": {
-      "count": 1
-    }
-  },
-  "lib/github/client.ts": {
-    "max-lines": {
       "count": 1
     }
   },
