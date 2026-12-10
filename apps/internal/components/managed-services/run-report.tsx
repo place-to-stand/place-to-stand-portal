@@ -12,12 +12,7 @@ import { BoardSelectionProvider } from '@/components/board/board-selection'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
-import {
-  MS_AREA_LABELS,
-  msReviewByArea,
-  type MsAreaReview,
-  type MsAreaSummary,
-} from '@/lib/managed-services/areas'
+import { MS_AREA_LABELS, msReviewByArea } from '@/lib/managed-services/areas'
 import {
   MS_FOLLOWUP_RESULT_LABELS,
   MS_FOLLOWUP_RESULT_TINTS,
@@ -28,7 +23,7 @@ import {
 import type { MsRunDetail } from '@/lib/managed-services/types'
 import { reloadSheetRecord } from '@/lib/sheets/record-saved'
 
-import { MsRatingBadge } from './ms-badges'
+import { RunAreaCard } from './run-area-card'
 import { RunGaps } from './run-gaps'
 import { RunProgressPanel } from './run-progress'
 import { FindingsBulkBar } from './findings-bulk-bar'
@@ -39,25 +34,8 @@ import {
   useTaskedReview,
   useReviewSelection,
 } from './run-review-group'
-import { MS_AREA_ICONS } from './ms-parts'
 import { FindingsToolbar } from './run-findings-toolbar'
 import { StartReview } from './start-review'
-
-const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
-
-/**
- * One area's count. The latest report: its open findings (undecided, or fixed
- * and waiting for the next report), from the same queue as the lists below,
- * so the areas add up to them. Otherwise: what that run found.
- */
-const areaCount = (
-  { findings, flagged, inRun }: MsAreaSummary,
-  { thisReport, earlier }: MsAreaReview
-) => {
-  if (inRun) return `${thisReport + earlier} open`
-  const total = findings + flagged
-  return `${total} ${total === 1 ? 'finding' : 'findings'}`
-}
 
 /**
  * A run's report, built from what the runner returned rather than its
@@ -127,29 +105,16 @@ export function RunReport({ run }: { run: MsRunDetail }) {
       <SheetSection title='Summary' size='lg'>
         {run.reason ? <p className='text-sm'>{run.reason}</p> : null}
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
-          {areas.map(summary => {
-            const { area, rating } = summary
-            const Icon = MS_AREA_ICONS[area]
-            return (
-              <div
-                key={area}
-                className='bg-muted/40 flex flex-col gap-2 rounded-lg border px-4 py-3'
-              >
-                <div className='flex items-center gap-2 text-sm font-medium'>
-                  <Icon className={MUTED_ICON} aria-hidden />
-                  {MS_AREA_LABELS[area]}
-                </div>
-                {rating ? (
-                  <MsRatingBadge rating={rating} />
-                ) : (
-                  <Badge variant='outline'>Did not complete</Badge>
-                )}
-                <p className='text-muted-foreground text-xs tabular-nums'>
-                  {areaCount(summary, reviewByArea[area])}
-                </p>
-              </div>
-            )
-          })}
+          {areas.map(summary => (
+            <RunAreaCard
+              key={summary.area}
+              summary={summary}
+              open={
+                reviewByArea[summary.area].thisReport +
+                reviewByArea[summary.area].earlier
+              }
+            />
+          ))}
         </div>
         <RunGaps run={run} />
         {unreachable.map(a => (

@@ -163,6 +163,7 @@ export function ReviewGroup({
                 finding={f}
                 noIcon
                 note={[
+                  f.projectName,
                   msSourceLabel(f.key),
                   f.latestKind === 'FINDING'
                     ? null
