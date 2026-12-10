@@ -533,6 +533,13 @@
   },
   {
     "type": "action",
+    "name": "bulkMakeSharedFindingTasks",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/bulk-make-shared-finding-tasks.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
     "name": "createManagedContract",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
     "kind": "capability",
@@ -600,6 +607,20 @@
     "file": "apps/internal/app/(dashboard)/managed-services/actions/create-memory.ts",
     "kind": "admin",
     "capability": null
+  },
+  {
+    "type": "action",
+    "name": "getFindingTasks",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/finding-tasks.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
+    "name": "planFindingTasks",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/plan-finding-tasks.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
   },
   {
     "type": "action",

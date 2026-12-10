@@ -1,5 +1,6 @@
 import { MS_GRADED_STATUSES, MS_RATING_VALUES } from './constants'
 import type { MsFindingStatus, MsOccurrenceKind, MsRating } from './types'
+import { msAwaitsReview } from './finding-tasked'
 
 /**
  * What a report covers and is rated on: three questions. Runs and schedules
@@ -103,6 +104,8 @@ export type MsAreaItem = {
   severity: string
   /** The finding's current status (for the live grade). */
   status?: MsFindingStatus
+  /** It has a live task: being fixed, so not to review. */
+  tasked?: boolean
 }
 
 /** A severity as a rating, by the runner's rules (low is Green). */
@@ -170,7 +173,13 @@ export function msAreaSummaries(
       flagged: inArea.filter(i => i.kind === 'FLAGGED').length,
       unreachable,
       ...(live
-        ? { toReview: inArea.filter(i => i.status === 'OPEN').length }
+        ? {
+            toReview: inArea.filter(
+              i =>
+                i.status !== undefined &&
+                msAwaitsReview({ ...i, status: i.status })
+            ).length,
+          }
         : {}),
     }
   })

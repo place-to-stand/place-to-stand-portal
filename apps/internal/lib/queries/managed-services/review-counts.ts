@@ -5,8 +5,10 @@ import { inArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { managedServiceFindings } from '@/lib/db/schema'
 
+import { findingAwaitsReview } from './finding-fields'
+
 export type MsReviewCounts = {
-  /** Open findings (confirmed or flagged) with no decision yet. */
+  /** Open findings (confirmed or flagged) with no decision and no task yet. */
   toReview: number
   /** Findings marked Fixed in production, waiting for a scan to confirm. */
   fixesPending: number
@@ -29,7 +31,7 @@ export async function listReviewCounts(
   const rows = await db
     .select({
       contractId: f.configId,
-      toReview: sql<number>`count(*) filter (where ${f.status} = 'OPEN')::int`,
+      toReview: sql<number>`count(*) filter (where ${findingAwaitsReview()})::int`,
       fixesPending: sql<number>`count(*) filter (where ${f.status} = 'FIXED_IN_PRODUCTION')::int`,
       // Machine closes leave decided_by empty: only people count.
       lastDecidedAt: sql<

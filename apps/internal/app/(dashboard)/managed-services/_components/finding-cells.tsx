@@ -1,6 +1,7 @@
 import { formatRelativeTime } from '@placetostand/ui/dates'
 import { TableCell } from '@placetostand/ui/table'
 
+import { FindingTaskChip } from '@/components/managed-services/finding-task-chip'
 import {
   MsFindingStatusBadge,
   MsOccurrenceBadge,
@@ -39,6 +40,11 @@ export const FINDING_CELLS: ListCells<MsFindingRow, FindingColumnId> = {
   status: f => (
     <TableCell>
       <MsFindingStatusBadge status={f.status} />
+    </TableCell>
+  ),
+  task: f => (
+    <TableCell label='Task'>
+      {f.liveTask ? <FindingTaskChip finding={f} /> : <EmptyValue />}
     </TableCell>
   ),
   seen: f => (

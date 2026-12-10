@@ -65,6 +65,7 @@ export function FindingsBulkBar({
             pending={pending}
             count={countLabel('finding', selection.count)}
             contractId={contractId}
+            ids={[...selection.ids]}
           />
         </>
       )}

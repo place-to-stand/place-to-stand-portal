@@ -1,19 +1,17 @@
 'use server'
 
-import { and, eq, isNull, notExists, or } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { assertCan } from '@/lib/auth/permissions'
 import { requireUser } from '@/lib/auth/session'
-import { db } from '@/lib/db'
-import { managedServiceFindings, tasks } from '@/lib/db/schema'
 import {
   findingTaskDraft,
   findingTaskFields,
   findingTaskOptionsSchema,
 } from '@/lib/managed-services/finding-task'
 import { getFindingDetail } from '@/lib/queries/managed-services'
+import { claimFindingsForTask } from '@/lib/queries/managed-services/finding-task-claim'
 import { managedFindingHref } from '@/lib/sheets/hrefs'
 import { archiveTask } from '@/lib/tasks/archive-task'
 import { revalidateTaskViews } from '@/lib/tasks/revalidate-task-views'
@@ -87,22 +85,7 @@ export async function turnFindingIntoTask(input: {
 
   // Claim the finding for this task, unless someone else just did (or its
   // earlier task is still live): then this one is a duplicate.
-  const liveTask = db
-    .select({ id: tasks.id })
-    .from(tasks)
-    .where(
-      and(eq(tasks.id, managedServiceFindings.taskId), isNull(tasks.deletedAt))
-    )
-  const claimed = await db
-    .update(managedServiceFindings)
-    .set({ taskId: result.taskId })
-    .where(
-      and(
-        eq(managedServiceFindings.id, finding.id),
-        or(isNull(managedServiceFindings.taskId), notExists(liveTask))
-      )
-    )
-    .returning({ id: managedServiceFindings.id })
+  const claimed = await claimFindingsForTask([finding.id], result.taskId)
   if (!claimed.length) {
     await archiveTask(user, result.taskId).catch(error =>
       console.error('Failed to archive duplicate finding task', error)

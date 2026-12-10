@@ -1,5 +1,6 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { OptionalMarker } from '@/components/ui/form'
 
@@ -14,36 +15,65 @@ import {
 } from '@placetostand/ui/dialog'
 
 import { bulkMakeFindingTasks } from '@/app/(dashboard)/managed-services/actions/bulk-make-finding-tasks'
+import { bulkMakeSharedFindingTasks } from '@/app/(dashboard)/managed-services/actions/bulk-make-shared-finding-tasks'
+import { planFindingTasks } from '@/app/(dashboard)/managed-services/actions/plan-finding-tasks'
 import type { RunBulkAction } from '@/components/table/bulk-select'
 import { DatePicker } from '@/components/ui/date-picker'
 import { DialogForm } from '@/components/ui/dialog-form'
 import { ENTITY_ICONS } from '@/lib/entity-accents'
+import { emitFindingsTasked } from '@/lib/managed-services/finding-tasked-event'
 
 import { FindingTaskAssignee } from './finding-task-assignee'
+import {
+  effectiveSplit,
+  FindingsTaskPlan,
+  type TaskSplit,
+} from './findings-task-plan'
 
 const TaskIcon = ENTITY_ICONS.task
 
+const SPLIT_HINTS: Record<TaskSplit, string> = {
+  each: 'Each finding becomes its own task, on deck in the project it is about.',
+  project:
+    'The findings on each project share one task, on deck, with a section per finding.',
+  all: 'Every finding goes in one task, on deck, with a section per finding.',
+}
+
 /**
- * The bulk bar's Make tasks: a small dialog picks who gets the tasks and
- * when they're due (one person and one date for all of them; by default
- * nobody and no date), then each selected
- * finding becomes its own task through the sheet's Turn into task.
+ * The bulk bar's Make tasks: a small dialog picks a task per finding, per
+ * project (when they span projects) or one for all, shows the projects it
+ * will make them on, and who gets them and when they're due (one person
+ * and one date for all; by default nobody and no date). Findings that are
+ * tasks already are skipped.
  */
 export function MakeTasksButton({
   run,
   pending,
   count,
   contractId,
+  ids,
 }: {
   run: RunBulkAction
   pending: boolean
   /** "3 findings". */
   count: string
   contractId: string
+  /** The ticked findings, to show which projects their tasks go on. */
+  ids: string[]
 }) {
   const [open, setOpen] = useState(false)
   const [assigneeId, setAssigneeId] = useState<string | null>(null)
   const [dueOn, setDueOn] = useState('')
+  const [split, setSplit] = useState<TaskSplit>('each')
+  const [projectId, setProjectId] = useState<string | null>(null)
+  const planQuery = useQuery({
+    queryKey: ['findingTasksPlan', ids],
+    queryFn: () => planFindingTasks({ ids }),
+    enabled: open && ids.length > 0,
+    staleTime: 10_000,
+  })
+  const plan = planQuery.data ?? null
+  const mode = effectiveSplit(split, plan)
   // Only this button says it's busy, not every control on the bar.
   const [started, setStarted] = useState(false)
   if (started && !pending) setStarted(false)
@@ -52,6 +82,8 @@ export function MakeTasksButton({
     if (next) {
       setAssigneeId(null)
       setDueOn('')
+      setSplit('each')
+      setProjectId(null)
     }
     setOpen(next)
   }
@@ -62,7 +94,25 @@ export function MakeTasksButton({
       { verb: 'make tasks from', past: 'turned into tasks' },
       'make-tasks',
       selection =>
-        bulkMakeFindingTasks({ selection, assigneeId, dueOn: dueOn || null })
+        (mode === 'each'
+          ? bulkMakeFindingTasks({
+              selection,
+              assigneeId,
+              dueOn: dueOn || null,
+            })
+          : bulkMakeSharedFindingTasks({
+              selection,
+              together: mode,
+              projectId:
+                mode === 'all' ? (projectId ?? plan?.projects[0]?.id) : null,
+              assigneeId,
+              dueOn: dueOn || null,
+            })
+        ).then(result => {
+          // An open run report shows the new tasks on their rows.
+          if (selection.kind === 'ids') emitFindingsTasked(selection.ids)
+          return result
+        })
     )
   }
 
@@ -82,10 +132,7 @@ export function MakeTasksButton({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Make tasks from {count}</DialogTitle>
-            <DialogDescription>
-              Each one becomes its own task, on deck in the project it is about.
-              Findings that are tasks already are skipped.
-            </DialogDescription>
+            <DialogDescription>{SPLIT_HINTS[mode]}</DialogDescription>
           </DialogHeader>
           <DialogForm
             className='flex flex-col gap-4'
@@ -94,6 +141,13 @@ export function MakeTasksButton({
               save()
             }}
           >
+            <FindingsTaskPlan
+              plan={plan}
+              split={mode}
+              onSplit={setSplit}
+              projectId={projectId}
+              onProject={setProjectId}
+            />
             <div className='flex flex-col gap-2'>
               <p className='text-sm font-medium'>
                 Assignee <OptionalMarker />

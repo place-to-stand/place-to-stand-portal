@@ -23,6 +23,7 @@ import type { MsFindingDetail } from '@/lib/managed-services/types'
 
 import { FindingTaskAssignee } from './finding-task-assignee'
 import { emitSheetRecordSaved } from '@/lib/sheets/record-saved'
+import { emitFindingsTasked } from '@/lib/managed-services/finding-tasked-event'
 
 /**
  * The task made from a finding, or Turn into task: on the project the
@@ -78,6 +79,7 @@ export function FindingTaskSection({
         link: toastLink('task', result.taskId),
       })
       emitSheetRecordSaved('finding', finding.id)
+      emitFindingsTasked([finding.id])
       router.refresh()
     })
 

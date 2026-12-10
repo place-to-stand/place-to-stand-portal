@@ -71,3 +71,12 @@ test('a report that is not the latest counts what it raised, no review', () => {
   assert.equal(code.inRun, undefined)
   assert.equal(code.toReview, undefined)
 })
+
+test('a tasked finding still grades but is not left to review', () => {
+  const own = [item('code', 'FINDING', 'OPEN', 'high')]
+  const live = [{ ...own[0], tasked: true }, item('code', 'FINDING', 'OPEN')]
+  const [code] = msReportAreas(JOBS, own, live)
+  assert.equal(code.toReview, 1)
+  assert.equal(code.findings, 2)
+  assert.equal(code.rating, 'RED')
+})

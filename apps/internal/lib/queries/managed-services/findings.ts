@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 
 import { db, type DbTx } from '@/lib/db'
 import {
@@ -18,6 +18,7 @@ import {
 } from '@/lib/managed-services/finding-task'
 import type {
   MsFindingDetail,
+  MsFindingTask,
   MsFindingRow,
   MsFindingStatus,
   MsJob,
@@ -26,7 +27,7 @@ import type {
 } from '@/lib/managed-services/types'
 
 import { listAppsForContracts } from './clients'
-import { findingRowFields } from './finding-fields'
+import { findingLiveTask, findingRowFields } from './finding-fields'
 
 export async function listFindings(
   contractId: string
@@ -36,6 +37,17 @@ export async function listFindings(
     .from(managedServiceFindings)
     .where(eq(managedServiceFindings.configId, contractId))
   return rows.map(r => ({ ...r, job: r.job as MsJob }))
+}
+
+/** Findings' live tasks by id (null: none). */
+export async function listFindingLiveTasks(
+  ids: string[]
+): Promise<Record<string, MsFindingTask | null>> {
+  const rows = await db
+    .select({ id: managedServiceFindings.id, liveTask: findingLiveTask() })
+    .from(managedServiceFindings)
+    .where(inArray(managedServiceFindings.id, ids))
+  return Object.fromEntries(rows.map(r => [r.id, r.liveTask]))
 }
 
 export async function getFindingDetail(

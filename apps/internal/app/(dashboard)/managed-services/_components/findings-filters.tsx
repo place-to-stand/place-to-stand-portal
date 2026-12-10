@@ -28,9 +28,19 @@ import type {
   MsOccurrenceKind,
 } from '@/lib/managed-services/types'
 
+/** The Task filter: findings with a live task, or without one. */
+export const TASK_FILTER_VALUES = ['tasked', 'untasked'] as const
+export type TaskFilter = (typeof TASK_FILTER_VALUES)[number]
+export const isTaskFilter = (v: string): v is TaskFilter =>
+  (TASK_FILTER_VALUES as readonly string[]).includes(v)
+const TASK_FILTER_LABELS: Record<TaskFilter, string> = {
+  tasked: 'Tasked',
+  untasked: 'No task',
+}
+
 /** The Findings list's search and filters. */
 export function FindingsFilters({
-  values: { status, area, source, result },
+  values: { status, area, source, result, task },
   q,
   update,
   showReset,
@@ -42,6 +52,7 @@ export function FindingsFilters({
     area?: MsArea
     source?: MsSource
     result?: MsOccurrenceKind
+    task?: TaskFilter
   }
   q: string | undefined
   update: (next: Record<string, string | undefined>) => void
@@ -59,7 +70,9 @@ export function FindingsFilters({
           placeholder='Search findings…'
         />
       }
-      activeFilterCount={[status, area, source, result].filter(Boolean).length}
+      activeFilterCount={
+        [status, area, source, result, task].filter(Boolean).length
+      }
       showReset={showReset}
       onReset={onReset}
       columns={columns}
@@ -82,6 +95,15 @@ export function FindingsFilters({
           value,
           label: MS_OCCURRENCE_LABELS[value],
           badgeClassName: MS_OCCURRENCE_TINTS[value],
+        }))}
+      />
+      <FilterSelect
+        value={task}
+        onChange={value => update({ task: value })}
+        placeholder='Any task'
+        options={TASK_FILTER_VALUES.map(value => ({
+          value,
+          label: TASK_FILTER_LABELS[value],
         }))}
       />
       <FilterSelect

@@ -15,11 +15,9 @@ import { FindingsBulkBar } from '@/components/managed-services/findings-bulk-bar
 import {
   RowSelectionProvider,
   SelectAllHead,
-  SelectRowCell,
   useRowSelection,
 } from '@/components/table/bulk-select'
 import {
-  ListColumnCells,
   ListColumnHeads,
   ListColumnsMenu,
   listTableProps,
@@ -50,15 +48,11 @@ import type {
 } from '@/lib/managed-services/types'
 import { parseSortParam } from '@/lib/pagination/sort'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
-import {
-  CLICKABLE_ROW_CLASS,
-  getClickableRowProps,
-} from '@/lib/table/clickable-row'
 import { sortRows } from '@/lib/table/sort-rows'
 
 import { findingListColumns } from '../_lib/findings-list-columns'
-import { FINDING_CELLS } from './finding-cells'
-import { FindingsFilters } from './findings-filters'
+import { FindingsFilters, isTaskFilter } from './findings-filters'
+import { FindingsTableRow } from './findings-table-row'
 
 const SORT_FIELDS = [
   'title',
@@ -66,10 +60,13 @@ const SORT_FIELDS = [
   'severity',
   'result',
   'status',
+  'task',
   'seen',
   'last',
 ] as const
 const DEFAULT_SORT = { field: 'status', direction: 'asc' } as const
+/** Task sort: the furthest along last. */
+const TASK_ORDER = ['BLOCKED', 'ON_DECK', 'IN_PROGRESS', 'DONE']
 
 const oneOf =
   <T extends string>(values: readonly T[]) =>
@@ -112,6 +109,7 @@ export function FindingsTable({
       area: { isValid: isArea },
       source: { isValid: isSource },
       result: { isValid: isResult },
+      task: { isValid: isTaskFilter },
       q: {},
     },
   })
@@ -124,6 +122,7 @@ export function FindingsTable({
   const area = pick('area', isArea)
   const source = pick('source', isSource)
   const result = pick('result', isResult)
+  const task = pick('task', isTaskFilter)
   const q = getParam('q')?.trim().toLowerCase() || undefined
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
@@ -136,6 +135,7 @@ export function FindingsTable({
         (!area || msFindingArea(f) === area) &&
         (!source || msSourceOf(f.key) === source) &&
         (!result || f.latestKind === result) &&
+        (!task || (task === 'tasked') === Boolean(f.liveTask)) &&
         (!q ||
           q.replace(/^#/, '') === String(f.number) ||
           f.title.toLowerCase().includes(q) ||
@@ -159,6 +159,8 @@ export function FindingsTable({
             return MS_OCCURRENCE_VALUES.indexOf(f.latestKind)
           case 'status':
             return MS_FINDING_STATUS_VALUES.indexOf(f.status)
+          case 'task':
+            return f.liveTask ? TASK_ORDER.indexOf(f.liveTask.status) : null
           case 'seen':
             return f.timesSeen
           case 'last':
@@ -167,7 +169,17 @@ export function FindingsTable({
       },
       sort.direction
     )
-  }, [area, findings, source, q, result, sort.direction, sort.field, status])
+  }, [
+    area,
+    findings,
+    source,
+    q,
+    result,
+    sort.direction,
+    sort.field,
+    status,
+    task,
+  ])
 
   // Every matching row is on the page, so there's no "Select all N".
   const selection = useRowSelection(
@@ -180,7 +192,7 @@ export function FindingsTable({
   return (
     <>
       <FindingsFilters
-        values={{ status, area, source, result }}
+        values={{ status, area, source, result, task }}
         q={getParam('q')}
         update={update}
         showReset={hasActiveFilters}
@@ -213,22 +225,13 @@ export function FindingsTable({
             </TableHeader>
             <TableBody>
               {rows.map(f => (
-                <TableRow
+                <FindingsTableRow
                   key={f.id}
-                  {...getClickableRowProps(() => open('finding', f.id))}
-                  className={CLICKABLE_ROW_CLASS}
-                  data-selected={selection.isSelected(f.id) || undefined}
-                >
-                  <SelectRowCell
-                    id={f.id}
-                    label={`${msFindingRef(f.number)} ${f.title}`}
-                  />
-                  <ListColumnCells
-                    columns={columns}
-                    cells={FINDING_CELLS}
-                    row={f}
-                  />
-                </TableRow>
+                  finding={f}
+                  columns={columns}
+                  selected={selection.isSelected(f.id)}
+                  onOpen={() => open('finding', f.id)}
+                />
               ))}
               {rows.length === 0 ? (
                 <TableRow>
