@@ -40,9 +40,7 @@ Note: the live grade uses every Open and Fixed in production finding on the cont
 
 5. **Flagged (unconfirmed) items count** toward Reviewed, the same as confirmed findings. Triage and memories should make them rarer over time.
 
-6. **Verify now.** A button on a finding in Fixed in production that runs only its area, not a full report. Code reruns scan the changed files.
-
-7. **Start review.** A New report has a Start review button that moves it to In review and records who picked it up. A person deciding any finding after the report finished does the same, so nobody has to remember the button.
+6. **Start review.** A New report has a Start review button that moves it to In review and records who picked it up. A person deciding any finding after the report finished does the same, so nobody has to remember the button.
 
 ## How it works
 
@@ -63,7 +61,7 @@ Note: the live grade uses every Open and Fixed in production finding on the cont
 - Fixed in production: chosen by a person in the finding sheet. A PR link is optional; a note is optional.
 - Resolved by runs: on ingest, a Fixed in production finding not found by the next run covering it becomes Resolved, with the note "Confirmed fixed: the next scan didn't find it."
 - Seen again while Fixed in production: stays Fixed in production, with a note that the fix isn't live yet.
-- Verify now: starts a run of the finding's area for the contract.
+- No Verify now button (removed Dec 2026): a fix is confirmed by the next scheduled report.
 
 ### Review queue
 
@@ -84,7 +82,6 @@ Note: the live grade uses every Open and Fixed in production finding on the cont
 - Ingest (`run-ingest.ts`, `finding-carry.ts`): Fixed in production becomes Resolved when a covering run doesn't find it.
 - Review queue on the latest report.
 - Landing page: live grade, "N fixes pending", "N to review".
-- Verify now button and action.
 
 **Runner**
 

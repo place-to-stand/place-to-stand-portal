@@ -1,10 +1,8 @@
 'use client'
 
 import { HelpCircle } from 'lucide-react'
-import { useTransition } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 
-import { Button } from '@placetostand/ui/button'
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { SegmentedControl } from '@placetostand/ui/segmented-control'
 import {
@@ -13,9 +11,7 @@ import {
   TooltipTrigger,
 } from '@placetostand/ui/tooltip'
 
-import { verifyFindingNow } from '@/app/(dashboard)/managed-services/actions/verify-finding'
 import { SheetSection } from '@/components/sheets/sheet-section'
-import { toastLink, useToast } from '@/components/ui/use-toast'
 import {
   FormControl,
   FormField,
@@ -59,42 +55,6 @@ const consequences = (
     text: `Flagged once, then not in ${MS_FLAG_EXPIRES_AFTER} scans. Set by scans, not chosen.`,
   },
 ]
-
-/** Runs only the job that found it, to check the fix now. */
-function VerifyNowButton({
-  findingId,
-  disabled,
-}: {
-  findingId: string
-  disabled: boolean
-}) {
-  const { toast } = useToast()
-  const [pending, startTransition] = useTransition()
-  const verify = () =>
-    startTransition(async () => {
-      const result = await verifyFindingNow({ id: findingId })
-      if (result.runId === undefined) {
-        toast({
-          title: 'Unable to start the check',
-          description: result.error,
-          variant: 'destructive',
-        })
-        return
-      }
-      toast({ title: 'Check started', link: toastLink('run', result.runId) })
-    })
-  return (
-    <Button
-      type='button'
-      size='sm'
-      variant='outline'
-      disabled={disabled || pending}
-      onClick={verify}
-    >
-      {pending ? 'Starting…' : 'Verify now'}
-    </Button>
-  )
-}
 
 export function StatusHelp({ riskDays }: { riskDays: number }) {
   return (
@@ -212,12 +172,9 @@ export function FindingDecisionFields({
         />
       ) : null}
       {verifying ? (
-        <div className='flex flex-wrap items-center justify-between gap-2'>
-          <p className='text-muted-foreground text-sm'>
-            Waiting for the next scan to confirm the fix.
-          </p>
-          <VerifyNowButton findingId={finding.id} disabled={disabled} />
-        </div>
+        <p className='text-muted-foreground text-sm'>
+          Waiting for the next scan to confirm the fix.
+        </p>
       ) : null}
       <DecisionNoteFields form={form} disabled={disabled} />
       {finding.decidedAt ? (
