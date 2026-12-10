@@ -103,13 +103,14 @@ async function checkSupabaseAuth(req: NextRequest): Promise<{
   }
 
   const claims = claimsError ? null : data?.claims
-  const userMetadata = claims?.user_metadata as
+  // app_metadata: only the service role writes it (lib/auth/must-reset-password.ts).
+  const appMetadata = claims?.app_metadata as
     | { must_reset_password?: unknown }
     | undefined
 
   return {
     isAuthenticated: Boolean(claims?.sub),
-    mustResetPassword: Boolean(userMetadata?.must_reset_password),
+    mustResetPassword: appMetadata?.must_reset_password === true,
     response: res,
   }
 }

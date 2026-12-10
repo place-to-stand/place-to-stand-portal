@@ -8,7 +8,9 @@ import {
   authFieldLabelClass,
   authInputClass,
   authPrimaryButtonClass,
+  PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_TOO_LONG,
   PASSWORD_TOO_SHORT,
   PASSWORDS_DIFFER,
 } from '@pts/portal-ui/auth-shell'
@@ -33,6 +35,11 @@ export function ForceResetForm({ email }: ForceResetFormProps) {
 
     if (password !== confirm) {
       setError(PASSWORDS_DIFFER)
+      return
+    }
+
+    if (password.length > PASSWORD_MAX_LENGTH) {
+      setError(PASSWORD_TOO_LONG)
       return
     }
 
@@ -110,6 +117,7 @@ export function ForceResetForm({ email }: ForceResetFormProps) {
             onChange={e => setPassword(e.target.value)}
             required
             minLength={PASSWORD_MIN_LENGTH}
+            maxLength={PASSWORD_MAX_LENGTH}
             className={authInputClass}
           />
         </div>
@@ -127,6 +135,7 @@ export function ForceResetForm({ email }: ForceResetFormProps) {
             onChange={e => setConfirm(e.target.value)}
             required
             minLength={PASSWORD_MIN_LENGTH}
+            maxLength={PASSWORD_MAX_LENGTH}
             className={authInputClass}
           />
         </div>
