@@ -7,6 +7,7 @@ import { formatCurrency } from '@placetostand/ui/numbers'
 
 import { checkWorkflowRunLink } from '@/app/(dashboard)/managed-services/actions/runs'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
+import { SheetRecordMenu } from '@/components/sheets/sheet-record-menu'
 import { SheetSection } from '@/components/sheets/sheet-section'
 import {
   SHEET_SIDE_COLUMN_CLASSES,
@@ -23,6 +24,7 @@ import { cn } from '@/lib/utils'
 
 import { MsRatingBadge, MsReportStateBadge } from './ms-badges'
 import { MsKv, msDuration } from './ms-parts'
+import { ReportDialog, ReportMenuItem } from './report-download'
 import { RunReport } from './run-report'
 import { RunSidebar } from './run-sidebar'
 
@@ -70,6 +72,7 @@ export function RunSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const workflowUrl = useWorkflowRunUrl(run.workflowRunId, run.completedAt)
+  const [reportOpen, setReportOpen] = useState(false)
   const title = `${msRunKindLabel(run.kind, run.codeScan)}, ${formatCalendarDate(run.startedAt, MS_TIMESTAMP_STYLE)}`
 
   return (
@@ -87,6 +90,14 @@ export function RunSheet({
               <MsReportStateBadge state={run.state} />
             ) : run.rating ? (
               <MsRatingBadge rating={run.rating} />
+            ) : null
+          }
+          menu={
+            run.reportMarkdown ? (
+              <SheetRecordMenu
+                noun='Report'
+                items={<ReportMenuItem onOpen={() => setReportOpen(true)} />}
+              />
             ) : null
           }
         />
@@ -128,6 +139,15 @@ export function RunSheet({
             </div>
           </div>
         </div>
+        {run.reportMarkdown ? (
+          <ReportDialog
+            open={reportOpen}
+            onOpenChange={setReportOpen}
+            markdown={run.reportMarkdown}
+            contractName={run.contractName}
+            startedAt={run.startedAt}
+          />
+        ) : null}
       </SheetContent>
     </Sheet>
   )

@@ -27,7 +27,7 @@ import {
   RunTraceCounts,
   msServiceTroubled,
   msServicesSummary,
-  msStartedBy,
+  StartedBy,
 } from './run-trace'
 
 /** Each model setting's role, in the order the run uses them. */
@@ -175,7 +175,19 @@ export function RunSidebar({
               : null
           }
         />
-        <MsRow label='Started by' value={msStartedBy(run)} />
+        <MsRow label='Started by' value={<StartedBy run={run} />} />
+        {coversCode || repoCount ? (
+          <MsRow
+            label='Code scanned'
+            value={[
+              run.codeScan ? MS_CODE_SCAN_LABELS[run.codeScan] : 'Not recorded',
+              repoCount ? plural(repoCount, 'repo') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          />
+        ) : null}
+        {repoCount ? <RunCodeScanned run={run} /> : null}
         <RunTraceCounts run={run} />
         {run.workflowRunId ? (
           <MsRow
@@ -215,25 +227,6 @@ export function RunSidebar({
             alert={run.services.some(msServiceTroubled)}
           >
             <RunServices services={run.services} />
-          </SideSection>
-        ) : null}
-
-        {coversCode || repoCount ? (
-          <SideSection
-            value='code'
-            title='Code scanned'
-            summary={[
-              run.codeScan ? MS_CODE_SCAN_LABELS[run.codeScan] : 'Not recorded',
-              repoCount ? plural(repoCount, 'repo') : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          >
-            {repoCount ? (
-              <RunCodeScanned run={run} />
-            ) : (
-              <p className='text-muted-foreground'>No commits recorded.</p>
-            )}
           </SideSection>
         ) : null}
 

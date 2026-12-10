@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of December 7, 2026
 
+- **Managed services:** a report's Findings can be sorted by severity, and Actions → View/download full report shows the report with Copy and Download.
 - **Lists:** pick, reorder and resize the columns on any list with the Columns button or by dragging a header's edge. Your layout is saved for you on each list.
 - **Managed services:** a run's sheet shows its run health (files reviewed, what wasn't, service issues) and a timeline of how long each phase took.
 - **Managed services:** the reports list shows what's left to review, what's new, what was resolved and any checks that didn't finish, in place of the findings total and summary.

@@ -2,12 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@placetostand/ui/accordion'
 import { EmptyState } from '@placetostand/ui/empty-state'
 
 import { useBoardSelection } from '@/components/board/board-selection'
@@ -54,10 +48,14 @@ export function useDecidedFindings(run: MsRunDetail) {
 
 type ReviewItems = MsRunDetail['review']
 
-/** Most severe first: the order the lists show. */
-const bySeverity = (items: ReviewItems) =>
+/** Most or least severe first: the order the lists show. */
+export type SeverityOrder = 'high-first' | 'low-first'
+
+const bySeverity = (items: ReviewItems, order: SeverityOrder) =>
   [...items].sort(
-    (a, b) => msSeverityRank(a.severity) - msSeverityRank(b.severity)
+    (a, b) =>
+      (msSeverityRank(a.severity) - msSeverityRank(b.severity)) *
+      (order === 'low-first' ? -1 : 1)
   )
 
 /**
@@ -65,10 +63,14 @@ const bySeverity = (items: ReviewItems) =>
  * column: Shift-click picks a range down one list, ⌘-click (Ctrl) one
  * finding, a plain click opens it. Only the latest report's lists select.
  */
-export function useReviewSelection(run: MsRunDetail, lists: ReviewItems[]) {
+export function useReviewSelection(
+  run: MsRunDetail,
+  lists: ReviewItems[],
+  order: SeverityOrder
+) {
   const columns = useMemo(
-    () => lists.map(items => bySeverity(items).map(f => f.id)),
-    [lists]
+    () => lists.map(items => bySeverity(items, order).map(f => f.id)),
+    [lists, order]
   )
   return useBoardSelection(columns, run.live)
 }
@@ -80,59 +82,48 @@ export function useReviewSelection(run: MsRunDetail, lists: ReviewItems[]) {
  * Flagged") or marked fixed and waiting for the next report.
  */
 export function ReviewGroup({
-  title,
-  description,
   items,
+  order,
   decided,
   empty,
 }: {
-  title: string
-  description?: string
   items: ReviewItems
+  order: SeverityOrder
   decided: DecidedFindings
   empty?: string
 }) {
   return (
-    <Accordion>
-      <AccordionItem value='review' className='border-b-0'>
-        <AccordionTrigger className='-my-1 py-1 text-sm font-semibold tracking-tight'>
-          {`${title} (${items.length})`}
-        </AccordionTrigger>
-        <AccordionContent className='flex flex-col gap-3 pt-3 pb-0'>
-          {description ? (
-            <p className='text-muted-foreground text-sm'>{description}</p>
-          ) : null}
-          {items.length ? (
-            <SheetRecordList>
-              {bySeverity(items).map(f => {
-                const status = decided[f.id]
-                return (
-                  <FindingRecordRow
-                    key={f.id}
-                    finding={f}
-                    note={[
-                      msSourceLabel(f.key),
-                      f.latestKind === 'FINDING'
-                        ? null
-                        : MS_OCCURRENCE_LABELS[f.latestKind],
-                      f.status === 'FIXED_IN_PRODUCTION' ? FIXED_WAITING : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    badge={
-                      status && status !== 'OPEN' ? (
-                        <MsFindingStatusBadge status={status} />
-                      ) : undefined
-                    }
-                  />
-                )
-              })}
-            </SheetRecordList>
-          ) : (
-            <EmptyState message={empty ?? 'Nothing to review.'} />
-          )}
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+    <div className='flex flex-col gap-3'>
+      {items.length ? (
+        <SheetRecordList>
+          {bySeverity(items, order).map(f => {
+            const status = decided[f.id]
+            return (
+              <FindingRecordRow
+                key={f.id}
+                finding={f}
+                noIcon
+                note={[
+                  msSourceLabel(f.key),
+                  f.latestKind === 'FINDING'
+                    ? null
+                    : MS_OCCURRENCE_LABELS[f.latestKind],
+                  f.status === 'FIXED_IN_PRODUCTION' ? FIXED_WAITING : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                badge={
+                  status && status !== 'OPEN' ? (
+                    <MsFindingStatusBadge status={status} />
+                  ) : undefined
+                }
+              />
+            )
+          })}
+        </SheetRecordList>
+      ) : (
+        <EmptyState message={empty ?? 'Nothing to review.'} />
+      )}
+    </div>
   )
 }

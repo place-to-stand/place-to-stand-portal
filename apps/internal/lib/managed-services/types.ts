@@ -201,6 +201,8 @@ export type MsFindingDetail = MsFindingRow & {
 export type MsRunTrace = {
   /** Who started a manual run. */
   requestedBy: string | null
+  /** Their sign-in, for the avatar. */
+  requester: { userId: string; hasPhoto: boolean } | null
   /** The schedule slot a scheduled run filled. */
   scheduledFor: string | null
   /** The commit each repo's scan read. */
