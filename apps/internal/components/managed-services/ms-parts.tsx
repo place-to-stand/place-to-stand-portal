@@ -8,6 +8,7 @@ import type { MsArea } from '@/lib/managed-services/areas'
 import { msFindingRef } from '@/lib/managed-services/constants'
 import type { MsJob } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
+import { HelpTip } from '@/components/ui/help-tip'
 
 /** A runner report (Markdown), styled like the task plan viewer. */
 export function MsReportMarkdown({ markdown }: { markdown: string }) {
@@ -39,14 +40,20 @@ export function MsKv({
   label,
   value,
   wide = false,
+  help,
 }: {
   label: string
   value: ReactNode
   wide?: boolean
+  /** A line or two (or a short list) explaining the label, behind a ?. */
+  help?: ReactNode
 }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', wide && 'sm:col-span-2')}>
-      <dt className='text-muted-foreground text-xs'>{label}</dt>
+      <dt className='text-muted-foreground flex items-center gap-1 text-xs'>
+        {label}
+        {help ? <HelpTip label={label}>{help}</HelpTip> : null}
+      </dt>
       <dd className='min-w-0 text-sm break-words'>{value ?? '—'}</dd>
     </div>
   )
@@ -55,10 +62,22 @@ export function MsKv({
 export const MS_KV_GRID = 'grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2'
 
 /** Label left, value right: one compact line of a side column's `<dl>`. */
-export function MsRow({ label, value }: { label: string; value: ReactNode }) {
+export function MsRow({
+  label,
+  value,
+  help,
+}: {
+  label: string
+  value: ReactNode
+  /** A line or two (or a short list) explaining the label, behind a ?. */
+  help?: ReactNode
+}) {
   return (
     <div className='flex min-w-0 items-baseline justify-between gap-4'>
-      <dt className='text-muted-foreground shrink-0 text-sm'>{label}</dt>
+      <dt className='text-muted-foreground flex shrink-0 items-center gap-1 text-sm'>
+        {label}
+        {help ? <HelpTip label={label}>{help}</HelpTip> : null}
+      </dt>
       <dd className='min-w-0 text-right text-sm break-words tabular-nums'>
         {value ?? '—'}
       </dd>

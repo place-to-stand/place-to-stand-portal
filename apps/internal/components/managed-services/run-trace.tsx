@@ -98,12 +98,24 @@ export function RunTraceCounts({ run }: { run: MsRunDetail }) {
       {trace.verdicts ? (
         <MsRow
           label={labelOf('Verdicts reused', trace.estimated.verdicts)}
+          help={
+            <p>
+              Checks on flagged findings that the last scan already made. The
+              code hadn’t changed, so they weren’t run again.
+            </p>
+          }
           value={`${trace.verdicts.reused} of ${trace.verdicts.total}`}
         />
       ) : null}
       {trace.rechecked !== null ? (
         <MsRow
           label='Open findings re-checked'
+          help={
+            <p>
+              Open findings from earlier reports that this scan looked at again,
+              so fixed ones can resolve.
+            </p>
+          }
           value={String(trace.rechecked)}
         />
       ) : null}
