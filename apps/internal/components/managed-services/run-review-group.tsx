@@ -11,11 +11,22 @@ import {
   MS_OCCURRENCE_LABELS,
   msSeverityRank,
 } from '@/lib/managed-services/constants'
+import { getFindingTasks } from '@/app/(dashboard)/managed-services/actions/finding-tasks'
 import { subscribeFindingDecided } from '@/lib/managed-services/finding-decided'
+import { subscribeFindingsTasked } from '@/lib/managed-services/finding-tasked-event'
 import { msSourceLabel } from '@/lib/managed-services/run-areas'
-import type { MsFindingStatus, MsRunDetail } from '@/lib/managed-services/types'
+import type {
+  MsFindingStatus,
+  MsFindingTask,
+  MsRunDetail,
+} from '@/lib/managed-services/types'
 
-import { MsFindingStatusBadge } from './ms-badges'
+import {
+  FindingTaskAvatar,
+  findingTaskAssignee,
+  findingTaskLabel,
+} from './finding-task-chip'
+import { MsFindingStatusBadge, MsSeverityBadge } from './ms-badges'
 
 /** A Fixed in production finding's note: it still grades until confirmed. */
 const FIXED_WAITING = 'Fixed in production, waiting for the next report'
@@ -48,6 +59,40 @@ export function useDecidedFindings(run: MsRunDetail) {
 
 type ReviewItems = MsRunDetail['review']
 
+/**
+ * The report's review queue with tasks made since it loaded (from the
+ * finding sheet or Make tasks) shown in place. Tasked findings stay in the
+ * lists, so this doesn't move rows; `changed` counts them for Refresh.
+ */
+export function useTaskedReview(run: MsRunDetail) {
+  const [tasks, setTasks] = useState<Record<string, MsFindingTask | null>>({})
+  const [loaded, setLoaded] = useState(run)
+  if (loaded !== run) {
+    setLoaded(run)
+    setTasks({})
+  }
+  useEffect(
+    () =>
+      subscribeFindingsTasked(ids => {
+        const mine = ids.filter(id => run.review.some(f => f.id === id))
+        if (!mine.length) return
+        void getFindingTasks({ ids: mine })
+          .then(found => setTasks(previous => ({ ...previous, ...found })))
+          .catch(error => console.error('Failed to load finding tasks', error))
+      }),
+    [run.review]
+  )
+  return useMemo(() => {
+    const review = run.review.map(f =>
+      f.id in tasks ? { ...f, liveTask: tasks[f.id] } : f
+    )
+    const changed = run.review.filter(
+      f => f.id in tasks && Boolean(tasks[f.id]) !== Boolean(f.liveTask)
+    ).length
+    return { review, changed }
+  }, [run.review, tasks])
+}
+
 /** Most or least severe first: the order the lists show. */
 export type SeverityOrder = 'high-first' | 'low-first'
 
@@ -75,11 +120,18 @@ export function useReviewSelection(
   return useBoardSelection(columns, run.live)
 }
 
+/** A tasked finding's detail-line part: "Task: In progress, Kris Crawford". */
+const taskNote = (f: ReviewItems[number]) =>
+  f.liveTask
+    ? `Task: ${findingTaskLabel({ ...f, liveTask: f.liveTask })}, ${findingTaskAssignee(f.liveTask)}`
+    : null
+
 /**
  * Findings still in the grade, most severe first. Collapsible; starts
  * closed. Every row's badge is its severity (or a decision saved since the
  * report loaded); its detail line says when it's unconfirmed ("Code scan ·
- * Flagged") or marked fixed and waiting for the next report.
+ * Flagged"), tasked (with the assignee's avatar by the badge), or marked
+ * fixed and waiting for the next report.
  */
 export function ReviewGroup({
   items,
@@ -109,12 +161,18 @@ export function ReviewGroup({
                     ? null
                     : MS_OCCURRENCE_LABELS[f.latestKind],
                   f.status === 'FIXED_IN_PRODUCTION' ? FIXED_WAITING : null,
+                  taskNote(f),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
                 badge={
                   status && status !== 'OPEN' ? (
                     <MsFindingStatusBadge status={status} />
+                  ) : f.liveTask ? (
+                    <span className='flex items-center gap-1.5'>
+                      <FindingTaskAvatar task={f.liveTask} />
+                      <MsSeverityBadge severity={f.severity} />
+                    </span>
                   ) : undefined
                 }
               />

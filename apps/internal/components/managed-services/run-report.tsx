@@ -36,6 +36,7 @@ import {
   ReviewGroup,
   type SeverityOrder,
   useDecidedFindings,
+  useTaskedReview,
   useReviewSelection,
 } from './run-review-group'
 import { MS_AREA_ICONS } from './ms-parts'
@@ -71,9 +72,11 @@ export function RunReport({ run }: { run: MsRunDetail }) {
   const areas = run.areas.filter(a => a.ran)
   const unreachable = areas.filter(a => a.unreachable.length)
   const decided = useDecidedFindings(run)
+  // Tasks made since it loaded show on their rows at once.
+  const { review, changed: tasked } = useTaskedReview(run)
   // One source for the area counts and the lists, so they always agree.
-  const fromThisReport = run.review.filter(f => f.inRun)
-  const fromEarlier = run.review.filter(f => !f.inRun)
+  const fromThisReport = review.filter(f => f.inRun)
+  const fromEarlier = review.filter(f => !f.inRun)
   const reviewByArea = msReviewByArea(run.review)
   const [order, setOrder] = useState<SeverityOrder>('high-first')
   const selection = useReviewSelection(
@@ -84,9 +87,10 @@ export function RunReport({ run }: { run: MsRunDetail }) {
   const [refreshing, setRefreshing] = useState(false)
   // Decisions saved since the report loaded: its lists, counts and ratings
   // are behind until Refresh (the reports list's To review already moved).
-  const pending = run.review.filter(
+  const decisions = run.review.filter(
     f => decided[f.id] && decided[f.id] !== f.status
   ).length
+  const pending = decisions + tasked
   const [findingsTab, setFindingsTab] = useState('this')
   // Reloads the report from the server (its sheet listens), regrading it
   // from findings' current statuses.
@@ -183,7 +187,13 @@ export function RunReport({ run }: { run: MsRunDetail }) {
                 {pending ? (
                   <span className='text-muted-foreground text-right text-xs'>
                     Refresh to apply {pending}{' '}
-                    {pending === 1 ? 'decision' : 'decisions'}
+                    {tasked
+                      ? pending === 1
+                        ? 'change'
+                        : 'changes'
+                      : pending === 1
+                        ? 'decision'
+                        : 'decisions'}
                   </span>
                 ) : null}
                 <RowActionButton

@@ -137,6 +137,20 @@ export type MsRunRow = {
   expectedMs: number | null
 }
 
+/**
+ * The live task made from a finding (Turn into task, Make tasks): its
+ * status and its first assignee. Several findings may share one task.
+ */
+export type MsFindingTask = {
+  id: string
+  /** The task's status: ON_DECK, IN_PROGRESS, BLOCKED or DONE. */
+  status: string
+  /** Its first assignee; null when nobody has it. */
+  assignee: { userId: string; name: string | null; hasPhoto: boolean } | null
+  /** How many people have it. */
+  assignees: number
+}
+
 export type MsFindingRow = {
   id: string
   /** Its number within the contract, shown as #14. */
@@ -153,6 +167,8 @@ export type MsFindingRow = {
   timesSeen: number
   firstSeenAt: string | null
   lastSeenAt: string | null
+  /** Its live task, if it has one: then it's being fixed, not waiting for review. */
+  liveTask: MsFindingTask | null
 }
 
 export type MsFindingDetail = MsFindingRow & {
@@ -286,6 +302,7 @@ export type MsRunDetail = {
     isNew: boolean
     /** The finding's current status (for the live grade). */
     status: MsFindingStatus
+    liveTask: MsFindingTask | null
   }[]
   /** A full report's review state; null for single-job runs. */
   state: MsReportState | null
@@ -310,6 +327,8 @@ export type MsRunDetail = {
     status: MsFindingStatus
     latestKind: MsOccurrenceKind
     inRun: boolean
+    /** Its live task: an Open finding with one is tasked, not to review. */
+    liveTask: MsFindingTask | null
   }[]
 }
 

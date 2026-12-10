@@ -9,7 +9,9 @@ import {
   findingFoundIn,
   findingProjectId,
   findingTaskDraft,
+  findingsTaskDraft,
 } from './finding-task.ts'
+import { msAwaitsReview, msTaskDoneAwaitingFix } from './finding-tasked.ts'
 import type { MsApp } from './types.ts'
 
 const app = (over: Partial<MsApp>): MsApp => ({
@@ -177,4 +179,73 @@ test('a finding task’s due date is a calendar day or empty', () => {
   assert.ok(ok(undefined))
   assert.ok(!ok('next week'))
   assert.ok(!ok('2026-12-20T00:00:00Z'))
+})
+
+const FINDING = {
+  number: 15,
+  title: 'Session <data>',
+  severity: 'medium',
+  job: 'code',
+  area: 'code',
+  key: 'scan:pts/portal:session',
+  evidence: 'proxy.ts:106',
+  suggestedFix: null,
+  path: '/f/15',
+}
+
+test('one task for several findings names them all, a section each, escaped', () => {
+  const draft = findingsTaskDraft([
+    FINDING,
+    { ...FINDING, number: 17, title: 'Password max', path: '/f/17' },
+  ])
+  assert.equal(
+    draft.title,
+    'Fix 2 findings: #15 Session <data>, #17 Password max'
+  )
+  assert.match(draft.description, /<h2>#15 Session &lt;data&gt;<\/h2>/)
+  assert.match(draft.description, /<h2>#17 Password max<\/h2>/)
+  assert.match(draft.description, /href="\/f\/17"/)
+  assert.doesNotMatch(draft.description, /Suggested fix/)
+})
+
+test('one finding on its own keeps the single-finding draft', () => {
+  const draft = findingsTaskDraft([FINDING])
+  assert.equal(draft.title, '#15 Session <data>')
+})
+
+test('a long shared title is clipped', () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({
+    ...FINDING,
+    number: i + 1,
+    title: 'A fairly long finding title',
+  }))
+  const { title } = findingsTaskDraft(many)
+  assert.ok(title.length <= 120)
+  assert.ok(title.endsWith('…'))
+})
+
+const TASK = { id: 't', status: 'IN_PROGRESS', assignee: null, assignees: 0 }
+
+test('a tasked Open finding is out of To review; an untasked one is in', () => {
+  assert.equal(msAwaitsReview({ status: 'OPEN', liveTask: null }), true)
+  assert.equal(msAwaitsReview({ status: 'OPEN', liveTask: TASK }), false)
+  assert.equal(msAwaitsReview({ status: 'OPEN', tasked: true }), false)
+  assert.equal(
+    msAwaitsReview({ status: 'FIXED_IN_PRODUCTION', liveTask: null }),
+    false
+  )
+})
+
+test('a Done task on an Open finding is back to review, to mark it fixed', () => {
+  assert.equal(
+    msAwaitsReview({ status: 'OPEN', liveTask: { ...TASK, status: 'DONE' } }),
+    true
+  )
+  const done = { ...TASK, status: 'DONE' }
+  assert.equal(msTaskDoneAwaitingFix({ status: 'OPEN', liveTask: done }), true)
+  assert.equal(msTaskDoneAwaitingFix({ status: 'OPEN', liveTask: TASK }), false)
+  assert.equal(
+    msTaskDoneAwaitingFix({ status: 'RESOLVED', liveTask: done }),
+    false
+  )
 })
