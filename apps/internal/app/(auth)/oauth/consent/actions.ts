@@ -39,20 +39,20 @@ export async function decideAuthorization(formData: FormData) {
   }
 
   const supabase = getSupabaseServerClient()
-  let approvedClientId: string | null = null
-  if (decision === 'approve') {
-    const { data: details } =
-      await supabase.auth.oauth.getAuthorizationDetails(authorizationId)
+  // Checked for a denial too: Supabase sends the browser to the app's
+  // redirect URI either way, so an app off the list must not get a redirect
+  // out of this portal by being denied.
+  const { data: details } =
+    await supabase.auth.oauth.getAuthorizationDetails(authorizationId)
 
-    if (
-      !details ||
-      !('authorization_id' in details) ||
-      !isAllowedRedirect(details.redirect_uri)
-    ) {
-      redirect(back)
-    }
-    approvedClientId = details.client.id
+  if (
+    !details ||
+    !('authorization_id' in details) ||
+    !isAllowedRedirect(details.redirect_uri)
+  ) {
+    redirect(back)
   }
+  const approvedClientId = decision === 'approve' ? details.client.id : null
 
   const options = { skipBrowserRedirect: true }
   const { data, error } =

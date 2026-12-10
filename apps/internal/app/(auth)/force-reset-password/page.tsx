@@ -9,6 +9,7 @@ import { getSignInStep } from '@/lib/auth/session'
 import { twoFactorPath } from '@pts/db/two-factor'
 
 import { PasswordResetForm } from './force-reset-form'
+import { mustResetPassword } from '@/lib/auth/must-reset-password'
 
 export const metadata: Metadata = {
   title: 'Update password',
@@ -27,7 +28,7 @@ export default async function ForceResetPasswordPage({
     redirect('/sign-in')
   }
 
-  const mustReset = Boolean(user.user_metadata?.must_reset_password)
+  const mustReset = mustResetPassword(user)
 
   if (!mustReset) {
     redirect('/')

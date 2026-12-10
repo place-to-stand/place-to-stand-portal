@@ -6,6 +6,7 @@ import { loadTokenSignIn, type AppUser } from '@/lib/auth/session'
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors/http'
 import { getSupabaseServiceClient } from '@/lib/supabase/service'
 import { oauthSessionHasTwoFactor } from '@/lib/mcp/two-factor-approvals'
+import { mustResetPassword } from '@/lib/auth/must-reset-password'
 
 const SIGN_IN_HINT = 'Run `pts login` to authenticate.'
 
@@ -93,7 +94,7 @@ export async function resolveUserFromToken(
 
   // Mirrors the proxy's force-reset gate: a user who must set a new password
   // is mid-way through provisioning and should not be acting through the API.
-  if (data.user.user_metadata?.must_reset_password) {
+  if (mustResetPassword(data.user)) {
     throw new ForbiddenError(
       `This user must reset their password in the portal before using ${surface.name}.`
     )
