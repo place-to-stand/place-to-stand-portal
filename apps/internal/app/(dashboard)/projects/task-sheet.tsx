@@ -5,6 +5,7 @@ import { SaveConflictDialog } from '@/components/sheets/save-conflict-dialog'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import { EntityList } from '@/components/sheets/entity-list'
 import { TaskFeedbackSection } from './_components/task-sheet/task-feedback-section'
+import { TaskFindingsSection } from './_components/task-sheet/task-findings-section'
 import {
   useCallback,
   useId,
@@ -519,6 +520,13 @@ export function TaskSheet(props: TaskSheetProps) {
                 />
                 {props.task && roleCan(role, 'feedback.manage') ? (
                   <TaskFeedbackSection
+                    className='px-6'
+                    taskId={props.task.id}
+                    enabled={props.open}
+                  />
+                ) : null}
+                {props.task && roleCan(role, 'managed_services.manage') ? (
+                  <TaskFindingsSection
                     className='px-6'
                     taskId={props.task.id}
                     enabled={props.open}

@@ -126,8 +126,7 @@ export function findingTaskDraft(
     | 'key'
     | 'evidence'
     | 'suggestedFix'
-  >,
-  findingPath: string
+  >
 ): { title: string; description: string } {
   const named = `${msFindingRef(finding.number)} ${finding.title}`
   const title =
@@ -147,7 +146,6 @@ export function findingTaskDraft(
     ...(finding.suggestedFix
       ? ['<h3>Suggested fix</h3>', paragraphs(finding.suggestedFix)]
       : []),
-    `<p><a href="${escapeHtml(findingPath)}">Open the finding</a>. Close it with the PR once this is done.</p>`,
   ].join('')
   return { title, description }
 }
@@ -155,13 +153,14 @@ export function findingTaskDraft(
 /**
  * One task for several findings on a project (Make tasks, One task per
  * project): "Fix 3 findings: #15 …, #17 …", and a section per finding with
- * its evidence, suggested fix and link. One finding gets its own draft.
+ * its evidence and suggested fix. The task sheet lists the findings
+ * themselves, to open and decide. One finding gets its own draft.
  */
 export function findingsTaskDraft(
-  findings: (Parameters<typeof findingTaskDraft>[0] & { path: string })[]
+  findings: Parameters<typeof findingTaskDraft>[0][]
 ): { title: string; description: string } {
   if (findings.length === 1) {
-    return findingTaskDraft(findings[0], findings[0].path)
+    return findingTaskDraft(findings[0])
   }
   const named = `Fix ${findings.length} findings: ${findings
     .map(f => `${msFindingRef(f.number)} ${f.title}`)
@@ -184,13 +183,12 @@ export function findingsTaskDraft(
       ...(f.suggestedFix
         ? ['<h3>Suggested fix</h3>', paragraphs(f.suggestedFix)]
         : []),
-      `<p><a href="${escapeHtml(f.path)}">Open the finding</a></p>`,
     ].join('')
   })
   return {
     title,
     description: [
-      `<p>${findings.length} findings, one task. Close each finding with the PR once it's done.</p>`,
+      `<p>${findings.length} findings, one task.</p>`,
       ...sections,
     ].join(''),
   }

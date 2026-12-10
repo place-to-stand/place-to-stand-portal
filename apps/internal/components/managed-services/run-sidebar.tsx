@@ -31,14 +31,7 @@ import {
 } from './run-trace'
 import { HelpTip } from '@/components/ui/help-tip'
 
-import {
-  CODE_SCANNED_HELP,
-  COST_HELP,
-  MODELS_HELP,
-  RUN_HEALTH_HELP,
-  TIMELINE_HELP,
-  WORKFLOW_RUN_HELP,
-} from './run-sidebar-help'
+import { CODE_SCANNED_HELP } from './run-sidebar-help'
 import { cn } from '@/lib/utils'
 
 /** Each model setting's role, in the order the run uses them. */
@@ -220,7 +213,6 @@ export function RunSidebar({
         {run.workflowRunId ? (
           <MsRow
             label='Workflow run'
-            help={WORKFLOW_RUN_HELP}
             value={<WorkflowRun id={run.workflowRunId} url={workflowUrl} />}
           />
         ) : null}
@@ -231,7 +223,6 @@ export function RunSidebar({
           <SideSection
             value='health'
             title='Run health'
-            help={RUN_HEALTH_HELP}
             summary={msRunHealthSummary(health, services)}
             alert={msRunHealthSummary(health, services) !== 'All good'}
           >
@@ -243,7 +234,6 @@ export function RunSidebar({
           <SideSection
             value='timeline'
             title='Timeline'
-            help={TIMELINE_HELP}
             summary={`${Math.round(ran / 60_000)} min · ${plural(health.phases.length, 'phase')}`}
           >
             <RunTimeline health={health} />
@@ -265,7 +255,6 @@ export function RunSidebar({
           <SideSection
             value='models'
             title='Models'
-            help={MODELS_HELP}
             summary={plural(byModel.size, 'model')}
           >
             <ul className='flex flex-col gap-2'>
@@ -283,7 +272,6 @@ export function RunSidebar({
           <SideSection
             value='cost'
             title='Cost'
-            help={COST_HELP}
             summary={`${formatCurrency(roleUsd)} · ${plural(calls, 'call')}`}
           >
             <ul className='flex flex-col gap-1'>
