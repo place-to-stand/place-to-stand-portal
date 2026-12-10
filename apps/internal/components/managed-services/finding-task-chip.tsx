@@ -25,7 +25,7 @@ export function findingTaskLabel(f: Tasked & { liveTask: MsFindingTask }) {
 
 const TaskIcon = ENTITY_ICONS.task
 
-/** Who has the task, for a line of text: "Kris Crawford", "Unassigned". */
+/** Who has the task, for a line of text: "Ada Lovelace", "Unassigned". */
 export function findingTaskAssignee({ assignee, assignees }: MsFindingTask) {
   if (!assignee) return 'Unassigned'
   const name = assignee.name ?? 'Someone'

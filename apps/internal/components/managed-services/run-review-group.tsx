@@ -120,7 +120,7 @@ export function useReviewSelection(
   return useBoardSelection(columns, run.live)
 }
 
-/** A tasked finding's detail-line part: "Task: In progress, Kris Crawford". */
+/** A tasked finding's detail-line part: "Task: In progress, Ada Lovelace". */
 const taskNote = (f: ReviewItems[number]) =>
   f.liveTask
     ? `Task: ${findingTaskLabel({ ...f, liveTask: f.liveTask })}, ${findingTaskAssignee(f.liveTask)}`

@@ -22,7 +22,8 @@ says `Changelog: none`.
 
 ## Week of December 7, 2026
 
-- **Managed services:** findings show their task and assignee, a finding with a task in progress leaves To review, and Make tasks can put the selected findings in one task per project or one task for all.
+- **Managed services:** findings show their task and assignee, and tasked findings leave To review.
+- **Managed services:** Make tasks can put the selected findings in one task per project, or one task for all.
 - **Managed services:** a running report can be stopped with Cancel run; it's recorded as cancelled by you.
 - **Managed services:** a report's run details have ? tooltips explaining what each one means.
 - **Managed services:** a report's Findings can be sorted by severity, and Actions → View/download full report shows the report with Copy and Download.
