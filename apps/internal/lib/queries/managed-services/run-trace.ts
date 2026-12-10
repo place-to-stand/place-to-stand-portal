@@ -2,7 +2,7 @@ import 'server-only'
 
 import { and, desc, eq, isNotNull, lt } from 'drizzle-orm'
 
-import { personNameSql } from '@pts/db/names'
+import { personAvatarSql, personNameSql } from '@pts/db/names'
 
 import { db } from '@/lib/db'
 import { managedServiceRuns, users } from '@/lib/db/schema'
@@ -67,13 +67,13 @@ async function previousRun(
   return row?.value ?? null
 }
 
-async function requesterName(userId: string | null) {
+async function requesterOf(userId: string | null) {
   if (!userId) return null
   const [row] = await db
-    .select({ name: personNameSql })
+    .select({ name: personNameSql, avatar: personAvatarSql })
     .from(users)
     .where(eq(users.id, userId))
-  return row?.name ?? null
+  return row ? { userId, name: row.name, hasPhoto: Boolean(row.avatar) } : null
 }
 
 /**
@@ -89,8 +89,8 @@ export async function getRunTrace(run: TraceRun): Promise<MsRunTrace> {
   // Saved with the run since scan_trace; worked out for runs before it.
   const estimateSince = changes && !saved?.since
   const estimateVerdicts = !!verdicts && saved?.reused === undefined
-  const [requestedBy, sinceRun, priorVerdicts] = await Promise.all([
-    requesterName(run.requestedBy),
+  const [requester, sinceRun, priorVerdicts] = await Promise.all([
+    requesterOf(run.requestedBy),
     estimateSince ? previousRun(run, 'headShas') : null,
     estimateVerdicts ? previousRun(run, 'verdicts') : null,
   ])
@@ -107,7 +107,10 @@ export async function getRunTrace(run: TraceRun): Promise<MsRunTrace> {
   const repos = Object.keys({ ...commits, ...saved?.basis })
 
   return {
-    requestedBy,
+    requestedBy: requester?.name ?? null,
+    requester: requester
+      ? { userId: requester.userId, hasPhoto: requester.hasPhoto }
+      : null,
     scheduledFor: run.scheduledFor,
     commits: Object.entries(commits).map(([repo, sha]) => ({ repo, sha })),
     since: changes

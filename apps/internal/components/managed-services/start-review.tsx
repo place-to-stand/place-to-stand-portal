@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/use-toast'
 import { emitSheetRecordSaved } from '@/lib/sheets/record-saved'
 
 /**
- * A New report's line: nobody has picked it up yet. Start review moves it
+ * A New report's button: nobody has picked it up yet. Start review moves it
  * to In review; deciding any finding does the same.
  */
 export function StartReview({ runId }: { runId: string }) {
@@ -34,19 +34,14 @@ export function StartReview({ runId }: { runId: string }) {
     })
 
   return (
-    <div className='flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2'>
-      <p className='text-muted-foreground text-sm'>
-        New: nobody has started reviewing this report.
-      </p>
-      <Button
-        type='button'
-        size='sm'
-        variant='outline'
-        onClick={start}
-        disabled={pending}
-      >
-        {pending ? 'Starting…' : 'Start review'}
-      </Button>
-    </div>
+    <Button
+      type='button'
+      size='sm'
+      variant='outline'
+      onClick={start}
+      disabled={pending}
+    >
+      {pending ? 'Starting…' : 'Start review'}
+    </Button>
   )
 }

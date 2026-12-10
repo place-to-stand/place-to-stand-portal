@@ -71,6 +71,7 @@ export function FindingRecordRow({
   finding,
   note,
   badge,
+  noIcon = false,
   className,
 }: Pick<RowExtras, 'note' | 'className'> & {
   finding: {
@@ -82,6 +83,8 @@ export function FindingRecordRow({
     severity: string
   }
   badge?: ReactNode
+  /** Leave out the finding icon where a Findings heading already shows it. */
+  noIcon?: boolean
 }) {
   const { open } = useSheetParams()
   const selectable = useBoardSelectionContext()?.enabled
@@ -92,8 +95,13 @@ export function FindingRecordRow({
   )
   return (
     <SheetRecordRow
-      icon={ENTITY_ICONS.finding}
-      title={<MsFindingTitle finding={finding} />}
+      icon={noIcon ? undefined : ENTITY_ICONS.finding}
+      title={
+        // One line, ending in … when the row is too narrow; hover for all of it.
+        <span className='block truncate' title={finding.title}>
+          <MsFindingTitle finding={finding} />
+        </span>
+      }
       description={
         note ??
         (finding.key ? msSourceLabel(finding.key) : msRunKindLabel(finding.job))

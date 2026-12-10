@@ -3,19 +3,14 @@
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@placetostand/ui/accordion'
 import { Badge } from '@placetostand/ui/badge'
-import { Button } from '@placetostand/ui/button'
+import { RowActionButton } from '@placetostand/ui/row-action-button'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import { Separator } from '@placetostand/ui/separator'
 
 import { BoardSelectionProvider } from '@/components/board/board-selection'
 import { SheetSection } from '@/components/sheets/sheet-section'
+import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import {
   MS_AREA_LABELS,
@@ -39,10 +34,12 @@ import { RunProgressPanel } from './run-progress'
 import { FindingsBulkBar } from './findings-bulk-bar'
 import {
   ReviewGroup,
+  type SeverityOrder,
   useDecidedFindings,
   useReviewSelection,
 } from './run-review-group'
-import { MS_AREA_ICONS, MsReportMarkdown } from './ms-parts'
+import { MS_AREA_ICONS } from './ms-parts'
+import { FindingsToolbar } from './run-findings-toolbar'
 import { StartReview } from './start-review'
 
 const MUTED_ICON = 'text-muted-foreground size-4 shrink-0'
@@ -78,8 +75,19 @@ export function RunReport({ run }: { run: MsRunDetail }) {
   const fromThisReport = run.review.filter(f => f.inRun)
   const fromEarlier = run.review.filter(f => !f.inRun)
   const reviewByArea = msReviewByArea(run.review)
-  const selection = useReviewSelection(run, [fromThisReport, fromEarlier])
+  const [order, setOrder] = useState<SeverityOrder>('high-first')
+  const selection = useReviewSelection(
+    run,
+    [fromThisReport, fromEarlier],
+    order
+  )
   const [refreshing, setRefreshing] = useState(false)
+  // Decisions saved since the report loaded: its lists, counts and ratings
+  // are behind until Refresh (the reports list's To review already moved).
+  const pending = run.review.filter(
+    f => decided[f.id] && decided[f.id] !== f.status
+  ).length
+  const [findingsTab, setFindingsTab] = useState('this')
   // Reloads the report from the server (its sheet listens), regrading it
   // from findings' current statuses.
   const refresh = () => {
@@ -112,7 +120,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
 
   return (
     <>
-      <SheetSection>
+      <SheetSection title='Summary' size='lg'>
         {run.reason ? <p className='text-sm'>{run.reason}</p> : null}
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
           {areas.map(summary => {
@@ -146,26 +154,12 @@ export function RunReport({ run }: { run: MsRunDetail }) {
             couldn’t be reached.
           </p>
         ))}
-        {run.state === 'NEW' ? <StartReview runId={run.id} /> : null}
-        {run.live ? (
-          <div className='flex items-center justify-between gap-3'>
+        {run.state === 'NEW' ? (
+          <div className='flex flex-wrap items-center justify-between gap-3'>
             <p className='text-muted-foreground text-xs'>
-              Refresh to update ratings, counts and lists with your decisions.
-              Fixed findings resolve in the next scan.
+              New: nobody has started reviewing this report.
             </p>
-            <Button
-              type='button'
-              size='sm'
-              variant='outline'
-              onClick={refresh}
-              disabled={refreshing}
-            >
-              <RefreshCw
-                className={refreshing ? 'animate-spin' : undefined}
-                aria-hidden
-              />
-              {refreshing ? 'Refreshing…' : 'Refresh'}
-            </Button>
+            <StartReview runId={run.id} />
           </div>
         ) : run.state === 'STALE' ? (
           <p className='text-muted-foreground text-xs'>
@@ -178,23 +172,58 @@ export function RunReport({ run }: { run: MsRunDetail }) {
       {run.live ? (
         <BoardSelectionProvider selection={selection}>
           <Separator />
-          <ReviewGroup
-            title='Open from this report'
-            items={fromThisReport}
-            decided={decided}
-            empty='Nothing open from this report.'
-          />
-          {fromEarlier.length ? (
-            <>
-              <Separator />
+          <SheetSection
+            title='Findings'
+            icon={ENTITY_ICONS.finding}
+            size='lg'
+            // Same 16px under the heading as Summary, though it has an action.
+            className='gap-4'
+            action={
+              <>
+                {pending ? (
+                  <span className='text-muted-foreground text-right text-xs'>
+                    Refresh to apply {pending}{' '}
+                    {pending === 1 ? 'decision' : 'decisions'}
+                  </span>
+                ) : null}
+                <RowActionButton
+                  label='Refresh'
+                  variant={pending ? 'default' : 'outline'}
+                  onClick={refresh}
+                  disabled={refreshing}
+                  icon={
+                    <RefreshCw
+                      className={refreshing ? 'animate-spin' : undefined}
+                      aria-hidden
+                    />
+                  }
+                />
+              </>
+            }
+          >
+            <FindingsToolbar
+              tab={findingsTab}
+              onTab={setFindingsTab}
+              thisCount={fromThisReport.length}
+              earlierCount={fromEarlier.length}
+              order={order}
+              onOrder={setOrder}
+            />
+            {findingsTab === 'earlier' && fromEarlier.length ? (
               <ReviewGroup
-                title='Open from earlier reports'
-                description='Still open, but this report didn’t find them again.'
                 items={fromEarlier}
+                order={order}
                 decided={decided}
               />
-            </>
-          ) : null}
+            ) : (
+              <ReviewGroup
+                items={fromThisReport}
+                order={order}
+                decided={decided}
+                empty='Nothing open from this report.'
+              />
+            )}
+          </SheetSection>
         </BoardSelectionProvider>
       ) : null}
 
@@ -256,24 +285,6 @@ export function RunReport({ run }: { run: MsRunDetail }) {
         </>
       ) : null}
 
-      {run.reportMarkdown ? (
-        <>
-          <Separator />
-          <Accordion>
-            <AccordionItem value='report' className='border-b-0'>
-              <AccordionTrigger className='-my-1 py-1 text-sm font-semibold tracking-tight'>
-                <span className='flex items-center gap-2'>
-                  <CONCEPT_ICONS.report className={MUTED_ICON} aria-hidden />
-                  Full report
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className='pt-4 pb-0'>
-                <MsReportMarkdown markdown={run.reportMarkdown} />
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        </>
-      ) : null}
       {/* Last, so it sticks to the bottom of the report as it scrolls. */}
       {run.live ? (
         <FindingsBulkBar

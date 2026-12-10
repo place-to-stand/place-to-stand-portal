@@ -7,7 +7,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@placetostand/ui/collapsible'
-import { Tabs, TabsList, TabsTrigger } from '@placetostand/ui/tabs'
 import { SheetFormHeader } from '@/components/sheets/sheet-form-header'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 
@@ -52,39 +51,7 @@ export function TemplateSheetControls({
   )
 }
 
-/** A labelled two-or-more-way switch built on the shared Tabs, compact. */
-export function SheetSwitch({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: { value: string; label: string }[]
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <div className='flex items-center gap-2'>
-      <span aria-hidden='true' className='text-muted-foreground text-xs'>
-        {label}
-      </span>
-      <Tabs value={value} onValueChange={next => onChange(String(next))}>
-        <TabsList aria-label={label} className='h-7 p-0.5'>
-          {options.map(option => (
-            <TabsTrigger
-              key={option.value}
-              value={option.value}
-              className='px-2 text-xs'
-            >
-              {option.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-    </div>
-  )
-}
+export { SheetSwitch } from '@/components/sheets/sheet-switch'
 
 /** Label/value rows directly under the switches (envelope, used-by). */
 export function TemplateSheetDetails({

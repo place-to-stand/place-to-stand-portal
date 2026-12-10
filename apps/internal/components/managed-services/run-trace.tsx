@@ -12,6 +12,7 @@ import type { MsRunDetail } from '@/lib/managed-services/types'
 import { cn } from '@/lib/utils'
 
 import { MsRow } from './ms-parts'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 /** A repo's commit, short, linked to it on GitHub. */
 function Commit({ repo, sha }: { repo: string; sha: string }) {
@@ -20,7 +21,7 @@ function Commit({ repo, sha }: { repo: string; sha: string }) {
       href={`https://github.com/${repo}/commit/${sha}`}
       target='_blank'
       rel='noopener noreferrer'
-      className='text-muted-foreground hover:text-foreground underline-offset-4 hover:underline'
+      className='underline-offset-4 hover:underline'
     >
       <code className='text-xs'>{sha.slice(0, 7)}</code>
     </a>
@@ -56,6 +57,26 @@ function SinceValue({
 /** A label, marked when the value was worked out rather than saved. */
 const labelOf = (label: string, estimated: boolean) =>
   estimated ? `${label} (estimated)` : label
+
+/** Who started the run, with their avatar; a schedule as text. */
+export function StartedBy({ run }: { run: MsRunDetail }) {
+  const who = run.trace.requester
+  const label = msStartedBy(run)
+  if (run.trigger === 'SCHEDULED' || !who) return label
+  return (
+    <span className='inline-flex items-center gap-1.5'>
+      <UserAvatar
+        size='xs'
+        userId={who.userId}
+        name={label}
+        hasPhoto={who.hasPhoto}
+        alt=''
+        fallback='icon'
+      />
+      {label}
+    </span>
+  )
+}
 
 /** Who or what started the run. */
 export function msStartedBy(run: MsRunDetail) {
@@ -99,7 +120,10 @@ function sharedOwner(repos: string[]) {
   return owners.size === 1 && owner ? owner : null
 }
 
-/** The repos a run scanned: each one's commit, and what it compared against. */
+/**
+ * The repos a run scanned, as rows of the Run details `<dl>`: each repo's
+ * commit and, for a changed-files scan, what it was compared against.
+ */
 export function RunCodeScanned({ run }: { run: MsRunDetail }) {
   const { commits, since, estimated } = run.trace
   const owner = sharedOwner([
@@ -107,49 +131,37 @@ export function RunCodeScanned({ run }: { run: MsRunDetail }) {
     ...(since ?? []).map(s => s.repo),
   ])
   const name = (repo: string) => (owner ? repo.slice(owner.length + 1) : repo)
+  const repos = [
+    ...new Set([
+      ...commits.map(c => c.repo),
+      ...(since ?? []).map(s => s.repo),
+    ]),
+  ]
 
   return (
-    <div className='flex flex-col gap-4'>
-      {commits.length ? (
-        <div className='flex flex-col gap-1.5'>
-          <p className='text-muted-foreground text-xs'>
-            Commits scanned{owner ? ` in ${owner}` : ''}
-          </p>
-          <ul className='flex flex-col gap-1'>
-            {commits.map(c => (
-              <li
-                key={c.repo}
-                className='flex min-w-0 items-baseline justify-between gap-3'
-              >
-                <span className='truncate' title={c.repo}>
-                  {name(c.repo)}
-                </span>
-                <Commit repo={c.repo} sha={c.sha} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {since?.length ? (
-        <div className='flex flex-col gap-1.5'>
-          <p className='text-muted-foreground text-xs'>
-            {labelOf('Compared against', estimated.since)}
-          </p>
-          <ul className='flex flex-col gap-1.5'>
-            {since.map(s => (
-              <li key={s.repo} className='flex min-w-0 flex-col'>
-                <span className='truncate' title={s.repo}>
-                  {name(s.repo)}
-                </span>
-                <span className='text-muted-foreground text-xs'>
-                  <SinceValue {...s} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
+    <>
+      {repos.map(repo => {
+        const commit = commits.find(c => c.repo === repo)
+        const base = since?.find(s => s.repo === repo)
+        return (
+          <MsRow
+            key={repo}
+            label={name(repo)}
+            value={
+              <span className='inline-flex flex-col items-end gap-0.5'>
+                {commit ? <Commit repo={repo} sha={commit.sha} /> : null}
+                {base ? (
+                  <span className='text-muted-foreground text-xs'>
+                    {labelOf('compared against', estimated.since)}{' '}
+                    <SinceValue {...base} />
+                  </span>
+                ) : null}
+              </span>
+            }
+          />
+        )
+      })}
+    </>
   )
 }
 
