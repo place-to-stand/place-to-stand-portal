@@ -707,13 +707,6 @@
     "capability": null
   },
   {
-    "type": "action",
-    "name": "verifyFindingNow",
-    "file": "apps/internal/app/(dashboard)/managed-services/actions/verify-finding.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
     "type": "page",
     "name": "/managed-services",
     "file": "apps/internal/app/(dashboard)/managed-services/page.tsx",
