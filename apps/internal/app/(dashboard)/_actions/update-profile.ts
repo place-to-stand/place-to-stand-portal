@@ -13,8 +13,11 @@ import {
 import { sendPasswordChangedEmail } from '@/lib/email/auth-emails'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
 import { getSupabaseServiceClient } from '@/lib/supabase/service'
+import { clearMustResetPassword } from '@/lib/auth/must-reset-password'
 import {
+  PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_TOO_LONG,
   PASSWORD_TOO_SHORT,
 } from '@pts/portal-ui/auth-shell'
 import { db } from '@/lib/db'
@@ -51,6 +54,7 @@ const updateProfileSchema = z.object({
     .string()
     .trim()
     .min(PASSWORD_MIN_LENGTH, PASSWORD_TOO_SHORT)
+    .max(PASSWORD_MAX_LENGTH, PASSWORD_TOO_LONG)
     .optional(),
   avatarPath: z.string().trim().min(1).max(255).optional(),
   avatarRemoved: z.boolean().optional(),
@@ -113,13 +117,7 @@ export async function updateProfile(
     return { error: 'Unable to persist profile changes.' }
   }
 
-  const userMetadata = password
-    ? {
-        full_name: fullName,
-        must_reset_password: false,
-        avatar_url: nextAvatarPath,
-      }
-    : { full_name: fullName, avatar_url: nextAvatarPath }
+  const userMetadata = { full_name: fullName, avatar_url: nextAvatarPath }
 
   const { error: authError } = await supabase.auth.updateUser({
     data: userMetadata,
@@ -130,6 +128,17 @@ export async function updateProfile(
   if (authError) {
     console.error('Failed to update auth profile', authError)
     return { error: authError.message }
+  }
+
+  // A new password also settles a pending forced reset; refresh the session
+  // so the proxy, which reads the token, sees the flag gone.
+  if (password) {
+    try {
+      await clearMustResetPassword(user.id)
+      await supabase.auth.refreshSession()
+    } catch (error) {
+      console.error('Failed to clear the password reset flag', error)
+    }
   }
 
   await logProfileActivity({

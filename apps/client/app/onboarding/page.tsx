@@ -14,7 +14,7 @@ export default async function OnboardingPage({
   // "must set a password" — any of the three
   // choices clears it.
   const mustResetPassword =
-    authData?.user?.user_metadata?.must_reset_password === true
+    authData?.user?.app_metadata?.must_reset_password === true
 
   // Google is only accepted when it carries the same address the account was
   // invited under. That keeps one guaranteed email per user, and stops a Google

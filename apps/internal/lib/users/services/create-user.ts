@@ -35,8 +35,8 @@ export async function createAuthUser(input: {
     user_metadata: {
       full_name: input.fullName,
       role: input.role,
-      must_reset_password: true,
     },
+    app_metadata: { must_reset_password: true },
   })
   if (result.error || !result.data.user) {
     console.error('Failed to create auth user', result.error)
@@ -65,7 +65,7 @@ export async function takeOverExistingAuthUser(
     userId,
     {
       password: generateTemporaryPassword(),
-      user_metadata: { must_reset_password: true },
+      app_metadata: { must_reset_password: true },
     }
   )
   if (error) {

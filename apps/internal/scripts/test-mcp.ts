@@ -434,7 +434,7 @@ async function createTestUser(
     email,
     password,
     email_confirm: true,
-    user_metadata: mustReset ? { must_reset_password: true } : {},
+    app_metadata: mustReset ? { must_reset_password: true } : {},
   })
 
   if (error || !data.user) {

@@ -23,6 +23,7 @@ import { appOrigin } from '@/lib/app-origin'
 import { serverEnv } from '@/lib/env.server'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
 import { getSupabaseServiceClient } from '@/lib/supabase/service'
+import { mustResetPassword } from '@/lib/auth/must-reset-password'
 
 const schema = z.object({
   email: z.preprocess(
@@ -117,11 +118,7 @@ export async function signInWithPassword(
     redirect('/account-not-set-up')
   }
 
-  const mustReset = Boolean(
-    data.user.user_metadata?.must_reset_password as boolean | undefined
-  )
-
-  if (mustReset) {
+  if (mustResetPassword(data.user)) {
     redirect('/force-reset-password')
   }
 

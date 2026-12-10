@@ -8,6 +8,7 @@ import { userPasswordChangedEvent } from '@/lib/activity/events'
 import { sendPasswordChangedEmail } from '@/lib/email/auth-emails'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
 import { newPasswordPairSchema } from '@/lib/auth/password'
+import { clearMustResetPassword } from '@/lib/auth/must-reset-password'
 
 const schema = newPasswordPairSchema
 
@@ -52,19 +53,21 @@ export async function completePasswordReset(
     }
   }
 
-  const metadata = {
-    ...(authUser.user_metadata ?? {}),
-    must_reset_password: false,
-  } as Record<string, unknown>
-
-  const { error: authError } = await supabase.auth.updateUser({
-    password,
-    data: metadata,
-  })
+  const { error: authError } = await supabase.auth.updateUser({ password })
 
   if (authError) {
     console.error('Failed to update password', authError)
     return { error: authError.message }
+  }
+
+  // The proxy reads the flag from the session's token, so refresh it once the
+  // flag is gone or the next page would send them back here.
+  try {
+    await clearMustResetPassword(authUser.id)
+    await supabase.auth.refreshSession()
+  } catch (error) {
+    console.error('Failed to clear the password reset flag', error)
+    return { error: 'Your password changed, but we hit a snag. Sign in again.' }
   }
 
   const event = userPasswordChangedEvent({
