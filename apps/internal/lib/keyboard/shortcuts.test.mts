@@ -91,16 +91,6 @@ test('named keys read as words', () => {
   assert.equal(formatShortcut('option+delete', true), '⌥⌦')
 })
 
-test('Enter sends, Shift+Enter does not', () => {
-  assert.ok(matchesShortcut(press('Enter'), SHORTCUTS.sendPlanningMessage))
-  assert.ok(
-    !matchesShortcut(
-      press('Enter', { shiftKey: true }),
-      SHORTCUTS.sendPlanningMessage
-    )
-  )
-})
-
 test('arrows move through lists, but not with Shift or ⌘', () => {
   assert.ok(matchesShortcut(press('ArrowDown'), SHORTCUTS.nextRow))
   assert.ok(matchesShortcut(press('ArrowUp'), SHORTCUTS.previousRow))

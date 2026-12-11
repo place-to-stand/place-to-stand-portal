@@ -118,7 +118,7 @@ export function PatternsHouseRules() {
 
       <DoDont
         rule='One Save, one transaction'
-        why='Every control in a sheet changes the form; Save writes the record and everything with it (people, billing, sign-in, links) at once, or nothing. Comments, lead updates, logging time, invoice send and void, and planning are their own actions and save on their own click.'
+        why='Every control in a sheet changes the form; Save writes the record and everything with it (people, billing, sign-in, links) at once, or nothing. Comments, lead updates, logging time, and invoice send and void are their own actions and save on their own click.'
         doExample={
           <MiniSheet parts={['People']}>
             <div className='space-y-2 p-3'>

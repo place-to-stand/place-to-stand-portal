@@ -855,13 +855,6 @@
   },
   {
     "type": "action",
-    "name": "startPlanningThread",
-    "file": "apps/internal/app/(dashboard)/projects/actions/planning.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "action",
     "name": "removeTask",
     "file": "apps/internal/app/(dashboard)/projects/actions/remove-task.ts",
     "kind": "capability",
@@ -894,20 +887,6 @@
     "file": "apps/internal/app/(dashboard)/projects/actions/shared.ts",
     "kind": "capability",
     "capability": "projects.view_member"
-  },
-  {
-    "type": "action",
-    "name": "cancelDeployment",
-    "file": "apps/internal/app/(dashboard)/projects/actions/trigger-worker.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "action",
-    "name": "deployPlan",
-    "file": "apps/internal/app/(dashboard)/projects/actions/trigger-worker.ts",
-    "kind": "admin",
-    "capability": null
   },
   {
     "type": "page",
@@ -1779,20 +1758,6 @@
   },
   {
     "type": "route",
-    "name": "POST /api/planning/generate",
-    "file": "apps/internal/app/api/planning/generate/route.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "route",
-    "name": "GET /api/planning/threads/[threadId]/revisions",
-    "file": "apps/internal/app/api/planning/threads/[threadId]/revisions/route.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "route",
     "name": "GET /api/project-members",
     "file": "apps/internal/app/api/project-members/route.ts",
     "kind": "admin",
@@ -2003,13 +1968,6 @@
   },
   {
     "type": "route",
-    "name": "GET /api/task-deployments/[deploymentId]/worker-status",
-    "file": "apps/internal/app/api/task-deployments/[deploymentId]/worker-status/route.ts",
-    "kind": "capability",
-    "capability": "projects.admin_tabs"
-  },
-  {
-    "type": "route",
     "name": "GET /api/tasks/[taskId]/assignee-options",
     "file": "apps/internal/app/api/tasks/[taskId]/assignee-options/route.ts",
     "kind": "capability",
@@ -2031,13 +1989,6 @@
   },
   {
     "type": "route",
-    "name": "GET /api/tasks/[taskId]/deployments",
-    "file": "apps/internal/app/api/tasks/[taskId]/deployments/route.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
-    "type": "route",
     "name": "GET /api/tasks/[taskId]/feedback",
     "file": "apps/internal/app/api/tasks/[taskId]/feedback/route.ts",
     "kind": "capability",
@@ -2049,13 +2000,6 @@
     "file": "apps/internal/app/api/tasks/[taskId]/findings/route.ts",
     "kind": "capability",
     "capability": "managed_services.manage"
-  },
-  {
-    "type": "route",
-    "name": "GET /api/tasks/[taskId]/planning",
-    "file": "apps/internal/app/api/tasks/[taskId]/planning/route.ts",
-    "kind": "admin",
-    "capability": null
   },
   {
     "type": "route",

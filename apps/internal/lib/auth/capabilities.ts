@@ -190,7 +190,7 @@ export const CAPABILITIES = {
   'projects.admin_tabs': {
     area: 'Projects & tasks',
     label: 'Project admin tabs',
-    description: 'Time logs, archive, overview and planning.',
+    description: 'Time logs, archive and overview.',
     roles: ADMIN_ONLY,
     surfaces: ['app'],
   },

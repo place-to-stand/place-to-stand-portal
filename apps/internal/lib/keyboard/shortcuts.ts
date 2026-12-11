@@ -18,7 +18,6 @@ export type ShortcutGroup =
   | 'Sheets and page forms'
   | 'Lists and boards'
   | 'Project board'
-  | 'Planning chat'
   | 'Text editor'
 
 export type Shortcut = {
@@ -37,7 +36,6 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   'Sheets and page forms',
   'Lists and boards',
   'Project board',
-  'Planning chat',
   'Text editor',
 ]
 
@@ -120,18 +118,6 @@ export const SHORTCUTS = {
     group: 'Project board',
   },
   nextProject: { keys: 'mod+]', label: 'Next project', group: 'Project board' },
-
-  // Planning chat (task sheet → Plan)
-  sendPlanningMessage: {
-    keys: 'enter',
-    label: 'Send message',
-    group: 'Planning chat',
-  },
-  planningNewLine: {
-    keys: 'shift+enter',
-    label: 'New line',
-    group: 'Planning chat',
-  },
 
   // Text editor. Tiptap's extensions bind these; the toolbar tooltips read
   // them from here (components/tiptap-ui/*), so the two can't drift.
