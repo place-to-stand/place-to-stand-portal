@@ -16,7 +16,18 @@ import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import {
+  archivedLeadListColumns,
+  type ArchivedLeadColumnId,
+} from '../_lib/archive-list-columns'
+import { ListColumnsMenu } from '@/components/table/list-columns'
 import {
   Table,
   TableBody,
@@ -167,19 +178,7 @@ export function LeadsArchiveSection({
     LEAD_ARCHIVE_SORT_FIELDS,
     DEFAULT_LEAD_ARCHIVE_SORT
   )
-
-  // The same sortable headers as Companies and the other lists.
-  const sortHead = (field: string, label: string, className: string) => (
-    <SortableTableHead
-      field={field}
-      sort={sortParam}
-      defaultSort='archived:desc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-    >
-      {label}
-    </SortableTableHead>
-  )
+  const columns = useListColumns('leads-archive', archivedLeadListColumns())
 
   // Only offer statuses actually present in the archive — leads keep their
   // last board status when archived, so any status can appear here.
@@ -255,6 +254,12 @@ export function LeadsArchiveSection({
         activeFilterCount={statusFilter ? 1 : 0}
         showReset={hasActiveFilters}
         onReset={reset}
+        columns={
+          <ListColumnsMenu
+            view='leads-archive'
+            columns={archivedLeadListColumns()}
+          />
+        }
       >
         <FilterSelect
           value={statusFilter}
@@ -268,15 +273,16 @@ export function LeadsArchiveSection({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[52rem]'
+          {...listTableProps(columns, 64)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              {sortHead('name', 'Person', '')}
-              {sortHead('company', 'Company', 'w-[18%]')}
-              {sortHead('email', 'Email', 'w-[20%]')}
-              {sortHead('status', 'Last status', 'w-[21%]')}
-              {sortHead('archived', 'Archived', 'w-[13%]')}
+              <ListColumnHeads
+                columns={columns}
+                sort={sortParam}
+                defaultSort='archived:desc'
+                onSortChange={next => update({ sort: next })}
+              />
               <TableHead className='w-16 text-right'>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -299,44 +305,11 @@ export function LeadsArchiveSection({
                     })}
                     className={cn(CLICKABLE_ROW_CLASS, ARCHIVED_ROW_CLASS)}
                   >
-                    <TableCell
-                      className='truncate font-medium'
-                      title={lead.contactName}
-                    >
-                      {lead.contactName}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        'truncate',
-                        !lead.companyName && 'max-md:hidden'
-                      )}
-                      title={lead.companyName ?? undefined}
-                    >
-                      {lead.companyName ?? <EmptyValue />}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        'truncate',
-                        !lead.contactEmail && 'max-md:hidden'
-                      )}
-                      title={lead.contactEmail ?? undefined}
-                    >
-                      {lead.contactEmail ? (
-                        <span className='text-muted-foreground text-sm'>
-                          {lead.contactEmail}
-                        </span>
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
-                    <TableCell label='Last status'>
-                      <LeadStatusBadge status={lead.status} />
-                    </TableCell>
-                    <TableCell label='Archived'>
-                      <span className='text-muted-foreground text-sm'>
-                        {formatRelativeTime(lead.deletedAt)}
-                      </span>
-                    </TableCell>
+                    <ListColumnCells
+                      columns={columns}
+                      cells={CELLS}
+                      row={lead}
+                    />
                     <TableCell className='text-right max-md:ml-auto'>
                       <RecordRowActions>
                         <RecordRowAction
@@ -353,7 +326,7 @@ export function LeadsArchiveSection({
             })}
             {visibleLeads.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className='p-4'>
+                <TableCell colSpan={columns.span + 1} className='p-4'>
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>
@@ -363,4 +336,47 @@ export function LeadsArchiveSection({
       </div>
     </>
   )
+}
+
+/** One cell per column, keyed by column id. */
+const CELLS: ListCells<ArchivedLead, ArchivedLeadColumnId> = {
+  name: lead => (
+    <TableCell className='truncate font-medium' title={lead.contactName}>
+      {lead.contactName}
+    </TableCell>
+  ),
+  company: lead => (
+    <TableCell
+      className={cn('truncate', !lead.companyName && 'max-md:hidden')}
+      title={lead.companyName ?? undefined}
+    >
+      {lead.companyName ?? <EmptyValue />}
+    </TableCell>
+  ),
+  email: lead => (
+    <TableCell
+      className={cn('truncate', !lead.contactEmail && 'max-md:hidden')}
+      title={lead.contactEmail ?? undefined}
+    >
+      {lead.contactEmail ? (
+        <span className='text-muted-foreground text-sm'>
+          {lead.contactEmail}
+        </span>
+      ) : (
+        <EmptyValue />
+      )}
+    </TableCell>
+  ),
+  status: lead => (
+    <TableCell label='Last status'>
+      <LeadStatusBadge status={lead.status} />
+    </TableCell>
+  ),
+  archived: lead => (
+    <TableCell label='Archived'>
+      <span className='text-muted-foreground text-sm'>
+        {formatRelativeTime(lead.deletedAt)}
+      </span>
+    </TableCell>
+  ),
 }

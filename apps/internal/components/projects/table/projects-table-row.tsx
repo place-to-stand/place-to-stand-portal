@@ -19,12 +19,19 @@ import {
 import { ENTITY_ACCENTS, ENTITY_ICONS } from '@/lib/entity-accents'
 import { MUTED_STATE_MARK_CLASS } from '@/lib/entity-state-icon'
 import {
+  ListColumnCells,
+  type ListCells,
+  type ListColumnsState,
+} from '@/components/table/list-columns'
+import type { ArchivedProjectColumnId } from './list-columns'
+import {
   SelectRowCell,
   useSelectedRowProps,
 } from '@/components/table/bulk-select'
 
 type ProjectsTableRowProps = {
   project: ProjectWithClient
+  columns: ListColumnsState<ArchivedProjectColumnId>
   mode: ProjectsTableMode
   isPending: boolean
   pendingReason: string
@@ -37,6 +44,7 @@ type ProjectsTableRowProps = {
 
 export function ProjectsTableRow({
   project,
+  columns,
   mode,
   isPending,
   pendingReason,
@@ -46,7 +54,6 @@ export function ProjectsTableRow({
   onRequestDelete,
   onRestore,
 }: ProjectsTableRowProps) {
-  const ownerDisplay = resolveProjectOwnerDisplay(project)
   const isDeleting = isPending && pendingDeleteId === project.id
   const isRestoring = isPending && pendingRestoreId === project.id
 
@@ -84,42 +91,7 @@ export function ProjectsTableRow({
         className={cn(CLICKABLE_ROW_CLASS, isArchived && ARCHIVED_ROW_CLASS)}
       >
         <SelectRowCell id={project.id} label={project.name} />
-        <TableCell>
-          <div className='flex min-w-0 items-center gap-2'>
-            <ENTITY_ICONS.project
-              className={cn(ENTITY_ACCENTS.project.icon, 'h-4 w-4 shrink-0')}
-            />
-            <span className='truncate font-medium' title={project.name}>
-              {project.name}
-            </span>
-          </div>
-        </TableCell>
-        <TableCell label='Owner'>
-          <div className='flex min-w-0 items-center gap-2 text-sm'>
-            <ownerDisplay.Icon
-              className={cn(
-                'text-muted-foreground h-4 w-4 shrink-0',
-                MUTED_STATE_MARK_CLASS
-              )}
-            />
-            <span className='truncate'>{ownerDisplay.label}</span>
-          </div>
-          {ownerDisplay.message ? (
-            <p
-              className={cn(
-                'text-xs',
-                ownerDisplay.messageTone === 'destructive'
-                  ? 'text-destructive'
-                  : 'text-muted-foreground'
-              )}
-            >
-              {ownerDisplay.message}
-            </p>
-          ) : null}
-        </TableCell>
-        <TableCell label='Timeline' className='text-muted-foreground text-sm'>
-          {formatProjectDateRange(project.starts_on, project.ends_on)}
-        </TableCell>
+        <ListColumnCells columns={columns} cells={CELLS} row={project} />
         {showRestore ? (
           <TableCell className='text-right max-md:ml-auto'>
             <RecordRowActions>
@@ -135,6 +107,57 @@ export function ProjectsTableRow({
         ) : null}
       </TableRow>
     </RecordContextMenu>
+  )
+}
+
+/** One cell per column, keyed by column id (`archivedProjectListColumns`). */
+const CELLS: ListCells<ProjectWithClient, ArchivedProjectColumnId> = {
+  name: project => (
+    <TableCell>
+      <div className='flex min-w-0 items-center gap-2'>
+        <ENTITY_ICONS.project
+          className={cn(ENTITY_ACCENTS.project.icon, 'h-4 w-4 shrink-0')}
+        />
+        <span className='truncate font-medium' title={project.name}>
+          {project.name}
+        </span>
+      </div>
+    </TableCell>
+  ),
+  owner: project => <OwnerCell project={project} />,
+  timeline: project => (
+    <TableCell label='Timeline' className='text-muted-foreground text-sm'>
+      {formatProjectDateRange(project.starts_on, project.ends_on)}
+    </TableCell>
+  ),
+}
+
+function OwnerCell({ project }: { project: ProjectWithClient }) {
+  const ownerDisplay = resolveProjectOwnerDisplay(project)
+  return (
+    <TableCell label='Owner'>
+      <div className='flex min-w-0 items-center gap-2 text-sm'>
+        <ownerDisplay.Icon
+          className={cn(
+            'text-muted-foreground h-4 w-4 shrink-0',
+            MUTED_STATE_MARK_CLASS
+          )}
+        />
+        <span className='truncate'>{ownerDisplay.label}</span>
+      </div>
+      {ownerDisplay.message ? (
+        <p
+          className={cn(
+            'text-xs',
+            ownerDisplay.messageTone === 'destructive'
+              ? 'text-destructive'
+              : 'text-muted-foreground'
+          )}
+        >
+          {ownerDisplay.message}
+        </p>
+      ) : null}
+    </TableCell>
   )
 }
 

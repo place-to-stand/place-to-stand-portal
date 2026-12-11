@@ -17,7 +17,18 @@ import { EmptyValue } from '@/components/table/empty-value'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import {
+  memoryListColumns,
+  type MemoryColumnId,
+} from '../_lib/memories-list-columns'
+import { ListColumnsMenu } from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import {
   MS_MEMORY_KIND_LABELS,
@@ -70,6 +81,7 @@ export function MemoriesTable({
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
   const sort = parseSortParam(sortParam, SORT_FIELDS, DEFAULT_SORT)
+  const columns = useListColumns('managed-memories', memoryListColumns())
 
   const rows = useMemo(() => {
     const filtered = memories.filter(
@@ -100,22 +112,6 @@ export function MemoriesTable({
     )
   }, [kind, memories, q, sort.direction, sort.field])
 
-  const sortHead = (
-    field: (typeof SORT_FIELDS)[number],
-    label: string,
-    className: string
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sortParam}
-      defaultSort='added:desc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-    >
-      {label}
-    </SortableTableHead>
-  )
-
   return (
     <>
       <FilterBar
@@ -129,6 +125,12 @@ export function MemoriesTable({
         activeFilterCount={kind ? 1 : 0}
         showReset={hasActiveFilters}
         onReset={reset}
+        columns={
+          <ListColumnsMenu
+            view='managed-memories'
+            columns={memoryListColumns()}
+          />
+        }
       >
         <FilterSelect
           value={kind}
@@ -146,15 +148,16 @@ export function MemoriesTable({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[56rem]'
+          {...listTableProps(columns, 0)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              {sortHead('title', 'Memory', '')}
-              {sortHead('kind', 'Kind', 'w-[12%]')}
-              {sortHead('scope', 'Applies to', 'w-[24%]')}
-              {sortHead('by', 'Added by', 'w-[16%]')}
-              {sortHead('added', 'Added', 'w-[12%]')}
+              <ListColumnHeads
+                columns={columns}
+                sort={sortParam}
+                defaultSort='added:desc'
+                onSortChange={next => update({ sort: next })}
+              />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -164,34 +167,12 @@ export function MemoriesTable({
                 {...getClickableRowProps(() => open('memory', m.id))}
                 className={CLICKABLE_ROW_CLASS}
               >
-                <TableCell className='truncate font-medium' title={m.body}>
-                  {m.title}
-                </TableCell>
-                <TableCell>
-                  <Badge variant='outline'>
-                    {MS_MEMORY_KIND_LABELS[m.kind]}
-                  </Badge>
-                </TableCell>
-                <TableCell
-                  className='text-muted-foreground truncate'
-                  label='Applies to'
-                >
-                  {appliesTo(m) || 'Any'}
-                </TableCell>
-                <TableCell
-                  className='text-muted-foreground truncate'
-                  label='Added by'
-                >
-                  {m.createdBy}
-                </TableCell>
-                <TableCell className='text-muted-foreground' label='Added'>
-                  {formatCalendarDate(m.createdAt) ?? <EmptyValue />}
-                </TableCell>
+                <ListColumnCells columns={columns} cells={CELLS} row={m} />
               </TableRow>
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className='p-4'>
+                <TableCell colSpan={columns.span} className='p-4'>
                   <EmptyState
                     message={
                       memories.length === 0
@@ -207,4 +188,33 @@ export function MemoriesTable({
       </div>
     </>
   )
+}
+
+/** One cell per column, keyed by column id. */
+const CELLS: ListCells<MsMemory, MemoryColumnId> = {
+  title: m => (
+    <TableCell className='truncate font-medium' title={m.body}>
+      {m.title}
+    </TableCell>
+  ),
+  kind: m => (
+    <TableCell>
+      <Badge variant='outline'>{MS_MEMORY_KIND_LABELS[m.kind]}</Badge>
+    </TableCell>
+  ),
+  scope: m => (
+    <TableCell className='text-muted-foreground truncate' label='Applies to'>
+      {appliesTo(m) || 'Any'}
+    </TableCell>
+  ),
+  by: m => (
+    <TableCell className='text-muted-foreground truncate' label='Added by'>
+      {m.createdBy}
+    </TableCell>
+  ),
+  added: m => (
+    <TableCell className='text-muted-foreground' label='Added'>
+      {formatCalendarDate(m.createdAt) ?? <EmptyValue />}
+    </TableCell>
+  ),
 }

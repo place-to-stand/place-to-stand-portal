@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 
 import { TableHead } from '@placetostand/ui/table'
@@ -27,6 +27,11 @@ type SortableTableHeadProps = {
    * the sort button so clicking it doesn't sort.
    */
   help?: { label: string; content: ReactNode }
+  style?: CSSProperties
+  /** Drawn after the sort button inside the cell (a column resize handle). */
+  after?: ReactNode
+  /** A resizable column: a narrow width shortens the label, never the arrow. */
+  truncate?: boolean
 }
 
 function parseSort(value: string | undefined, fallback: SortValue) {
@@ -52,6 +57,9 @@ export function SortableTableHead({
   className,
   align = 'left',
   help,
+  style,
+  after,
+  truncate = false,
 }: SortableTableHeadProps) {
   const current = parseSort(sort, defaultSort)
   const isActive = current.field === field
@@ -111,7 +119,9 @@ export function SortableTableHead({
       {align === 'center' ? (
         <span aria-hidden className='size-3.5 shrink-0' />
       ) : null}
-      <span>{children}</span>
+      {/* In a resizable column a narrow width shortens the label, never
+          the arrow, so the arrow stays clear of the column edge. */}
+      <span className={cn(truncate && 'min-w-0 truncate')}>{children}</span>
       {showAsSorted ? (
         current.direction === 'asc' ? (
           <ArrowUp className='size-3.5 shrink-0' />
@@ -136,6 +146,7 @@ export function SortableTableHead({
           : undefined
       }
       className={cn('group/head p-0', className)}
+      style={style}
     >
       {help ? (
         // The ? sits outside the button, over its right padding, so the
@@ -149,6 +160,7 @@ export function SortableTableHead({
       ) : (
         button
       )}
+      {after}
     </TableHead>
   )
 }

@@ -1,0 +1,400 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { expectHealthy } from './helpers'
+
+/**
+ * Each person picks, orders and resizes a list's columns, saved for them and
+ * that list only (table.md, "Columns"). Changes the signed-in admin's saved
+ * layouts, so it runs only with E2E_WRITES=1, and puts each list back with
+ * Reset at the end.
+ */
+test.skip(!process.env.E2E_WRITES, 'set E2E_WRITES=1 on a throwaway database')
+test.describe.configure({ mode: 'serial' })
+test.use({ viewport: { width: 1600, height: 1000 } })
+
+/** Every list page on the column model. */
+const LISTS = [
+  '/companies',
+  '/companies/archive',
+  '/people',
+  '/people/archive',
+  '/projects',
+  '/projects/archive',
+  '/invoices',
+  '/time-logs',
+  '/hour-blocks',
+  '/submissions',
+  '/submissions/archive',
+  '/feedback',
+  '/leads/archive',
+  '/managed-services/harbor-pine',
+  '/managed-services/harbor-pine/findings',
+  '/managed-services/harbor-pine/runs',
+  '/managed-services/harbor-pine/memory',
+  '/reference/design-system',
+]
+
+const columnsButton = (page: Page) =>
+  page.locator('[data-slot=list-columns-button]').first()
+const headCell = (page: Page, label: string) =>
+  page.locator('table').first().locator('thead th', { hasText: label })
+const headLabels = (page: Page) =>
+  page
+    .locator('table')
+    .first()
+    .locator('thead th')
+    .evaluateAll(cells =>
+      cells.map(cell => (cell.textContent ?? '').trim()).filter(Boolean)
+    )
+
+/** Waits until the layout's save (debounced) has reached the server. */
+async function settle(page: Page) {
+  await page.waitForTimeout(900)
+  await page.waitForLoadState('networkidle')
+}
+
+async function openMenu(page: Page) {
+  await columnsButton(page).click()
+  await expect(page.getByRole('button', { name: 'Reset' })).toBeVisible()
+}
+
+async function resetList(page: Page) {
+  await openMenu(page)
+  const reset = page.getByRole('button', { name: 'Reset' })
+  if (await reset.isEnabled()) await reset.click()
+  await page.keyboard.press('Escape')
+  await settle(page)
+}
+
+for (const path of LISTS) {
+  test(`${path} has the Columns button and resizable heads`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    await expectHealthy(page)
+    await expect(columnsButton(page)).toBeVisible()
+    // Every column but the one that takes the rest has a grab edge (an
+    // empty list shows its empty state instead of a table).
+    if ((await page.locator('table:has(thead)').count()) === 0) return
+    const separators = page.locator('thead [role=separator]')
+    expect(await separators.count()).toBeGreaterThan(0)
+  })
+}
+
+test.describe('a saved layout', () => {
+  // Each test starts from the defaults, whatever an earlier run left.
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/companies')
+    await page.waitForLoadState('networkidle')
+    await resetList(page)
+  })
+
+  test('hiding a column shows at once and stays after a reload', async ({
+    page,
+  }) => {
+    await expect(headCell(page, 'Tags')).toHaveCount(1)
+
+    await openMenu(page)
+    await page.getByRole('checkbox', { name: 'Tags', exact: true }).click()
+    // The table changes before anything is saved.
+    await expect(headCell(page, 'Tags')).toHaveCount(0, { timeout: 500 })
+    await expect(columnsButton(page)).toHaveAccessibleName('Columns, 1 hidden')
+    // The pinned first column can't be hidden.
+    await expect(
+      page.getByRole('checkbox', { name: 'Company', exact: true })
+    ).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await settle(page)
+
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    await expect(headCell(page, 'Tags')).toHaveCount(0)
+
+    // Another list keeps its own layout.
+    await page.goto('/people')
+    await page.waitForLoadState('networkidle')
+    await expect(columnsButton(page)).toHaveAccessibleName('Columns')
+
+    await page.goto('/companies')
+    await page.waitForLoadState('networkidle')
+    await resetList(page)
+    await expect(headCell(page, 'Tags')).toHaveCount(1)
+    await page.reload()
+    await expect(headCell(page, 'Tags')).toHaveCount(1)
+  })
+
+  test('the first column resizes like the rest', async ({ page }) => {
+    const head = headCell(page, 'Company')
+    const before = (await head.boundingBox())!
+    await head.locator('[role=separator]').focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(async () => Math.round((await head.boundingBox())!.width))
+      .toBe(Math.round(before.width + 32))
+    // Its left edge stays put.
+    expect(Math.round((await head.boundingBox())!.x)).toBe(Math.round(before.x))
+    await settle(page)
+    await resetList(page)
+  })
+
+  test('a list and its archive keep their own layouts', async ({ page }) => {
+    await page.goto('/submissions')
+    await page.waitForLoadState('networkidle')
+    await resetList(page)
+    await page.goto('/submissions/archive')
+    await page.waitForLoadState('networkidle')
+    await resetList(page)
+    const archiveHeads = await headLabels(page)
+
+    await page.goto('/submissions')
+    await page.waitForLoadState('networkidle')
+    const first = (await headLabels(page)).find(
+      label => label && !['Received', 'Contact'].includes(label)
+    )!
+    await openMenu(page)
+    await page.getByRole('checkbox', { name: first, exact: true }).click()
+    await page.keyboard.press('Escape')
+    await settle(page)
+
+    await page.goto('/submissions/archive')
+    await page.waitForLoadState('networkidle')
+    expect(await headLabels(page)).toEqual(archiveHeads)
+
+    await page.goto('/submissions')
+    await page.waitForLoadState('networkidle')
+    await resetList(page)
+  })
+
+  test('dragging a header edge resizes and saves; double-click resets', async ({
+    page,
+  }) => {
+    const head = headCell(page, 'Tags')
+    const before = (await head.boundingBox())!.width
+    const leftBefore = (await head.boundingBox())!.x
+    const edge = head.locator('[role=separator]')
+    const box = (await edge.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 40, y, { steps: 4 })
+    await page.mouse.move(x + 80, y, { steps: 4 })
+    await page.mouse.up()
+    await expect
+      .poll(async () => Math.round((await head.boundingBox())!.width))
+      .toBeGreaterThanOrEqual(Math.round(before + 70))
+    // The edge stays under the pointer and the left side doesn't move: the
+    // spare room is taken from the empty column at the end.
+    const after = (await head.boundingBox())!
+    expect(Math.abs(after.x - leftBefore)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.x + after.width - (x + 80))).toBeLessThanOrEqual(4)
+    // A resize doesn't sort the column.
+    await expect(page).not.toHaveURL(/sort=tags/)
+    await settle(page)
+
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    const saved = (await headCell(page, 'Tags').boundingBox())!.width
+    expect(saved).toBeGreaterThanOrEqual(before + 70)
+
+    await headCell(page, 'Tags').locator('[role=separator]').dblclick()
+    await expect
+      .poll(async () =>
+        Math.round((await headCell(page, 'Tags').boundingBox())!.width)
+      )
+      .toBe(Math.round(before))
+    await settle(page)
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    expect(
+      Math.round((await headCell(page, 'Tags').boundingBox())!.width)
+    ).toBe(Math.round(before))
+  })
+
+  test('arrow keys resize a focused edge', async ({ page }) => {
+    const head = headCell(page, 'Tags')
+    const before = (await head.boundingBox())!.width
+    await head.locator('[role=separator]').focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(async () => Math.round((await head.boundingBox())!.width))
+      .toBe(Math.round(before + 32))
+    await settle(page)
+    await resetList(page)
+    await expect
+      .poll(async () => Math.round((await head.boundingBox())!.width))
+      .toBe(Math.round(before))
+  })
+
+  test('a narrow column shortens its label, never past its edge', async ({
+    page,
+  }) => {
+    const head = headCell(page, 'People')
+    await head.locator('[role=separator]').focus()
+    await page.keyboard.press('Home')
+    await expect
+      .poll(async () => Math.round((await head.boundingBox())!.width))
+      .toBe(56)
+    await head.hover()
+    const cell = (await head.boundingBox())!
+    const arrow = (await head.locator('svg').boundingBox())!
+    // The sort arrow keeps clear of the column edge (the cell's 8px padding).
+    expect(arrow.x + arrow.width).toBeLessThanOrEqual(cell.x + cell.width - 6)
+    expect(arrow.x).toBeGreaterThanOrEqual(cell.x)
+    await settle(page)
+    await resetList(page)
+  })
+
+  test('moving a column in the menu reorders the table', async ({ page }) => {
+    const start = await headLabels(page)
+    expect(start.indexOf('Tags')).toBeLessThan(start.indexOf('People'))
+
+    await openMenu(page)
+    // Keyboard drag: space picks the row up, arrows move it, space drops it.
+    const grip = page.getByRole('button', { name: 'Move Tags' })
+    await grip.focus()
+    await page.keyboard.press('Space')
+    // The pick-up and each step are read aloud by column name; wait for each
+    // before the next key.
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Tags is at position' })
+    ).toHaveCount(1)
+    // Down until Tags is fourth (after Billing type, Hours and People);
+    // a key pressed before the row has settled can be dropped, so press
+    // again rather than count presses.
+    const status = page
+      .getByRole('status')
+      .filter({ hasText: /^Tags is at position/ })
+    for (let i = 0; i < 8; i++) {
+      if (/position 4 of/.test((await status.textContent()) ?? '')) break
+      await page.keyboard.press('ArrowDown')
+      await page.waitForTimeout(250)
+    }
+    await expect(status).toHaveText(/position 4 of/)
+    await page.keyboard.press('Space')
+    await expect
+      .poll(async () => {
+        const labels = await headLabels(page)
+        return labels.indexOf('Tags') > labels.indexOf('People')
+      })
+      .toBe(true)
+    await page.keyboard.press('Escape')
+    await settle(page)
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    const saved = await headLabels(page)
+    expect(saved.indexOf('Tags')).toBeGreaterThan(saved.indexOf('People'))
+
+    await resetList(page)
+    expect(await headLabels(page)).toEqual(start)
+  })
+})
+
+test('the pinned first column resizes and keeps its width', async ({
+  page,
+}) => {
+  await page.goto('/hour-blocks')
+  await page.waitForLoadState('networkidle')
+  await resetList(page)
+  const head = headCell(page, 'Hours purchased')
+  const before = (await head.boundingBox())!.width
+  await head.locator('[role=separator]').focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect
+    .poll(async () => Math.round((await head.boundingBox())!.width))
+    .toBe(Math.round(before + 32))
+  await settle(page)
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  expect(Math.round((await head.boundingBox())!.width)).toBe(
+    Math.round(before + 32)
+  )
+  await resetList(page)
+  await expect
+    .poll(async () => Math.round((await head.boundingBox())!.width))
+    .toBe(Math.round(before))
+})
+
+test('a Reset made while a save is out waits for it, so it lasts', async ({
+  page,
+}) => {
+  await page.goto('/companies')
+  await page.waitForLoadState('networkidle')
+  await resetList(page)
+  // Hold the first save at the server; note when each starts and ends.
+  const log: string[] = []
+  let first = true
+  await page.route('**/api/list-views', async route => {
+    const body = route.request().postData() ?? ''
+    const name = body.includes('"settings":null') ? 'reset' : 'hide'
+    log.push(`start ${name}`)
+    if (first) {
+      first = false
+      await new Promise(resolve => setTimeout(resolve, 2500))
+    }
+    const response = await route.fetch()
+    log.push(`end ${name}`)
+    await route.fulfill({ response })
+  })
+
+  await openMenu(page)
+  await page.getByRole('checkbox', { name: 'Tags', exact: true }).click()
+  await expect.poll(() => log.join()).toBe('start hide')
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(() => log.join(), { timeout: 10_000 })
+    .toBe('start hide,end hide,start reset,end reset')
+
+  await page.unroute('**/api/list-views')
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  await expect(headCell(page, 'Tags')).toHaveCount(1)
+  await expect(columnsButton(page)).toHaveAccessibleName('Columns')
+})
+
+/** Every full-width row (group headings, empty states) spans every head. */
+async function expectSpansMatch(page: Page) {
+  const tables = page.locator('table:has(thead)')
+  for (let t = 0; t < (await tables.count()); t++) {
+    const table = tables.nth(t)
+    const heads = await table.locator('thead th').count()
+    const spans = await table
+      .locator('tbody td[colspan]')
+      .evaluateAll(cells => cells.map(cell => cell.getAttribute('colspan')))
+    for (const span of spans) expect(Number(span)).toBe(heads)
+  }
+}
+
+for (const path of [
+  '/companies',
+  '/companies/archive',
+  '/people',
+  '/projects',
+  '/invoices',
+  '/time-logs',
+  '/hour-blocks',
+  '/hour-blocks/archive',
+  '/submissions',
+  '/submissions/archive',
+  '/people/archive',
+  '/projects/archive',
+  '/invoices/archive',
+  '/leads/archive',
+  '/feedback',
+]) {
+  test(`full-width rows span the shown columns on ${path}`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    await expectSpansMatch(page)
+    await page.goto(`${path}?q=zzzz-nothing-matches`)
+    await page.waitForLoadState('networkidle')
+    await expectSpansMatch(page)
+  })
+}

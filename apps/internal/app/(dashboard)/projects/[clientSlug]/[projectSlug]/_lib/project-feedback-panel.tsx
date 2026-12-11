@@ -46,6 +46,7 @@ export async function ProjectFeedbackPanel({
           activeType={type}
           activeState={state}
           basePath={basePath}
+          showProject={false}
         />
         <FeedbackTable
           reports={reports.items}

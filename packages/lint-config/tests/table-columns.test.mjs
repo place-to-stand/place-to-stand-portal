@@ -20,6 +20,10 @@ tester.run('fixed-table-columns', pts.rules['fixed-table-columns'], {
     // Widths read through a local object.
     `const widths = { name: '', status: 'w-28' }
      ${table('<TableHead className={widths.name}>Name</TableHead><TableHead className={widths.status}>Status</TableHead>')}`,
+    // A list's own columns hold the one unsized head.
+    table(
+      "<SelectAllHead /><ListColumnHeads columns={columns} /><TableHead className='w-16 text-right'>Actions</TableHead>"
+    ),
     // Auto layout is left alone.
     "const t = <Table><TableHeader><TableRow><TableHead className='w-[20%]'>Status</TableHead></TableRow></TableHeader></Table>",
   ],
@@ -40,6 +44,20 @@ tester.run('fixed-table-columns', pts.rules['fixed-table-columns'], {
       code: `const widths = { name: 'w-[50%]', status: 'w-[20%]' }
        ${table('<TableHead className={widths.name}>Name</TableHead><TableHead className={`${widths.status} text-right`}>Actions</TableHead>')}`,
       errors: [{ messageId: 'growing' }, { messageId: 'percent' }],
+    },
+  ],
+})
+
+tester.run('list-columns', pts.rules['list-columns'], {
+  valid: [
+    "const t = <Table layout='fixed' stack><TableHeader><TableRow><ListColumnHeads columns={columns} /></TableRow></TableHeader></Table>",
+    // Not a list: no stack.
+    "const t = <Table layout='fixed'><TableHeader><TableRow><SortableTableHead field='a'>A</SortableTableHead></TableRow></TableHeader></Table>",
+  ],
+  invalid: [
+    {
+      code: "const t = <Table layout='fixed' stack><TableHeader><TableRow><SortableTableHead field='a'>A</SortableTableHead></TableRow></TableHeader></Table>",
+      errors: [{ messageId: 'hand' }],
     },
   ],
 })

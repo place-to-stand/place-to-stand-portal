@@ -1723,6 +1723,13 @@
   },
   {
     "type": "route",
+    "name": "PUT /api/list-views",
+    "file": "apps/internal/app/api/list-views/route.ts",
+    "kind": "capability",
+    "capability": "portal.sign_in"
+  },
+  {
+    "type": "route",
     "name": "GET /api/managed-services/assignee-options",
     "file": "apps/internal/app/api/managed-services/assignee-options/route.ts",
     "kind": "capability",

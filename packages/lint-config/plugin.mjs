@@ -26,6 +26,7 @@ import { clientBoundary } from './rules/layering.mjs'
 import { restrictedSyntax } from './rules/restricted-syntax.mjs'
 import { sheets } from './rules/sheets.mjs'
 import { shortcutRegistry } from './rules/shortcuts.mjs'
+import { listColumns } from './rules/list-columns.mjs'
 import { figureCellAligned, fixedTableColumns } from './rules/table-columns.mjs'
 import { useIdNotFixedId } from './rules/use-id.mjs'
 
@@ -47,6 +48,7 @@ export const pts = {
     'optimistic-filters': optimisticFilters,
     'figure-cell-aligned': figureCellAligned,
     'fixed-table-columns': fixedTableColumns,
+    'list-columns': listColumns,
     'archived-row': archivedRow,
     'use-id-not-fixed-id': useIdNotFixedId,
     'restricted-syntax': restrictedSyntax,

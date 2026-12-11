@@ -1030,6 +1030,40 @@ export const userRoleTerms = pgTable(
   ]
 )
 
+/**
+ * One person's layout of one list page: which columns show, their order and
+ * their widths. A preference, not a record: Reset (or a layout back at the
+ * defaults) deletes the row, so it has no `deletedAt`. Shape: `ListViewSettings` in the internal app's
+ * `lib/list-columns/`.
+ */
+export const userViewPreferences = pgTable(
+  'user_view_preferences',
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid('user_id').notNull(),
+    /** The list page, e.g. `companies` (`LIST_VIEWS` in the internal app). */
+    viewKey: text('view_key').notNull(),
+    settings: jsonb('settings').default({}).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  table => [
+    unique('user_view_preferences_user_view_key').on(
+      table.userId,
+      table.viewKey
+    ),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [users.id],
+      name: 'user_view_preferences_user_id_fkey',
+    }).onDelete('cascade'),
+  ]
+)
+
 export const commissionTerms = pgTable(
   'commission_terms',
   {

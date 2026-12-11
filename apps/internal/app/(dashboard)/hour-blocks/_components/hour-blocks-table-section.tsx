@@ -14,7 +14,17 @@ import {
 } from '@/components/table/record-row-action'
 import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { EmptyValue } from '@/components/table/empty-value'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import {
+  hourBlockListColumns,
+  type HourBlockColumnId,
+} from '../_lib/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { formatHours } from '@placetostand/ui/numbers'
@@ -84,6 +94,7 @@ export function HourBlocksTableSection({
   })
   const rawSort = getParam('sort')
   const sort = rawSort && isHourBlockSortValue(rawSort) ? rawSort : undefined
+  const columns = useListColumns('hour-blocks', hourBlockListColumns())
 
   return (
     <div className='overflow-hidden rounded-lg border'>
@@ -92,46 +103,17 @@ export function HourBlocksTableSection({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[42rem]'
+          {...listTableProps(columns, mode === 'archive' ? 32 + 80 : 32)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
               <SelectAllHead />
-              <SortableTableHead
-                field='hours'
+              <ListColumnHeads
+                columns={columns}
                 sort={sort}
                 defaultSort='created:desc'
                 onSortChange={next => update({ sort: next })}
-                className='w-[20%]'
-              >
-                Hours purchased
-              </SortableTableHead>
-              <SortableTableHead
-                field='client'
-                sort={sort}
-                defaultSort='created:desc'
-                onSortChange={next => update({ sort: next })}
-              >
-                Client
-              </SortableTableHead>
-              <SortableTableHead
-                field='invoice'
-                sort={sort}
-                defaultSort='created:desc'
-                onSortChange={next => update({ sort: next })}
-                className='w-[17%]'
-              >
-                Invoice #
-              </SortableTableHead>
-              <SortableTableHead
-                field='created'
-                sort={sort}
-                defaultSort='created:desc'
-                onSortChange={next => update({ sort: next })}
-                className='w-[15%]'
-              >
-                Created on
-              </SortableTableHead>
+              />
               {/* Archive is in the right-click menu and the bulk bar; only the
                   Archive tab keeps a row button (Restore). */}
               {mode === 'archive' ? (
@@ -141,7 +123,6 @@ export function HourBlocksTableSection({
           </TableHeader>
           <TableBody>
             {hourBlocks.map(block => {
-              const client = block.client
               const isArchived = Boolean(block.deleted_at)
               const isDeleting = isPending && pendingDeleteId === block.id
               const isRestoring = isPending && pendingRestoreId === block.id
@@ -190,95 +171,11 @@ export function HourBlocksTableSection({
                       id={block.id}
                       label={block.client?.name ?? 'hour block'}
                     />
-                    <TableCell label='Hours' className='text-sm'>
-                      <span className='flex w-fit items-center gap-2'>
-                        <ENTITY_ICONS.hourBlock
-                          className={cn(
-                            ENTITY_ACCENTS.hourBlock.icon,
-                            'h-4 w-4 shrink-0'
-                          )}
-                        />
-                        {formatHours(block.hours_purchased)}
-                        {block.notes ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span
-                                className='cursor-default'
-                                aria-label='Hour block notes'
-                              >
-                                <Info className='text-muted-foreground h-3.5 w-3.5' />
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent className='max-w-xs whitespace-pre-wrap'>
-                              {block.notes}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : null}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex min-w-0 items-center gap-2 text-sm'>
-                        <ENTITY_ICONS.client
-                          className={cn(
-                            ENTITY_ACCENTS.client.icon,
-                            'h-4 w-4 shrink-0'
-                          )}
-                        />
-                        {client ? (
-                          <SheetLink
-                            sheet={{ entity: 'company', id: client.company_id }}
-                            title={client.name}
-                          >
-                            {client.name}
-                          </SheetLink>
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </div>
-                      {client?.deleted_at ? (
-                        <p className='text-destructive text-xs'>
-                          Client archived
-                        </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell label='Invoice' className='text-sm'>
-                      {block.invoice_number ? (
-                        <div className='flex min-w-0 items-center gap-2'>
-                          <ENTITY_ICONS.invoice
-                            className={cn(
-                              ENTITY_ACCENTS.invoice.icon,
-                              'h-4 w-4 shrink-0'
-                            )}
-                          />
-                          {block.invoice_id ? (
-                            <SheetLink
-                              sheet={{
-                                entity: 'invoice',
-                                id: block.invoice_id,
-                              }}
-                              className={cn(
-                                'text-muted-foreground',
-                                cellLinkClass
-                              )}
-                            >
-                              {block.invoice_number}
-                            </SheetLink>
-                          ) : (
-                            <span className='text-muted-foreground truncate'>
-                              {block.invoice_number}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
-                    <TableCell
-                      label='Created'
-                      className='text-muted-foreground text-sm'
-                    >
-                      {formatTimestamp(block.created_at)}
-                    </TableCell>
+                    <ListColumnCells
+                      columns={columns}
+                      cells={CELLS}
+                      row={block}
+                    />
                     {showRestore ? (
                       <TableCell className='text-right max-md:ml-auto'>
                         <RecordRowActions>
@@ -298,7 +195,10 @@ export function HourBlocksTableSection({
             })}
             {hourBlocks.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={mode === 'archive' ? 6 : 5} className='p-4'>
+                <TableCell
+                  colSpan={columns.span + (mode === 'archive' ? 2 : 1)}
+                  className='p-4'
+                >
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>
@@ -308,4 +208,90 @@ export function HourBlocksTableSection({
       </RowSelectionProvider>
     </div>
   )
+}
+
+/** One cell per column, keyed by column id. */
+const CELLS: ListCells<HourBlockWithClient, HourBlockColumnId> = {
+  hours: block => (
+    <TableCell label='Hours' className='text-sm'>
+      <span className='flex w-fit max-w-full items-center gap-2'>
+        <ENTITY_ICONS.hourBlock
+          className={cn(ENTITY_ACCENTS.hourBlock.icon, 'h-4 w-4 shrink-0')}
+        />
+        <span className='min-w-0 truncate'>
+          {formatHours(block.hours_purchased)}
+        </span>
+        {block.notes ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span
+                className='shrink-0 cursor-default'
+                aria-label='Hour block notes'
+              >
+                <Info className='text-muted-foreground h-3.5 w-3.5' />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className='max-w-xs whitespace-pre-wrap'>
+              {block.notes}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+      </span>
+    </TableCell>
+  ),
+  client: block => (
+    <TableCell>
+      <div className='flex min-w-0 items-center gap-2 text-sm'>
+        <ENTITY_ICONS.client
+          className={cn(ENTITY_ACCENTS.client.icon, 'h-4 w-4 shrink-0')}
+        />
+        {block.client ? (
+          <SheetLink
+            sheet={{ entity: 'company', id: block.client.company_id }}
+            title={block.client.name}
+          >
+            {block.client.name}
+          </SheetLink>
+        ) : (
+          <EmptyValue />
+        )}
+      </div>
+      {block.client?.deleted_at ? (
+        <p className='text-destructive text-xs'>Client archived</p>
+      ) : null}
+    </TableCell>
+  ),
+  invoice: block => (
+    <TableCell label='Invoice' className='text-sm'>
+      {block.invoice_number ? (
+        <div className='flex min-w-0 items-center gap-2'>
+          <ENTITY_ICONS.invoice
+            className={cn(ENTITY_ACCENTS.invoice.icon, 'h-4 w-4 shrink-0')}
+          />
+          {block.invoice_id ? (
+            <SheetLink
+              sheet={{
+                entity: 'invoice',
+                id: block.invoice_id,
+              }}
+              className={cn('text-muted-foreground', cellLinkClass)}
+            >
+              {block.invoice_number}
+            </SheetLink>
+          ) : (
+            <span className='text-muted-foreground truncate'>
+              {block.invoice_number}
+            </span>
+          )}
+        </div>
+      ) : (
+        <EmptyValue />
+      )}
+    </TableCell>
+  ),
+  created: block => (
+    <TableCell label='Created' className='text-muted-foreground text-sm'>
+      {formatTimestamp(block.created_at)}
+    </TableCell>
+  ),
 }

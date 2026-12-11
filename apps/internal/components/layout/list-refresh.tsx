@@ -49,13 +49,9 @@ export function useStartRefresh(): TransitionStartFunction {
   return useContext(StartRefreshContext)
 }
 
-// Each bar starts a beat after the one before it. Negative delays start the
-// bars mid-cycle, so they move from the first frame instead of waiting.
-const BAR_DELAYS_MS = [-450, -300, -150, 0]
-
 /**
- * The spinner at a panel's top right while its data reloads: four bars
- * rising and falling in turn like a level meter, in a 36px cell the height of
+ * The spinner at a panel's top right while its data reloads: a quarter arc
+ * turning on a faint ring, in a 36px cell the height of
  * the filter fields beside it. It waits before showing and stays a moment
  * once shown (`useDelayedPresence`), fading in and out, so quick loads show
  * nothing and slow ones never blink. Nothing renders otherwise, so it takes
@@ -80,15 +76,7 @@ export function RefreshSpinner({ className }: { className?: string }) {
         className
       )}
     >
-      <span className='flex h-[18px] items-center gap-[3px]'>
-        {BAR_DELAYS_MS.map(delay => (
-          <span
-            key={delay}
-            className='h-full w-[3px] animate-[refresh-bar_0.9s_ease-in-out_infinite] rounded-full bg-current motion-reduce:animate-[refresh-bar-fade_1.8s_ease-in-out_infinite]'
-            style={{ animationDelay: `${delay}ms` }}
-          />
-        ))}
-      </span>
+      <span className='size-[22px] animate-spin rounded-full border-2 border-current/20 border-t-current [animation-duration:0.8s] motion-reduce:[animation-duration:2.4s]' />
     </span>
   )
 }

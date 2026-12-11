@@ -1,6 +1,10 @@
 'use client'
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { useViewerAccess } from '@/components/providers/viewer-access-provider'
+import { canSeePortalAccess } from '@/lib/people/portal-visibility'
+import { personListColumns } from '../_lib/list-columns'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { useListParams } from '@/hooks/use-list-params'
@@ -49,6 +53,7 @@ export function ContactsFilters({
   type,
   showTypeFilter = false,
 }: ContactsFiltersProps) {
+  const seesAccess = canSeePortalAccess(useViewerAccess().role)
   // Contacts tables paginate by offset, so `page` is the pagination key
   // cleared on every filter change (not cursor/dir).
   const { update, hasActiveFilters, reset } = useListParams({
@@ -64,6 +69,12 @@ export function ContactsFilters({
 
   return (
     <FilterBar
+      columns={
+        <ListColumnsMenu
+          view='people'
+          columns={personListColumns({ seesAccess })}
+        />
+      }
       search={
         <SearchInput
           value={search}

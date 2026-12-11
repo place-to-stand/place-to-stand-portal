@@ -3,6 +3,8 @@
 import { useCallback } from 'react'
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { landingProjectListColumns } from '../_lib/landing-list-columns'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { useListParams } from '@/hooks/use-list-params'
@@ -82,6 +84,12 @@ export function ProjectsLandingFilters({
 
   return (
     <FilterBar
+      columns={
+        <ListColumnsMenu
+          view='projects'
+          columns={landingProjectListColumns()}
+        />
+      }
       search={
         <SearchInput
           value={search}

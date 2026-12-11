@@ -66,6 +66,7 @@ export const HOUSE_RULES = {
   'pts/optimistic-filters': 'error', // and every filter control is optimistic
   'pts/figure-cell-aligned': 'error', // table.md: figures right, tabular
   'pts/fixed-table-columns': 'error', // table.md: short columns fixed, text grows
+  'pts/list-columns': 'error', // table.md: list heads come from ListColumnHeads
   'pts/archived-row': 'error', // table.md: archived rows share ARCHIVED_ROW_CLASS
 }
 
@@ -146,6 +147,9 @@ const HARD_DELETE_ALLOW = [
   // In-app notifications: messages to one person, not records. Archived ones
   // are pruned after 90 days by the weekly cron, like activity logs.
   'notifications',
+  // A person's saved list columns: a preference, not a record. Reset (or a
+  // layout back at the defaults) removes the row.
+  'userViewPreferences',
 ]
 
 /** Files that may read process.env: the env schemas, build config, scripts. */
@@ -267,6 +271,15 @@ export function nextApp({
       },
     },
     { files: ENV_READERS, rules: { 'pts/env-through-schema': 'off' } },
+    {
+      // table.md "Columns": short settings tables (products, tax rates) and
+      // the design system's specimen keep their own heads.
+      files: [
+        'app/(dashboard)/settings/**',
+        'app/(dashboard)/reference/design-system/**',
+      ],
+      rules: { 'pts/list-columns': 'off' },
+    },
     {
       // The registry's own matcher is the one place that reads the modifiers.
       files: ['lib/keyboard/**'],

@@ -1121,6 +1121,13 @@
       "when": 1796928295506,
       "tag": "0160_must_reset_password_app_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1796936280093,
+      "tag": "0161_user_view_preferences",
+      "breakpoints": true
     }
   ]
 }
