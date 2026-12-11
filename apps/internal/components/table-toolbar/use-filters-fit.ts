@@ -11,7 +11,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 const RESET_ROOM_PX = 72
 const SPINNER_ROOM_PX = 36
 /** Beside a Columns button the spinner is narrower (filter-bar.tsx). */
-const SPINNER_BY_COLUMNS_PX = 26
+const SPINNER_BY_COLUMNS_PX = 34
 
 /** Elements laid out by `el`'s flex row, looking through `display: contents`. */
 function flexItems(el: Element): Element[] {

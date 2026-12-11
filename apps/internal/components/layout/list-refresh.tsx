@@ -49,15 +49,15 @@ export function useStartRefresh(): TransitionStartFunction {
   return useContext(StartRefreshContext)
 }
 
-// Eight dots on a 7px radius, each lit 0.12s after the one before it.
+// Eight dots on an 8.5px radius, each lit 0.12s after the one before it.
 // Negative delays start mid-cycle, so the ring moves from the first frame.
 const DOT_COUNT = 8
 const DOT_STEP_S = 0.12
 const DOTS = Array.from({ length: DOT_COUNT }, (_, i) => {
   const angle = (i / DOT_COUNT) * 2 * Math.PI
   return {
-    x: (Math.sin(angle) * 7).toFixed(2),
-    y: (-Math.cos(angle) * 7).toFixed(2),
+    x: (Math.sin(angle) * 8.5).toFixed(2),
+    y: (-Math.cos(angle) * 8.5).toFixed(2),
     delay: ((i - DOT_COUNT) * DOT_STEP_S).toFixed(2),
   }
 })
@@ -89,11 +89,11 @@ export function RefreshSpinner({ className }: { className?: string }) {
         className
       )}
     >
-      <span className='relative size-[18px]'>
+      <span className='relative size-[22px]'>
         {DOTS.map(dot => (
           <span
             key={dot.delay}
-            className='absolute top-1/2 left-1/2 -m-[1.5px] size-[3px] animate-[refresh-dot_0.96s_linear_infinite] rounded-full bg-current opacity-20 motion-reduce:animate-[refresh-dot_2.4s_linear_infinite]'
+            className='absolute top-1/2 left-1/2 -m-[1.75px] size-[3.5px] animate-[refresh-dot_0.96s_linear_infinite] rounded-full bg-current opacity-20 motion-reduce:animate-[refresh-dot_2.4s_linear_infinite]'
             style={{
               transform: `translate(${dot.x}px, ${dot.y}px)`,
               animationDelay: `${dot.delay}s`,

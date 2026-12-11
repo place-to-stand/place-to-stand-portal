@@ -140,7 +140,7 @@ export function FilterBar({
           >
             {/* Beside the Columns button while the list reloads, in the
                 room the bar keeps for it, so the button doesn't move. */}
-            <RefreshSpinner className='absolute top-0 right-full mr-2 w-[18px]' />
+            <RefreshSpinner className='absolute top-0 right-full mr-3 w-[22px]' />
             {columns}
           </div>
         ) : (
