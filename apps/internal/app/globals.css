@@ -23,15 +23,3 @@
     scrollbar-gutter: stable;
   }
 }
-
-/* The list refresh spinner (components/layout/list-refresh.tsx): eight dots
-   round a circle, each fading after it lights, so the light runs round. It
-   only changes opacity, so reduced motion just slows it. */
-@keyframes refresh-dot {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.2;
-  }
-}

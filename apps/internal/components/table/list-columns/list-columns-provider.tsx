@@ -48,34 +48,62 @@ type ListColumnsContextValue = {
 
 const ListColumnsContext = createContext<ListColumnsContextValue | null>(null)
 
+/** One list's save state: the change waiting to go, and whether one is out. */
+type SaveSlot = {
+  timer?: ReturnType<typeof setTimeout>
+  /** Present while a change waits; `null` is a Reset. */
+  next?: ListViewSettings | null
+  sending: boolean
+}
+
 /**
  * Holds the signed-in person's list layouts for the whole dashboard. The
  * layout reads them on the server, so a list draws with the person's columns
- * on first paint. Changes show at once and save in the background.
+ * on first paint. Changes show at once and save in the background, one save
+ * per list at a time, so an older layout can't land after a newer one.
+ * `initial` is null when they couldn't be read: lists show their defaults,
+ * changes still show, and nothing is saved over the layout we couldn't see.
  */
 export function ListColumnsProvider({
   initial,
   children,
 }: {
-  initial: Record<string, ListViewSettings>
+  initial: Record<string, ListViewSettings> | null
   children: ReactNode
 }) {
-  const [settings, setSettings] =
-    useState<Record<string, ListViewSettings | undefined>>(initial)
+  const [settings, setSettings] = useState<
+    Record<string, ListViewSettings | undefined>
+  >(initial ?? {})
+  const canSave = initial !== null
+  const warnedUnsaved = useRef(false)
   const { toast } = useToast()
-  const pending = useRef(
-    new Map<
-      ListViewKey,
-      { timer: ReturnType<typeof setTimeout>; next: ListViewSettings | null }
-    >()
-  )
+  const slots = useRef(new Map<ListViewKey, SaveSlot>())
 
-  const flush = (view: ListViewKey) => {
-    const entry = pending.current.get(view)
-    if (!entry) return
-    clearTimeout(entry.timer)
-    pending.current.delete(view)
-    void saveListView(view, entry.next).then(error => {
+  const slotFor = (view: ListViewKey) => {
+    let slot = slots.current.get(view)
+    if (!slot) {
+      slot = { sending: false }
+      slots.current.set(view, slot)
+    }
+    return slot
+  }
+
+  /**
+   * Sends the change waiting for `view`, unless a save for it is still out:
+   * then it goes when that one returns. `force` (the page closing) sends it
+   * now, since a save queued behind another would never leave.
+   */
+  const flush = (view: ListViewKey, force = false) => {
+    const slot = slots.current.get(view)
+    if (!slot || slot.next === undefined) return
+    clearTimeout(slot.timer)
+    slot.timer = undefined
+    if (slot.sending && !force) return
+    const next = slot.next
+    slot.next = undefined
+    slot.sending = true
+    void saveListView(view, next).then(error => {
+      slot.sending = false
       if (error) {
         toast({
           variant: 'destructive',
@@ -83,14 +111,16 @@ export function ListColumnsProvider({
           description: error,
         })
       }
+      // A change made while this one was out goes now.
+      if (slot.next !== undefined && slot.timer === undefined) flush(view)
     })
   }
 
   // Leaving the page (or the tab) saves what's waiting instead of dropping it.
   useEffect(() => {
-    const map = pending.current
+    const map = slots.current
     const flushAll = () => {
-      for (const view of [...map.keys()]) flush(view)
+      for (const view of [...map.keys()]) flush(view, true)
     }
     window.addEventListener('pagehide', flushAll)
     return () => {
@@ -103,12 +133,25 @@ export function ListColumnsProvider({
 
   const change = (view: ListViewKey, next: ListViewSettings | null) => {
     setSettings(current => ({ ...current, [view]: next ?? undefined }))
-    const previous = pending.current.get(view)
-    if (previous) clearTimeout(previous.timer)
-    pending.current.set(view, {
-      next,
-      timer: setTimeout(() => flush(view), SAVE_DELAY_MS),
-    })
+    if (!canSave) {
+      if (!warnedUnsaved.current) {
+        warnedUnsaved.current = true
+        toast({
+          variant: 'destructive',
+          title: "Your columns won't be saved",
+          description:
+            "Your saved columns couldn't be loaded. Reload the page to try again.",
+        })
+      }
+      return
+    }
+    const slot = slotFor(view)
+    clearTimeout(slot.timer)
+    slot.next = next
+    slot.timer = setTimeout(() => {
+      slot.timer = undefined
+      flush(view)
+    }, SAVE_DELAY_MS)
   }
 
   const value: ListColumnsContextValue = {

@@ -60,8 +60,11 @@ export function useListColumns<Id extends string>(
     const visibility = keep(saved?.visibility)
     const widths = keep(saved?.widths)
     for (const column of next) {
-      if (column.pinned) continue
-      if (column.visible === Boolean(column.hiddenByDefault)) {
+      // A pinned column always shows, but its width is the person's.
+      if (
+        !column.pinned &&
+        column.visible === Boolean(column.hiddenByDefault)
+      ) {
         visibility[column.id] = column.visible
       }
       if (column.resized && column.currentWidth !== undefined) {
@@ -100,7 +103,10 @@ export function useListColumns<Id extends string>(
               : {
                   ...column,
                   currentWidth: clampColumnWidth(column, width),
-                  resized: true,
+                  // Dragged back to the default width is no change at all.
+                  resized:
+                    clampColumnWidth(column, width) !==
+                    clampColumnWidth(column, column.width),
                 }
         )
       ),

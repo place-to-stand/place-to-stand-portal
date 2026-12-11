@@ -107,7 +107,13 @@ export function listTableProps(
 ): { style: CSSProperties; className: string } {
   return {
     style: { [MIN_WIDTH_VAR]: `${columns.minWidth(extra)}px` } as CSSProperties,
-    className: 'md:min-w-(--list-min-width)',
+    // A column dragged narrower than its content clips it at the edge
+    // instead of painting over the next column; the margin keeps focus
+    // rings whole.
+    className: cn(
+      'md:min-w-(--list-min-width)',
+      'md:[&_td,&_th]:overflow-clip md:[&_td,&_th]:[overflow-clip-margin:4px]'
+    ),
   }
 }
 
@@ -176,6 +182,15 @@ function ColumnResizeHandle({
         : event.key === 'ArrowLeft'
           ? -KEY_STEP
           : 0
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      onCommit(
+        event.key === 'Home'
+          ? clampColumnWidth(column, 0)
+          : clampColumnWidth(column, MAX_COLUMN_WIDTH)
+      )
+      return
+    }
     if (!step) return
     event.preventDefault()
     onCommit(clampColumnWidth(column, start + step))
@@ -192,6 +207,7 @@ function ColumnResizeHandle({
       aria-valuenow={start}
       aria-valuemin={clampColumnWidth(column, 0)}
       aria-valuemax={MAX_COLUMN_WIDTH}
+      aria-valuetext={`${start} pixels wide`}
       // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-tabindex -- the window splitter takes focus
       tabIndex={0}
       title='Drag to resize. Double-click for the default width.'

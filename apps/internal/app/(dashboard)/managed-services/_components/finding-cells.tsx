@@ -48,12 +48,12 @@ export const FINDING_CELLS: ListCells<MsFindingRow, FindingColumnId> = {
     </TableCell>
   ),
   seen: f => (
-    <TableCell className='text-right tabular-nums' label='Runs'>
+    <TableCell className='text-right tabular-nums md:pr-4' label='Runs'>
       {f.timesSeen}
     </TableCell>
   ),
   last: f => (
-    <TableCell className='text-muted-foreground md:pl-4' label='Last seen'>
+    <TableCell className='text-muted-foreground' label='Last seen'>
       {f.lastSeenAt ? formatRelativeTime(f.lastSeenAt) : <EmptyValue />}
     </TableCell>
   ),

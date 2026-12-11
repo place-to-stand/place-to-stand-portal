@@ -194,7 +194,7 @@ export function InvoicesTableSection({
   const cells = invoiceCells({ onRefresh })
   // The same send, mark sent, revert and void the invoice sheet runs.
   const statusActions = useInvoiceStatusActions({
-    linkHint: 'Copy the public link from the Share link column.',
+    linkHint: 'Open the invoice to copy its public link.',
   })
 
   return (
@@ -406,12 +406,12 @@ function invoiceCells({
       </TableCell>
     ),
     total: invoice => (
-      <TableCell className='text-right text-sm tabular-nums'>
+      <TableCell className='text-right text-sm tabular-nums md:pr-4'>
         {formatCurrency(invoice.total)}
       </TableCell>
     ),
     hours: invoice => (
-      <TableCell label='Hours' className='md:pl-4'>
+      <TableCell label='Hours'>
         <InvoiceHourBlocksCell hourBlocks={invoice.hour_blocks ?? []} />
       </TableCell>
     ),

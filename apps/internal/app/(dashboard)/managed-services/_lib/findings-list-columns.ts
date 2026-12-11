@@ -19,13 +19,16 @@ export function findingListColumns() {
     { id: 'result', label: 'Result', sort: 'result', width: 112 },
     { id: 'status', label: 'Status', sort: 'status', width: 136 },
     { id: 'task', label: 'Task', sort: 'task', width: 176 },
-    { id: 'seen', label: 'Runs', sort: 'seen', width: 72, align: 'right' },
+    // The right padding keeps the count clear of the next column, wherever
+    // the person moves either.
     {
-      id: 'last',
-      label: 'Last seen',
-      sort: 'last',
-      width: 128,
-      headClassName: 'pl-2',
+      id: 'seen',
+      label: 'Runs',
+      sort: 'seen',
+      width: 80,
+      align: 'right',
+      headClassName: 'md:pr-2',
     },
+    { id: 'last', label: 'Last seen', sort: 'last', width: 128 },
   ])
 }

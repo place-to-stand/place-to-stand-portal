@@ -136,11 +136,15 @@ export function FilterBar({
         {columns ? (
           <div
             data-slot='filter-bar-columns'
-            className={cn('relative flex shrink-0', !aside && 'ml-auto')}
+            // The left padding is the spinner's room (22px, 12px from the
+            // button), kept always so the bar never moves when it shows and
+            // it never covers an aside.
+            className={cn(
+              'relative flex shrink-0 pl-[34px]',
+              !aside && 'ml-auto'
+            )}
           >
-            {/* Beside the Columns button while the list reloads, in the
-                room the bar keeps for it, so the button doesn't move. */}
-            <RefreshSpinner className='absolute top-0 right-full mr-3 w-[22px]' />
+            <RefreshSpinner className='absolute top-0 left-0 w-[22px]' />
             {columns}
           </div>
         ) : (

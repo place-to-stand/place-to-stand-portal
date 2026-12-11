@@ -267,6 +267,70 @@ test.describe('a saved layout', () => {
   })
 })
 
+test('the pinned first column resizes and keeps its width', async ({
+  page,
+}) => {
+  await page.goto('/hour-blocks')
+  await page.waitForLoadState('networkidle')
+  await resetList(page)
+  const head = headCell(page, 'Hours purchased')
+  const before = (await head.boundingBox())!.width
+  await head.locator('[role=separator]').focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect
+    .poll(async () => Math.round((await head.boundingBox())!.width))
+    .toBe(Math.round(before + 32))
+  await settle(page)
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  expect(Math.round((await head.boundingBox())!.width)).toBe(
+    Math.round(before + 32)
+  )
+  await resetList(page)
+  await expect
+    .poll(async () => Math.round((await head.boundingBox())!.width))
+    .toBe(Math.round(before))
+})
+
+test('a Reset made while a save is out waits for it, so it lasts', async ({
+  page,
+}) => {
+  await page.goto('/companies')
+  await page.waitForLoadState('networkidle')
+  await resetList(page)
+  // Hold the first save at the server; note when each starts and ends.
+  const log: string[] = []
+  let first = true
+  await page.route('**/api/list-views', async route => {
+    const body = route.request().postData() ?? ''
+    const name = body.includes('"settings":null') ? 'reset' : 'hide'
+    log.push(`start ${name}`)
+    if (first) {
+      first = false
+      await new Promise(resolve => setTimeout(resolve, 2500))
+    }
+    const response = await route.fetch()
+    log.push(`end ${name}`)
+    await route.fulfill({ response })
+  })
+
+  await openMenu(page)
+  await page.getByRole('checkbox', { name: 'Tags', exact: true }).click()
+  await expect.poll(() => log.join()).toBe('start hide')
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await page.keyboard.press('Escape')
+  await expect
+    .poll(() => log.join(), { timeout: 10_000 })
+    .toBe('start hide,end hide,start reset,end reset')
+
+  await page.unroute('**/api/list-views')
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  await expect(headCell(page, 'Tags')).toHaveCount(1)
+  await expect(columnsButton(page)).toHaveAccessibleName('Columns')
+})
+
 /** Every full-width row (group headings, empty states) spans every head. */
 async function expectSpansMatch(page: Page) {
   const tables = page.locator('table:has(thead)')

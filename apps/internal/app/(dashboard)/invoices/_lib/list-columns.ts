@@ -23,16 +23,17 @@ export function invoiceListColumns() {
     },
     { id: 'client', label: 'Client', sort: 'client' },
     { id: 'status', label: 'Status', sort: 'status', width: 104 },
-    { id: 'total', label: 'Total', sort: 'total', width: 112, align: 'right' },
-    // pl-2 lines the label up with the cells' md:pl-4, clear of the
-    // right-aligned Total.
+    // The right padding keeps the amount clear of the next column, wherever
+    // the person moves either.
     {
-      id: 'hours',
-      label: 'Hours',
-      sort: 'hours',
-      width: 104,
-      headClassName: 'pl-2',
+      id: 'total',
+      label: 'Total',
+      sort: 'total',
+      width: 112,
+      align: 'right',
+      headClassName: 'md:pr-2',
     },
+    { id: 'hours', label: 'Hours', sort: 'hours', width: 104 },
     { id: 'issued', label: 'Issued', sort: 'issued', width: 120 },
     { id: 'share', label: 'Share link', sort: 'share', width: 168 },
   ])

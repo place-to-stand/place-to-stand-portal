@@ -33,11 +33,12 @@ export default async function DashboardLayout({
   const staffWithPhotosPromise = listStaffWithPhotos()
   const businessPromise = getBusinessIdentity()
   // The person's list columns, so lists draw with them on first paint. A
-  // failed read (or a database the migration hasn't reached) means defaults.
+  // failed read (or a database the migration hasn't reached) is null: lists
+  // show their defaults and nothing is saved over the layout we couldn't read.
   const listViewsPromise = fetchListViewSettings(user.id).catch(
     (error: unknown) => {
       console.error('Failed to read list column settings', error)
-      return {}
+      return null
     }
   )
   // Send feedback is extra: a failed read hides it, never the page.
