@@ -229,6 +229,25 @@ test.describe('a saved layout', () => {
       .toBe(Math.round(before))
   })
 
+  test('a narrow column shortens its label, never past its edge', async ({
+    page,
+  }) => {
+    const head = headCell(page, 'People')
+    await head.locator('[role=separator]').focus()
+    await page.keyboard.press('Home')
+    await expect
+      .poll(async () => Math.round((await head.boundingBox())!.width))
+      .toBe(56)
+    await head.hover()
+    const cell = (await head.boundingBox())!
+    const arrow = (await head.locator('svg').boundingBox())!
+    // The sort arrow keeps clear of the column edge (the cell's 8px padding).
+    expect(arrow.x + arrow.width).toBeLessThanOrEqual(cell.x + cell.width - 6)
+    expect(arrow.x).toBeGreaterThanOrEqual(cell.x)
+    await settle(page)
+    await resetList(page)
+  })
+
   test('moving a column in the menu reorders the table', async ({ page }) => {
     const start = await headLabels(page)
     expect(start.indexOf('Tags')).toBeLessThan(start.indexOf('People'))

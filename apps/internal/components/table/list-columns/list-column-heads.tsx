@@ -69,6 +69,7 @@ export function ListColumnHeads<Id extends string>({
           className={className}
           style={style}
           after={handle}
+          truncate
         >
           {headContent?.[column.id] ?? column.label}
         </SortableTableHead>
@@ -84,7 +85,9 @@ export function ListColumnHeads<Id extends string>({
           column.align === 'right' && 'text-right'
         )}
       >
-        {headContent?.[column.id] ?? column.label}
+        <span className='block truncate'>
+          {headContent?.[column.id] ?? column.label}
+        </span>
         {handle}
       </TableHead>
     )
@@ -111,12 +114,15 @@ export function listTableProps(
 ): { style: CSSProperties; className: string } {
   return {
     style: { [MIN_WIDTH_VAR]: `${columns.minWidth(extra)}px` } as CSSProperties,
-    // A column dragged narrower than its content clips it at the edge
+    // A column dragged narrower than its content ends its text in "…"
     // instead of painting over the next column; the margin keeps focus
-    // rings whole.
+    // rings whole. Text inside a cell's own row of icon and text truncates
+    // through `truncate` on that span; badges may shrink and end in "…".
     className: cn(
       'md:min-w-(--list-min-width)',
-      'md:[&_td,&_th]:overflow-clip md:[&_td,&_th]:[overflow-clip-margin:4px]'
+      'md:[&_td,&_th]:overflow-clip md:[&_td,&_th]:[overflow-clip-margin:4px]',
+      'md:[&_td]:text-ellipsis md:[&_td]:whitespace-nowrap md:[&_td>*]:max-w-full',
+      'md:[&_td_[data-slot=badge]]:shrink'
     ),
   }
 }

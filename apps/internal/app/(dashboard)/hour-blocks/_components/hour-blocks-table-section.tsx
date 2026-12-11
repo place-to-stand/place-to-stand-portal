@@ -214,15 +214,20 @@ export function HourBlocksTableSection({
 const CELLS: ListCells<HourBlockWithClient, HourBlockColumnId> = {
   hours: block => (
     <TableCell label='Hours' className='text-sm'>
-      <span className='flex w-fit items-center gap-2'>
+      <span className='flex w-fit max-w-full items-center gap-2'>
         <ENTITY_ICONS.hourBlock
           className={cn(ENTITY_ACCENTS.hourBlock.icon, 'h-4 w-4 shrink-0')}
         />
-        {formatHours(block.hours_purchased)}
+        <span className='min-w-0 truncate'>
+          {formatHours(block.hours_purchased)}
+        </span>
         {block.notes ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className='cursor-default' aria-label='Hour block notes'>
+              <span
+                className='shrink-0 cursor-default'
+                aria-label='Hour block notes'
+              >
                 <Info className='text-muted-foreground h-3.5 w-3.5' />
               </span>
             </TooltipTrigger>

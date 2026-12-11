@@ -24,6 +24,8 @@ type SortableTableHeadProps = {
   style?: CSSProperties
   /** Drawn after the sort button inside the cell (a column resize handle). */
   after?: ReactNode
+  /** A resizable column: a narrow width shortens the label, never the arrow. */
+  truncate?: boolean
 }
 
 function parseSort(value: string | undefined, fallback: SortValue) {
@@ -50,6 +52,7 @@ export function SortableTableHead({
   align = 'left',
   style,
   after,
+  truncate = false,
 }: SortableTableHeadProps) {
   const current = parseSort(sort, defaultSort)
   const isActive = current.field === field
@@ -120,7 +123,9 @@ export function SortableTableHead({
         {align === 'center' ? (
           <span aria-hidden className='size-3.5 shrink-0' />
         ) : null}
-        <span>{children}</span>
+        {/* In a resizable column a narrow width shortens the label, never
+            the arrow, so the arrow stays clear of the column edge. */}
+        <span className={cn(truncate && 'min-w-0 truncate')}>{children}</span>
         {showAsSorted ? (
           current.direction === 'asc' ? (
             <ArrowUp className='size-3.5 shrink-0' />

@@ -316,21 +316,24 @@ function companyCells({
     hours: company => (
       <TableCell label='Hours' className='text-sm tabular-nums'>
         {company.hours ? (
-          <span className='flex w-fit items-center gap-1.5 whitespace-nowrap'>
+          <span className='flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap'>
             <ENTITY_ICONS.timeLog
               className={cn(ENTITY_ACCENTS.timeLog.icon, 'size-4 shrink-0')}
               aria-hidden
             />
-            <span
-              className={cn(
-                'font-medium',
-                BALANCE_TONE_CLASS[balanceTone(company.hours.remaining)]
-              )}
-            >
-              {formatHours(company.hours.remaining)} left
-            </span>
-            <span className='text-muted-foreground'>
-              ({formatHours(company.hours.purchased)} total)
+            {/* One line of text, so a narrow column ends it in "…". */}
+            <span className='min-w-0 truncate'>
+              <span
+                className={cn(
+                  'font-medium',
+                  BALANCE_TONE_CLASS[balanceTone(company.hours.remaining)]
+                )}
+              >
+                {formatHours(company.hours.remaining)} left
+              </span>{' '}
+              <span className='text-muted-foreground'>
+                ({formatHours(company.hours.purchased)} total)
+              </span>
             </span>
           </span>
         ) : (

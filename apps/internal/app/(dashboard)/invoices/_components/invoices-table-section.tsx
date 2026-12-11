@@ -115,9 +115,14 @@ function ShareLinkCell({
   if (invoice.status === 'DRAFT') {
     return (
       <>
-        <Button size='xs' variant='outline' onClick={() => setSendOpen(true)}>
+        <Button
+          size='xs'
+          variant='outline'
+          className='max-w-full'
+          onClick={() => setSendOpen(true)}
+        >
           <Mail />
-          Send
+          <span className='min-w-0 truncate'>Send</span>
         </Button>
         <InvoiceEmailDialog
           invoiceId={invoice.id}
@@ -358,13 +363,13 @@ function invoiceCells({
   return {
     number: invoice => (
       <TableCell className='text-sm font-medium'>
-        <div className='flex items-center gap-2'>
+        <div className='flex min-w-0 items-center gap-2'>
           <ENTITY_ICONS.invoice
             aria-hidden
             className={cn('h-4 w-4 shrink-0', ENTITY_ACCENTS.invoice.icon)}
           />
           {invoice.invoice_number ? (
-            invoice.invoice_number
+            <span className='min-w-0 truncate'>{invoice.invoice_number}</span>
           ) : (
             <Badge variant='secondary'>Draft</Badge>
           )}

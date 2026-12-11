@@ -334,10 +334,10 @@ function personCells(): ListCells<ContactsTableContact, PersonColumnId> {
         {contact.phone ? (
           <a
             href={`tel:${contact.phone}`}
-            className='hover:text-foreground inline-flex items-center gap-1.5 transition'
+            className='hover:text-foreground inline-flex max-w-full items-center gap-1.5 transition'
           >
-            <Phone className='h-3 w-3' />
-            {contact.phone}
+            <Phone className='h-3 w-3 shrink-0' />
+            <span className='min-w-0 truncate'>{contact.phone}</span>
           </a>
         ) : (
           <EmptyValue />
