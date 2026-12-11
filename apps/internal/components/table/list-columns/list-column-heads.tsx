@@ -42,11 +42,14 @@ type SortProps = {
 export function ListColumnHeads<Id extends string>({
   columns,
   headContent,
+  headHelp,
   ...sortProps
 }: {
   columns: ListColumnsState<Id>
   /** A header drawn as more than its label (a help button beside it). */
   headContent?: Partial<Record<Id, ReactNode>>
+  /** A sortable header's ? beside its sort button (`SortableTableHead` help). */
+  headHelp?: Partial<Record<Id, { label: string; content: ReactNode }>>
 } & Partial<SortProps>) {
   const heads = columns.visible.map(column => {
     const style: CSSProperties = { width: column.currentWidth }
@@ -69,6 +72,7 @@ export function ListColumnHeads<Id extends string>({
           className={className}
           style={style}
           after={handle}
+          help={headHelp?.[column.id]}
           truncate
         >
           {headContent?.[column.id] ?? column.label}

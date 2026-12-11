@@ -99,6 +99,33 @@ export const MS_SERVICE_STATE_LABELS: Record<MsServiceState, string> = {
 const num = (v: unknown) =>
   typeof v === 'number' && Number.isFinite(v) ? v : 0
 
+/**
+ * The repos a run couldn't scan at all (the runner's clone failed), from
+ * its coverage gaps: "not scanned: …".
+ */
+export function msUnscannedRepos(health: MsRunHealth | null): string[] {
+  return (health?.coverage?.gaps ?? [])
+    .filter(g => g.reason.startsWith('not scanned'))
+    .map(g => g.label)
+}
+
+/**
+ * Under a report's area cards, for an area whose services couldn't all be
+ * reached: what wasn't checked, without restating its rating (findings can
+ * make it worse than the Yellow this alone gives).
+ */
+export function msUnreachableNote(
+  area: { area: string; unreachable: string[] },
+  label: string,
+  unscanned: string[]
+) {
+  const repos =
+    area.area === 'code' && area.unreachable.includes('GitHub') ? unscanned : []
+  return repos.length
+    ? `${label}: GitHub couldn’t reach ${repos.join(', ')}, so ${repos.length === 1 ? 'it wasn’t' : 'they weren’t'} scanned.`
+    : `${label}: ${area.unreachable.join(' and ')} couldn’t be reached, so part of it wasn’t checked.`
+}
+
 /** How a run itself went, from its stored `run_health`; null when absent. */
 export function msRunHealthOf(value: unknown): MsRunHealth | null {
   if (!isObject(value)) return null

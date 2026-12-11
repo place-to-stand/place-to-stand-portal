@@ -24,3 +24,14 @@ export function ReportGaps({
     </span>
   )
 }
+
+/** The Gaps column's ? : about the run's health, not its findings. */
+export const GAPS_HELP = {
+  label: 'Gaps',
+  content: (
+    <p>
+      How the run went, not what it found: checks that didn’t finish and code it
+      couldn’t review.
+    </p>
+  ),
+}

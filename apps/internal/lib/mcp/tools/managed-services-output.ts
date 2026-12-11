@@ -87,7 +87,11 @@ export function contractDetail(client: ManagedClient, setup: MsContractSetup) {
       const c = byService.get(service)
       return {
         service: MS_SERVICES[service].label,
-        state: msServiceState(c, needed.includes(service)),
+        state: msServiceState(
+          c,
+          needed.includes(service),
+          setup.targetsChangedAt[service]
+        ),
         tokenSavedAt: iso(c?.tokenSavedAt),
         replaceBy: c ? msTokenReplaceBy(c.tokenSavedAt).toISOString() : null,
         replace: c ? msTokenDue(c.tokenSavedAt) : null,

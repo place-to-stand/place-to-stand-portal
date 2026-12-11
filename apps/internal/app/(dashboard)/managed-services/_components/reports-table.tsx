@@ -59,7 +59,7 @@ import {
 import { sortRows } from '@/lib/table/sort-rows'
 
 import { progressCells, reportInProgress } from './report-progress-cells'
-import { ReportGaps } from './report-gaps'
+import { GAPS_HELP, ReportGaps } from './report-gaps'
 import { ReportStateHelp } from './report-state-help'
 
 const SORT_FIELDS = [
@@ -210,6 +210,7 @@ export function ReportsTable({
                 sort={sortParam}
                 defaultSort='date:desc'
                 onSortChange={next => update({ sort: next })}
+                headHelp={{ gaps: GAPS_HELP }}
                 headContent={{
                   state: (
                     <span className='inline-flex items-center gap-1.5'>
@@ -295,7 +296,7 @@ const CELLS: ListCells<MsRunRow, ReportColumnId> = {
     </TableCell>
   ),
   gaps: r => (
-    <TableCell className='text-right' label='Gaps'>
+    <TableCell className='md:text-center' label='Gaps'>
       <ReportGaps gaps={r.gaps} />
     </TableCell>
   ),

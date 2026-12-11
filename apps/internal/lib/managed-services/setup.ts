@@ -4,6 +4,7 @@ import {
   MS_TOKEN_LIFETIME_DAYS,
   type MsService,
 } from './services'
+import type { MsReachProblem } from './reach'
 import type { MsApp, MsRunStatus } from './types'
 
 /**
@@ -32,6 +33,14 @@ export type MsContractSetup = {
   acceptedRiskDays: number
   apps: MsApp[]
   connections: MsConnection[]
+  /**
+   * When each service's targets last changed: a project added to the
+   * contract, or a link (repo, Vercel, Supabase, PostHog) added to one. A
+   * test from before then no longer speaks for every target.
+   */
+  targetsChangedAt: Partial<Record<MsService, string>>
+  /** What the latest completed run couldn't reach (empty when nothing). */
+  reach: { runAt: string | null; problems: MsReachProblem[] }
   schedules: number
   /** The latest full report, a candidate baseline. */
   latestReport: {
@@ -55,17 +64,73 @@ export function msNeededServices(apps: readonly MsApp[]): MsService[] {
 export type MsServiceState =
   | 'connected'
   | 'failing'
+  | 'stale'
   | 'untested'
   | 'missing'
   | 'unused'
 
+const time = (at: string) => Date.parse(at)
+
+/**
+ * A service's token state. `stale`: it passed, but before its targets last
+ * changed (`changedAt`), so it hasn't been tried on all of them.
+ */
 export function msServiceState(
   connection: MsConnection | undefined,
-  needed: boolean
+  needed: boolean,
+  changedAt?: string | null
 ): MsServiceState {
   if (!connection) return needed ? 'missing' : 'unused'
   if (connection.testError) return 'failing'
-  return connection.testedAt ? 'connected' : 'untested'
+  if (!connection.testedAt) return 'untested'
+  return changedAt && time(changedAt) > time(connection.testedAt)
+    ? 'stale'
+    : 'connected'
+}
+
+type Stamped = { createdAt: string; updatedAt: string }
+
+/**
+ * When each service's targets last changed, from the contract's live
+ * project rows and their live links: a target counts from when both its
+ * project joined the contract and the link was made (or restored). PostHog
+ * projects live on the contract's project row, so its update counts.
+ */
+export function msTargetsChangedAt(
+  apps: readonly (Stamped & { projectId: string; posthog: unknown })[],
+  repos: readonly (Stamped & { projectId: string })[],
+  links: readonly (Stamped & { projectId: string; provider: string })[]
+): Partial<Record<MsService, string>> {
+  const out: Partial<Record<MsService, string>> = {}
+  const bump = (service: MsService, ...at: string[]) => {
+    for (const a of at) {
+      const prev = out[service]
+      if (!prev || time(a) > time(prev)) out[service] = a
+    }
+  }
+  const added = new Map(apps.map(a => [a.projectId, a.createdAt]))
+  for (const a of apps) {
+    if (Array.isArray(a.posthog) && a.posthog.length) {
+      bump('POSTHOG', a.createdAt, a.updatedAt)
+    }
+  }
+  const linked = (
+    service: MsService,
+    rows: readonly (Stamped & { projectId: string })[]
+  ) => {
+    for (const r of rows) {
+      const joined = added.get(r.projectId)
+      if (joined) bump(service, joined, r.createdAt, r.updatedAt)
+    }
+  }
+  linked('GITHUB', repos)
+  for (const s of ['VERCEL', 'SUPABASE'] as const) {
+    linked(
+      s,
+      links.filter(l => l.provider === s)
+    )
+  }
+  return out
 }
 
 /** Vercel teams the projects span: the runner reads one team per client. */
@@ -85,7 +150,9 @@ export function msSetupSteps(setup: MsContractSetup): MsSetupStep[] {
   const needed = msNeededServices(setup.apps)
   const byService = new Map(setup.connections.map(c => [c.service, c]))
   const notReady = needed.filter(
-    s => msServiceState(byService.get(s), true) !== 'connected'
+    s =>
+      msServiceState(byService.get(s), true, setup.targetsChangedAt[s]) !==
+      'connected'
   )
   const teams = msVercelTeams(setup.apps)
   const report = setup.latestReport

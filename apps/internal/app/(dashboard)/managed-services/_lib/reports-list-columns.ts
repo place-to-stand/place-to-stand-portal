@@ -50,7 +50,7 @@ export function reportListColumns() {
       width: 96,
       align: 'right',
     },
-    { id: 'gaps', label: 'Gaps', sort: 'gaps', width: 72, align: 'right' },
+    { id: 'gaps', label: 'Gaps', sort: 'gaps', width: 112, align: 'center' },
     { id: 'cost', label: 'Cost', sort: 'cost', align: 'right', width: 112 },
   ])
 }

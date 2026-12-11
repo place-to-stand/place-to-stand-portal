@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 
 import { TableHead } from '@placetostand/ui/table'
+import { HelpTip } from '@/components/ui/help-tip'
 import { cn } from '@/lib/utils'
 
 export type SortValue = `${string}:${'asc' | 'desc'}`
@@ -21,6 +22,11 @@ type SortableTableHeadProps = {
   className?: string
   /** Header alignment, to match the column's cells. */
   align?: 'left' | 'center' | 'right'
+  /**
+   * A short explanation behind a ? beside the label (HelpTip), kept outside
+   * the sort button so clicking it doesn't sort.
+   */
+  help?: { label: string; content: ReactNode }
   style?: CSSProperties
   /** Drawn after the sort button inside the cell (a column resize handle). */
   after?: ReactNode
@@ -50,6 +56,7 @@ export function SortableTableHead({
   children,
   className,
   align = 'left',
+  help,
   style,
   after,
   truncate = false,
@@ -89,6 +96,44 @@ export function SortableTableHead({
   const showAsSorted =
     isActive && (sort !== undefined || defaultParsed.field === field)
 
+  const button = (
+    <button
+      type='button'
+      onClick={handleClick}
+      className={cn(
+        'hover:text-foreground flex h-full cursor-pointer',
+        'w-full',
+        'items-center gap-1 px-2 py-2 font-medium',
+        align === 'center'
+          ? 'justify-center text-center'
+          : align === 'right'
+            ? 'flex-row-reverse text-right'
+            : 'text-left'
+      )}
+    >
+      {/* Centered heads get a mirror-width spacer so the label sits at
+          true center — the sort icon on the right otherwise pushes it
+          ~9px off-axis relative to the centered cell content below.
+          Right-aligned heads reverse the row, so the label ends at the
+          edge the cells end at and the icon sits on its left. */}
+      {align === 'center' ? (
+        <span aria-hidden className='size-3.5 shrink-0' />
+      ) : null}
+      {/* In a resizable column a narrow width shortens the label, never
+          the arrow, so the arrow stays clear of the column edge. */}
+      <span className={cn(truncate && 'min-w-0 truncate')}>{children}</span>
+      {showAsSorted ? (
+        current.direction === 'asc' ? (
+          <ArrowUp className='size-3.5 shrink-0' />
+        ) : (
+          <ArrowDown className='size-3.5 shrink-0' />
+        )
+      ) : (
+        <ChevronsUpDown className='text-muted-foreground/50 size-3.5 shrink-0 opacity-0 transition-opacity group-hover/head:opacity-100' />
+      )}
+    </button>
+  )
+
   // The cell carries `group/head` because that named group is what reveals
   // the neutral chevron below — it has to sit on an ancestor of the icon.
   return (
@@ -103,39 +148,18 @@ export function SortableTableHead({
       className={cn('group/head p-0', className)}
       style={style}
     >
-      <button
-        type='button'
-        onClick={handleClick}
-        className={cn(
-          'hover:text-foreground flex h-full w-full cursor-pointer items-center gap-1 px-2 py-2 font-medium',
-          align === 'center'
-            ? 'justify-center text-center'
-            : align === 'right'
-              ? 'flex-row-reverse text-right'
-              : 'text-left'
-        )}
-      >
-        {/* Centered heads get a mirror-width spacer so the label sits at
-            true center — the sort icon on the right otherwise pushes it
-            ~9px off-axis relative to the centered cell content below.
-            Right-aligned heads reverse the row, so the label ends at the
-            edge the cells end at and the icon sits on its left. */}
-        {align === 'center' ? (
-          <span aria-hidden className='size-3.5 shrink-0' />
-        ) : null}
-        {/* In a resizable column a narrow width shortens the label, never
-            the arrow, so the arrow stays clear of the column edge. */}
-        <span className={cn(truncate && 'min-w-0 truncate')}>{children}</span>
-        {showAsSorted ? (
-          current.direction === 'asc' ? (
-            <ArrowUp className='size-3.5 shrink-0' />
-          ) : (
-            <ArrowDown className='size-3.5 shrink-0' />
-          )
-        ) : (
-          <ChevronsUpDown className='text-muted-foreground/50 size-3.5 shrink-0 opacity-0 transition-opacity group-hover/head:opacity-100' />
-        )}
-      </button>
+      {help ? (
+        // The ? sits outside the button, over its right padding, so the
+        // label keeps the column's alignment and clicking the ? doesn't sort.
+        <div className='relative h-full'>
+          {button}
+          <span className='absolute top-1/2 right-1 -translate-y-1/2'>
+            <HelpTip label={help.label}>{help.content}</HelpTip>
+          </span>
+        </div>
+      ) : (
+        button
+      )}
       {after}
     </TableHead>
   )
