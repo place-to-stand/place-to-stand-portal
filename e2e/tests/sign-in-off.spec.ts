@@ -71,7 +71,7 @@ async function skipFirstPasswordReset(email: string) {
   const update = await fetch(`${url}/auth/v1/admin/users/${id}`, {
     method: 'PUT',
     headers,
-    body: JSON.stringify({ user_metadata: { must_reset_password: false } }),
+    body: JSON.stringify({ app_metadata: { must_reset_password: false } }),
   })
   if (!update.ok) throw new Error(`Could not clear the reset: ${update.status}`)
 }
