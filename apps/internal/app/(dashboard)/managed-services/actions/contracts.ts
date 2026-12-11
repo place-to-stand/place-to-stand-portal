@@ -6,17 +6,17 @@ import { z } from 'zod'
 import { assertCan } from '@/lib/auth/permissions'
 import { requireUser } from '@/lib/auth/session'
 import { MS_ACCEPTED_RISK_DAYS_MAX } from '@/lib/managed-services/constants'
-import { testServiceToken } from '@/lib/managed-services/service-tests'
+import {
+  retestContractServices,
+  testContractService,
+} from '@/lib/managed-services/retest'
 import { MS_SERVICE_VALUES } from '@/lib/managed-services/services'
 import {
   activateContract,
   contractOwner,
   createContract,
-  getContractSetup,
   markBaseline,
   projectsBelongTo,
-  readContractTokens,
-  recordConnectionTest,
   saveConnectionToken,
   setContractProjects,
   setPosthogProjects,
@@ -94,6 +94,8 @@ export async function saveContractProjects(input: {
   if (!(await setContractProjects(data.contractId, data.projectIds))) {
     return { error: 'This contract doesn’t exist.' }
   }
+  // After the save commits: the tokens may not reach a project just added.
+  await retestContractServices(data.contractId)
   done()
   return {}
 }
@@ -128,24 +130,9 @@ export async function savePosthogProjects(input: {
   ) {
     return { error: 'That project isn’t monitored.' }
   }
+  await retestContractServices(data.contractId, ['POSTHOG'])
   done()
   return {}
-}
-
-/** Tests a service's stored token against everything it will monitor. */
-async function runTest(id: string, svc: (typeof MS_SERVICE_VALUES)[number]) {
-  const [setup, tokens] = await Promise.all([
-    getContractSetup(id),
-    readContractTokens(id),
-  ])
-  const token = tokens[svc]
-  const error = !setup
-    ? 'This contract doesn’t exist.'
-    : !token
-      ? 'No token saved.'
-      : await testServiceToken(svc, token, setup.apps)
-  await recordConnectionTest(id, svc, error)
-  return error
 }
 
 /** Saves (or replaces) a service's token, then tests it. */
@@ -164,7 +151,7 @@ export async function saveServiceToken(input: {
   if (!(await saveConnectionToken(data.contractId, svc, data.token, user.id))) {
     return { error: 'This contract doesn’t exist.' }
   }
-  const testError = await runTest(data.contractId, svc)
+  const testError = await testContractService(data.contractId, svc)
   done()
   return { testError }
 }
@@ -176,7 +163,7 @@ export async function testServiceConnection(input: {
   await guard()
   const parsed = z.object({ contractId, service }).safeParse(input)
   if (!parsed.success) return { error: 'Pick a service.' }
-  const testError = await runTest(
+  const testError = await testContractService(
     parsed.data.contractId,
     parsed.data.service as (typeof MS_SERVICE_VALUES)[number]
   )
