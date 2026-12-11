@@ -14,6 +14,10 @@ import { ENTITY_ICONS } from '@/lib/entity-accents'
 import { CONCEPT_ICONS } from '@/lib/concept-icons'
 import { MS_AREA_LABELS, msReviewByArea } from '@/lib/managed-services/areas'
 import {
+  msUnreachableNote,
+  msUnscannedRepos,
+} from '@/lib/managed-services/run-health'
+import {
   MS_FOLLOWUP_RESULT_LABELS,
   MS_FOLLOWUP_RESULT_TINTS,
   msFollowupOutcome,
@@ -49,6 +53,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
   }
   const areas = run.areas.filter(a => a.ran)
   const unreachable = areas.filter(a => a.unreachable.length)
+  const unscanned = msUnscannedRepos(run.runHealth ?? null)
   const decided = useDecidedFindings(run)
   // Tasks made since it loaded show on their rows at once.
   const { review, changed: tasked } = useTaskedReview(run)
@@ -119,8 +124,7 @@ export function RunReport({ run }: { run: MsRunDetail }) {
         <RunGaps run={run} />
         {unreachable.map(a => (
           <p key={a.area} className='text-muted-foreground text-xs'>
-            {MS_AREA_LABELS[a.area]} is Yellow: {a.unreachable.join(' and ')}{' '}
-            couldn’t be reached.
+            {msUnreachableNote(a, MS_AREA_LABELS[a.area], unscanned)}
           </p>
         ))}
         {run.state === 'NEW' ? (

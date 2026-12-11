@@ -28,6 +28,7 @@ import {
   InvalidIntegrationTokenError,
 } from '@/lib/integrations/connections'
 import { findExternalProjectsForUser } from '@/lib/integrations/find-external-projects'
+import { retestAfterLinkChanges } from '@/lib/managed-services/retest'
 import type { GitHubRepoLink } from '@/lib/types/github'
 import {
   INTEGRATION_PROVIDERS,
@@ -262,4 +263,7 @@ export async function logProjectLinkChanges(
       logIntegrationLinked(actor, projectId, option)
     ),
   ])
+  // Managed services contracts monitoring the project re-test their tokens
+  // on the changed links, after the response.
+  retestAfterLinkChanges(projectId, written)
 }

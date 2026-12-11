@@ -18,6 +18,7 @@ import {
 
 import { listAppsForContracts } from './clients'
 import { listConnections } from './connections'
+import { getLatestRunReach, getTargetsChangedAt } from './setup-signals'
 
 const liveConfig = (contractId: string) =>
   and(
@@ -125,9 +126,18 @@ export async function getContractSetup(
     .from(managedServiceConfigs)
     .where(liveConfig(contractId))
   if (!config) return null
-  const [apps, connections, schedules, [latestReport]] = await Promise.all([
+  const [
+    apps,
+    connections,
+    targetsChangedAt,
+    reach,
+    schedules,
+    [latestReport],
+  ] = await Promise.all([
     listAppsForContracts([contractId]),
     listConnections(contractId),
+    getTargetsChangedAt(contractId),
+    getLatestRunReach(contractId),
     db
       .select({ id: managedServiceSchedules.id })
       .from(managedServiceSchedules)
@@ -161,6 +171,8 @@ export async function getContractSetup(
     acceptedRiskDays: config.acceptedRiskDays,
     apps: apps.map(a => a.app),
     connections,
+    targetsChangedAt,
+    reach,
     schedules: schedules.length,
     latestReport: latestReport ?? null,
   }

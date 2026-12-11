@@ -13,6 +13,7 @@ import { formatCurrency } from '@placetostand/ui/numbers'
 
 import { MS_AREA_LABELS } from '@/lib/managed-services/areas'
 import { MS_CODE_SCAN_LABELS } from '@/lib/managed-services/run-areas'
+import { msUnscannedRepos } from '@/lib/managed-services/run-health'
 import type { MsRunDetail } from '@/lib/managed-services/types'
 
 import { MsRow, msHumanize } from './ms-parts'
@@ -167,6 +168,7 @@ export function RunSidebar({
     ...commits.map(c => c.repo),
     ...(since ?? []).map(s => s.repo),
   ]).size
+  const unscanned = msUnscannedRepos(run.runHealth ?? null).length
 
   // One row per model, naming every role that used it.
   const byModel = new Map<string, string[]>()
@@ -196,13 +198,17 @@ export function RunSidebar({
           }
         />
         <MsRow label='Started by' value={<StartedBy run={run} />} />
-        {coversCode || repoCount ? (
+        {coversCode || repoCount || unscanned ? (
           <MsRow
             label='Code scanned'
             help={CODE_SCANNED_HELP}
             value={[
               run.codeScan ? MS_CODE_SCAN_LABELS[run.codeScan] : 'Not recorded',
-              repoCount ? plural(repoCount, 'repo') : null,
+              unscanned
+                ? `${repoCount} of ${plural(repoCount + unscanned, 'repo')}`
+                : repoCount
+                  ? plural(repoCount, 'repo')
+                  : null,
             ]
               .filter(Boolean)
               .join(' · ')}

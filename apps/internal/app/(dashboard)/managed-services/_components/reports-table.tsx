@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useMemo } from 'react'
+import { Fragment, useMemo, type ReactNode } from 'react'
 
 import { formatCalendarDate } from '@placetostand/ui/dates'
 import { EmptyState } from '@placetostand/ui/empty-state'
@@ -49,7 +49,7 @@ import {
 import { sortRows } from '@/lib/table/sort-rows'
 import { RunProgressLine } from '@/components/managed-services/run-progress'
 
-import { ReportGaps } from './report-gaps'
+import { GAPS_HELP, ReportGaps } from './report-gaps'
 import { ReportStateHelp } from './report-state-help'
 
 const SORT_FIELDS = [
@@ -145,7 +145,8 @@ export function ReportsTable({
     field: (typeof SORT_FIELDS)[number],
     label: string,
     className: string,
-    align?: 'right'
+    align?: 'right' | 'center',
+    help?: { label: string; content: ReactNode }
   ) => (
     <SortableTableHead
       field={field}
@@ -154,6 +155,7 @@ export function ReportsTable({
       onSortChange={next => update({ sort: next })}
       className={className}
       align={align}
+      help={help}
     >
       {label}
     </SortableTableHead>
@@ -216,7 +218,7 @@ export function ReportsTable({
               {sortHead('review', 'To review', 'w-[9%]', 'right')}
               {sortHead('new', 'New', 'w-[7%]', 'right')}
               {sortHead('resolved', 'Resolved', 'w-[9%]', 'right')}
-              {sortHead('gaps', 'Gaps', 'w-[7%]', 'right')}
+              {sortHead('gaps', 'Gaps', 'w-[10%]', 'center', GAPS_HELP)}
               {sortHead('cost', 'Cost', '', 'right')}
             </TableRow>
           </TableHeader>
@@ -274,7 +276,7 @@ export function ReportsTable({
                     >
                       {r.resolvedItems}
                     </TableCell>
-                    <TableCell className='text-right' label='Gaps'>
+                    <TableCell className='text-center' label='Gaps'>
                       <ReportGaps gaps={r.gaps} />
                     </TableCell>
                   </>
