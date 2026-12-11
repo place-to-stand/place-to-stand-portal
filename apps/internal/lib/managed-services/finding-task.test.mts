@@ -69,26 +69,22 @@ test('it falls back to the only project, or none', () => {
   assert.equal(findingProjectId([APPS[1]], 'posthog:other:x'), 'site')
 })
 
-test('the draft escapes the runner’s text and links back', () => {
-  const draft = findingTaskDraft(
-    {
-      number: 14,
-      title: 'Missing <auth>',
-      severity: 'needs_review',
-      job: 'security_scan',
-      area: 'code',
-      key: 'scan:pts/portal:missing-auth',
-      evidence: 'route.ts:12 has <script>',
-      suggestedFix: 'Call ensureProjectAccess.',
-    },
-    '/managed-services/x/findings?finding=1'
-  )
+test('the draft escapes the runner’s text', () => {
+  const draft = findingTaskDraft({
+    number: 14,
+    title: 'Missing <auth>',
+    severity: 'needs_review',
+    job: 'security_scan',
+    area: 'code',
+    key: 'scan:pts/portal:missing-auth',
+    evidence: 'route.ts:12 has <script>',
+    suggestedFix: 'Call ensureProjectAccess.',
+  })
   assert.equal(draft.title, '#14 Missing <auth>')
   assert.match(draft.description, /Finding #14 · /)
   assert.match(draft.description, /&lt;script&gt;/)
   assert.doesNotMatch(draft.description, /<script>/)
   assert.match(draft.description, /Severity: needs review/)
-  assert.match(draft.description, /findings\?finding=1/)
 })
 
 test('found in links the repo or service project when it can', () => {
@@ -190,13 +186,12 @@ const FINDING = {
   key: 'scan:pts/portal:session',
   evidence: 'proxy.ts:106',
   suggestedFix: null,
-  path: '/f/15',
 }
 
 test('one task for several findings names them all, a section each, escaped', () => {
   const draft = findingsTaskDraft([
     FINDING,
-    { ...FINDING, number: 17, title: 'Password max', path: '/f/17' },
+    { ...FINDING, number: 17, title: 'Password max' },
   ])
   assert.equal(
     draft.title,
@@ -204,7 +199,6 @@ test('one task for several findings names them all, a section each, escaped', ()
   )
   assert.match(draft.description, /<h2>#15 Session &lt;data&gt;<\/h2>/)
   assert.match(draft.description, /<h2>#17 Password max<\/h2>/)
-  assert.match(draft.description, /href="\/f\/17"/)
   assert.doesNotMatch(draft.description, /Suggested fix/)
 })
 

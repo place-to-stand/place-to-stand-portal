@@ -2052,6 +2052,13 @@
   },
   {
     "type": "route",
+    "name": "GET /api/tasks/[taskId]/findings",
+    "file": "apps/internal/app/api/tasks/[taskId]/findings/route.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "route",
     "name": "GET /api/tasks/[taskId]/planning",
     "file": "apps/internal/app/api/tasks/[taskId]/planning/route.ts",
     "kind": "admin",

@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of December 7, 2026
 
+- **Managed services:** A task made from findings lists them. Open one from the task to mark it fixed.
 - **Managed services:** Claude can list the findings left to review, and shows each finding's task.
 - **Managed services:** findings show their task and assignee, and tasked findings leave To review.
 - **Managed services:** Make tasks can put the selected findings in one task per project, or one task for all.

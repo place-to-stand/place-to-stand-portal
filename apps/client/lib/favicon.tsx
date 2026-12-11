@@ -47,6 +47,13 @@ export async function faviconResponse({
     )
   }
 
+  // Which image this is, for the browser tests: a DEV band changes the
+  // bytes, so only a production icon can be compared to the upload.
+  const source = {
+    'X-Favicon-Source': uploaded ? 'uploaded' : 'built-in',
+    'X-Favicon-Band': isDev ? 'dev' : 'none',
+  }
+
   if (isDev) {
     return new ImageResponse(
       <BrandOgMark
@@ -56,7 +63,7 @@ export async function faviconResponse({
         bandFontSize={bandFontSize}
         bandPadding={bandPadding}
       />,
-      { ...size }
+      { ...size, headers: source }
     )
   }
 
@@ -67,6 +74,7 @@ export async function faviconResponse({
       // Short: the link carries no version, and an upload should show soon.
       'Cache-Control': 'public, max-age=300',
       'X-Content-Type-Options': 'nosniff',
+      ...source,
     },
   })
 }

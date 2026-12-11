@@ -11,6 +11,8 @@ import type { PaletteRecord } from '@/lib/command-palette/types'
 import { useRecentRecords } from '@/lib/command-palette/recent-items'
 import { CLIENT_BILLING_TYPE_SELECT_OPTIONS } from '@/lib/companies/billing/billing-types'
 import { ENTITIES } from '@/lib/entity-accents'
+import { parseSheetStack } from '@/lib/sheets/stack'
+import type { SheetTarget } from '@/lib/sheets/use-sheet-link'
 
 import { WidgetCard } from './widget-card'
 
@@ -38,7 +40,7 @@ export function RecentItemsWidget({ className }: { className?: string }) {
               subtitle={
                 <WidgetRecordRowText>{describe(record)}</WidgetRecordRowText>
               }
-              open={{ href: record.href }}
+              open={openOf(record)}
               label={`Open ${ENTITIES[record.entity].label.toLowerCase()}: ${record.title}`}
             />
           ))}
@@ -56,6 +58,23 @@ export function RecentItemsWidget({ className }: { className?: string }) {
       )}
     </WidgetCard>
   )
+}
+
+/**
+ * A record with a sheet opens it over Home, as My tasks and My aging leads
+ * do; going to its list page would load a whole page first. A lead's task
+ * opens alone, as in My tasks. A project opens its board, or its sheet when
+ * it has no board.
+ */
+function openOf(
+  record: PaletteRecord
+): { sheet: SheetTarget } | { href: string } {
+  const top = parseSheetStack(
+    new URL(record.href, 'http://local').searchParams
+  ).at(-1)
+  return top && top.value === record.id
+    ? { sheet: { entity: top.entity, id: top.value } }
+    : { href: record.href }
 }
 
 /**

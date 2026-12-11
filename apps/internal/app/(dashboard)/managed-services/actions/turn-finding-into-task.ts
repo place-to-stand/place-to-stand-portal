@@ -12,7 +12,6 @@ import {
 } from '@/lib/managed-services/finding-task'
 import { getFindingDetail } from '@/lib/queries/managed-services'
 import { claimFindingsForTask } from '@/lib/queries/managed-services/finding-task-claim'
-import { managedFindingHref } from '@/lib/sheets/hrefs'
 import { archiveTask } from '@/lib/tasks/archive-task'
 import { revalidateTaskViews } from '@/lib/tasks/revalidate-task-views'
 import { saveTaskForActor } from '@/lib/tasks/save-task-core'
@@ -63,10 +62,7 @@ export async function turnFindingIntoTask(input: {
     return { error: 'Pick one of this contract’s projects.' }
   }
 
-  const draft = findingTaskDraft(
-    finding,
-    managedFindingHref(finding.contractSlug, finding.id)
-  )
+  const draft = findingTaskDraft(finding)
   const result = await saveTaskForActor(
     user,
     {
