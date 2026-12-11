@@ -49,13 +49,22 @@ export function useStartRefresh(): TransitionStartFunction {
   return useContext(StartRefreshContext)
 }
 
-// Each bar starts a beat after the one before it. Negative delays start the
-// bars mid-cycle, so they move from the first frame instead of waiting.
-const BAR_DELAYS_MS = [-450, -300, -150, 0]
+// Eight dots on a 7px radius, each lit 0.12s after the one before it.
+// Negative delays start mid-cycle, so the ring moves from the first frame.
+const DOT_COUNT = 8
+const DOT_STEP_S = 0.12
+const DOTS = Array.from({ length: DOT_COUNT }, (_, i) => {
+  const angle = (i / DOT_COUNT) * 2 * Math.PI
+  return {
+    x: (Math.sin(angle) * 7).toFixed(2),
+    y: (-Math.cos(angle) * 7).toFixed(2),
+    delay: ((i - DOT_COUNT) * DOT_STEP_S).toFixed(2),
+  }
+})
 
 /**
- * The spinner at a panel's top right while its data reloads: four bars
- * rising and falling in turn like a level meter, in a 36px cell the height of
+ * The spinner at a panel's top right while its data reloads: a ring of
+ * eight dots lit in turn, in a 36px cell the height of
  * the filter fields beside it. It waits before showing and stays a moment
  * once shown (`useDelayedPresence`), fading in and out, so quick loads show
  * nothing and slow ones never blink. Nothing renders otherwise, so it takes
@@ -80,12 +89,15 @@ export function RefreshSpinner({ className }: { className?: string }) {
         className
       )}
     >
-      <span className='flex h-[18px] items-center gap-[3px]'>
-        {BAR_DELAYS_MS.map(delay => (
+      <span className='relative size-[18px]'>
+        {DOTS.map(dot => (
           <span
-            key={delay}
-            className='h-full w-[3px] animate-[refresh-bar_0.9s_ease-in-out_infinite] rounded-full bg-current motion-reduce:animate-[refresh-bar-fade_1.8s_ease-in-out_infinite]'
-            style={{ animationDelay: `${delay}ms` }}
+            key={dot.delay}
+            className='absolute top-1/2 left-1/2 -m-[1.5px] size-[3px] animate-[refresh-dot_0.96s_linear_infinite] rounded-full bg-current opacity-20 motion-reduce:animate-[refresh-dot_2.4s_linear_infinite]'
+            style={{
+              transform: `translate(${dot.x}px, ${dot.y}px)`,
+              animationDelay: `${dot.delay}s`,
+            }}
           />
         ))}
       </span>

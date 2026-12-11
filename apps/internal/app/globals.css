@@ -24,25 +24,14 @@
   }
 }
 
-/* The list refresh spinner (components/layout/list-refresh.tsx): four bars
-   rising and falling in turn, like a level meter. With reduced motion they
-   only fade. */
-@keyframes refresh-bar {
-  0%,
-  100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes refresh-bar-fade {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
+/* The list refresh spinner (components/layout/list-refresh.tsx): eight dots
+   round a circle, each fading after it lights, so the light runs round. It
+   only changes opacity, so reduced motion just slows it. */
+@keyframes refresh-dot {
+  0% {
     opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
   }
 }
