@@ -25,6 +25,7 @@ import {
 
 import { testServiceConnection } from '../actions/contracts'
 import { ServiceTokenDialog } from './service-token-dialog'
+import { SetupReach } from './setup-reach'
 
 function StateBadge({ state }: { state: MsServiceState }) {
   switch (state) {
@@ -36,6 +37,12 @@ function StateBadge({ state }: { state: MsServiceState }) {
       )
     case 'failing':
       return <Badge variant='destructive'>Failing</Badge>
+    case 'stale':
+      return (
+        <Badge variant='outline' className={BADGE_TINTS.amber}>
+          Test again
+        </Badge>
+      )
     case 'untested':
       return (
         <Badge variant='outline' className={BADGE_TINTS.amber}>
@@ -99,7 +106,11 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
         {MS_SERVICE_VALUES.map(service => {
           const meta = MS_SERVICES[service]
           const connection = byService.get(service)
-          const state = msServiceState(connection, needed.includes(service))
+          const state = msServiceState(
+            connection,
+            needed.includes(service),
+            setup.targetsChangedAt[service]
+          )
           return (
             <li
               key={service}
@@ -149,6 +160,7 @@ export function SetupServices({ setup }: { setup: MsContractSetup }) {
           )
         })}
       </ul>
+      <SetupReach reach={setup.reach} />
       {editing ? (
         <ServiceTokenDialog
           contractId={setup.contractId}

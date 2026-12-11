@@ -111,6 +111,9 @@ export const authLinkClass =
 /** The password rule both portals apply when someone sets a password. */
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_TOO_SHORT = `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+/** Supabase hashes with bcrypt, which reads only the first 72 bytes. */
+export const PASSWORD_MAX_LENGTH = 72
+export const PASSWORD_TOO_LONG = `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`
 export const PASSWORDS_DIFFER = 'Passwords must match.'
 
 export const authErrorClass =

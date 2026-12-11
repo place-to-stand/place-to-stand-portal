@@ -29,7 +29,7 @@ import {
 import { MsFindingStatusBadge, MsSeverityBadge } from './ms-badges'
 
 /** A Fixed in production finding's note: it still grades until confirmed. */
-const FIXED_WAITING = 'Fixed in production, waiting for the next report'
+const FIXED_WAITING = 'Waiting for the next report'
 
 /** Statuses saved since the report loaded, by finding id. */
 export type DecidedFindings = Record<string, MsFindingStatus>
@@ -128,10 +128,11 @@ const taskNote = (f: ReviewItems[number]) =>
 
 /**
  * Findings still in the grade, most severe first. Collapsible; starts
- * closed. Every row's badge is its severity (or a decision saved since the
- * report loaded); its detail line says when it's unconfirmed ("Code scan ·
- * Flagged"), tasked (with the assignee's avatar by the badge), or marked
- * fixed and waiting for the next report.
+ * closed. Every row's badge is its status once decided (Fixed in production,
+ * or a decision saved since the report loaded), else its severity; its
+ * detail line says when it's unconfirmed ("Code scan · Flagged"), tasked
+ * (with the assignee's avatar by the badge), or fixed and waiting for the
+ * next report.
  */
 export function ReviewGroup({
   items,
@@ -149,13 +150,20 @@ export function ReviewGroup({
       {items.length ? (
         <SheetRecordList>
           {bySeverity(items, order).map(f => {
-            const status = decided[f.id]
+            const status = decided[f.id] ?? f.status
+            const statusBadge =
+              status === 'OPEN' ? (
+                <MsSeverityBadge severity={f.severity} />
+              ) : (
+                <MsFindingStatusBadge status={status} />
+              )
             return (
               <FindingRecordRow
                 key={f.id}
                 finding={f}
                 noIcon
                 note={[
+                  f.projectName,
                   msSourceLabel(f.key),
                   f.latestKind === 'FINDING'
                     ? null
@@ -166,14 +174,14 @@ export function ReviewGroup({
                   .filter(Boolean)
                   .join(' · ')}
                 badge={
-                  status && status !== 'OPEN' ? (
-                    <MsFindingStatusBadge status={status} />
-                  ) : f.liveTask ? (
+                  f.liveTask ? (
                     <span className='flex items-center gap-1.5'>
                       <FindingTaskAvatar task={f.liveTask} />
-                      <MsSeverityBadge severity={f.severity} />
+                      {statusBadge}
                     </span>
-                  ) : undefined
+                  ) : status === 'OPEN' ? undefined : (
+                    statusBadge
+                  )
                 }
               />
             )

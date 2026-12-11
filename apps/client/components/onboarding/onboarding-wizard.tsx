@@ -5,12 +5,19 @@ import { useEffect, useState } from 'react'
 import { Button } from '@placetostand/ui/button'
 import { Input } from '@placetostand/ui/input'
 import { Label } from '@placetostand/ui/label'
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_TOO_LONG,
+  PASSWORD_TOO_SHORT,
+} from '@pts/portal-ui/auth-shell'
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button'
 import {
   getSupabaseBrowserClient,
   useGoogleSignIn,
 } from '@/lib/supabase/client'
 import { notifyPasswordChanged } from '@/app/(auth)/_actions/auth-emails'
+import { clearMustResetPassword } from '@/app/onboarding/_actions/clear-must-reset-password'
 import { completeOnboarding } from '@/app/onboarding/_actions/complete-onboarding'
 
 type OnboardingUser = {
@@ -288,21 +295,6 @@ function MagicLinkOnlyButton({
 }
 
 /**
- * Marks the sign-in method as chosen. Every option calls this — leaving the flag
- * set would strand passwordless clients on this step forever.
- */
-async function clearMustResetPassword(): Promise<void> {
-  const supabase = getSupabaseBrowserClient()
-  const { error } = await supabase.auth.updateUser({
-    data: { must_reset_password: false },
-  })
-
-  if (error) {
-    throw error
-  }
-}
-
-/**
  * Detaches a Google identity whose address doesn't match the account.
  *
  * Requires `enable_manual_linking` — the same setting `linkIdentity` needs, so
@@ -348,8 +340,13 @@ function SetPasswordStep({
       return
     }
 
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters')
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      setError(PASSWORD_TOO_SHORT)
+      return
+    }
+
+    if (password.length > PASSWORD_MAX_LENGTH) {
+      setError(PASSWORD_TOO_LONG)
       return
     }
 
@@ -359,13 +356,14 @@ function SetPasswordStep({
       const supabase = getSupabaseBrowserClient()
       const { error: updateError } = await supabase.auth.updateUser({
         password,
-        data: { must_reset_password: false },
       })
 
       if (updateError) {
         setError(updateError.message)
         return
       }
+
+      await clearMustResetPassword()
 
       // The password is set from the browser, so the notice has to be asked for.
       // The action absorbs its own failures — onboarding must not stall on mail.

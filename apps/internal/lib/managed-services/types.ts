@@ -329,6 +329,8 @@ export type MsRunDetail = {
     inRun: boolean
     /** Its live task: an Open finding with one is tasked, not to review. */
     liveTask: MsFindingTask | null
+    /** The project it's in, when the contract has more than one. */
+    projectName: string | null
   }[]
 }
 

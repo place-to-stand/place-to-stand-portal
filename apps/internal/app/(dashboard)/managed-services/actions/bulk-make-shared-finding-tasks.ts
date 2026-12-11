@@ -17,7 +17,6 @@ import {
 import type { MsFindingDetail } from '@/lib/managed-services/types'
 import { getFindingDetail } from '@/lib/queries/managed-services'
 import { claimFindingsForTask } from '@/lib/queries/managed-services/finding-task-claim'
-import { managedFindingHref } from '@/lib/sheets/hrefs'
 import { archiveTask } from '@/lib/tasks/archive-task'
 import { revalidateTaskViews } from '@/lib/tasks/revalidate-task-views'
 import { saveTaskForActor } from '@/lib/tasks/save-task-core'
@@ -97,12 +96,7 @@ export async function bulkMakeSharedFindingTasks(input: {
 
   let done = 0
   for (const [projectId, findings] of byProject) {
-    const draft = findingsTaskDraft(
-      findings.map(f => ({
-        ...f,
-        path: managedFindingHref(f.contractSlug, f.id),
-      }))
-    )
+    const draft = findingsTaskDraft(findings)
     const result = await saveTaskForActor(
       user,
       {

@@ -37,6 +37,7 @@ import { listAreaItems, listLiveAreaItems } from './area-items'
 import { listResolvedAt, resolvedPerReport } from './resolved-counts'
 import { findingLatestKind, findingLiveTask } from './finding-fields'
 import { listReviewCounts } from './review-counts'
+import { withReviewProjects } from './review-projects'
 import { getRunTrace } from './run-trace'
 
 /** How many recent runs of a kind the running estimate looks at. */
@@ -191,7 +192,9 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
   const trace = await getRunTrace(r)
   const [review, liveItems, counts] = live
     ? await Promise.all([
-        listReviewQueue(r.configId),
+        listReviewQueue(r.configId).then(q =>
+          withReviewProjects(r.configId, q)
+        ),
         listLiveAreaItems([r.configId]).then(m => m.get(r.configId) ?? []),
         listReviewCounts([r.configId]),
       ])

@@ -157,7 +157,12 @@ test('the tab and home-screen icons are the uploaded icon', async ({
   for (const path of ['/icon', '/apple-icon', `${portal}/icon`]) {
     const response = await request.get(path)
     expect(response.status()).toBe(200)
-    expect(Buffer.from(await response.body()).equals(iconBytes)).toBe(true)
+    expect(response.headers()['x-favicon-source']).toBe('uploaded')
+    // A dev server draws a DEV band over it, so only a production build
+    // serves the uploaded bytes as they are.
+    if (response.headers()['x-favicon-band'] !== 'dev') {
+      expect(Buffer.from(await response.body()).equals(iconBytes)).toBe(true)
+    }
   }
 })
 

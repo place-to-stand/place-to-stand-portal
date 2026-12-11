@@ -18,12 +18,19 @@ export const cellLinkClass =
  * record with a sheet is one of these (list cells, hover-card rows, card and
  * widget meta lines, toasts). A new-tab click opens the same view in a tab.
  * Rows ignore clicks on anchors, so it never also opens the row's sheet.
+ * Resting the pointer on it loads the sheet's data, so the click opens it
+ * at once.
  */
 export function SheetLink({
   sheet,
   className = cellLinkClass,
   onClick,
   onOpen,
+  onPointerMove,
+  onPointerLeave,
+  onPointerDown,
+  onFocus,
+  onBlur,
   children,
   ...props
 }: Omit<ComponentProps<'a'>, 'href'> & {
@@ -43,6 +50,27 @@ export function SheetLink({
       onClick={event => {
         onClick?.(event)
         link.onClick(event)
+      }}
+      // A tooltip trigger hands its own handlers in: keep both.
+      onPointerMove={event => {
+        onPointerMove?.(event)
+        link.onPointerMove(event)
+      }}
+      onPointerLeave={event => {
+        onPointerLeave?.(event)
+        link.onPointerLeave()
+      }}
+      onPointerDown={event => {
+        onPointerDown?.(event)
+        link.onPointerDown(event)
+      }}
+      onFocus={event => {
+        onFocus?.(event)
+        link.onFocus(event)
+      }}
+      onBlur={event => {
+        onBlur?.(event)
+        link.onBlur()
       }}
       className={className}
     >

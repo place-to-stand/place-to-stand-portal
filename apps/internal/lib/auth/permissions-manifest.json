@@ -707,13 +707,6 @@
     "capability": null
   },
   {
-    "type": "action",
-    "name": "verifyFindingNow",
-    "file": "apps/internal/app/(dashboard)/managed-services/actions/verify-finding.ts",
-    "kind": "admin",
-    "capability": null
-  },
-  {
     "type": "page",
     "name": "/managed-services",
     "file": "apps/internal/app/(dashboard)/managed-services/page.tsx",
@@ -2000,6 +1993,13 @@
     "file": "apps/internal/app/api/tasks/[taskId]/feedback/route.ts",
     "kind": "capability",
     "capability": "feedback.manage"
+  },
+  {
+    "type": "route",
+    "name": "GET /api/tasks/[taskId]/findings",
+    "file": "apps/internal/app/api/tasks/[taskId]/findings/route.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
   },
   {
     "type": "route",
