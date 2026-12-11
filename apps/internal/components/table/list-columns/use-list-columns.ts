@@ -19,6 +19,12 @@ export type ListColumnsState<Id extends string = string> = {
   all: ResolvedListColumn<Id>[]
   /** The columns to draw, in order. */
   visible: ResolvedListColumn<Id>[]
+  /**
+   * Table columns the model draws: the shown ones plus the empty one after
+   * them that takes the spare room. Add the table's own (select box,
+   * Actions) for a full-width row's `colSpan`.
+   */
+  span: number
   /** Table floor in px; `extra` covers the select box and Actions columns. */
   minWidth: (extra?: number) => number
   /** Whether anything differs from the page's defaults (Reset shows). */
@@ -67,7 +73,7 @@ export function useListColumns<Id extends string>(
       ) {
         visibility[column.id] = column.visible
       }
-      if (column.resized && column.currentWidth !== undefined) {
+      if (column.resized) {
         widths[column.id] = column.currentWidth
       }
     }
@@ -87,12 +93,13 @@ export function useListColumns<Id extends string>(
     view,
     all,
     visible: all.filter(column => column.visible),
+    span: all.filter(column => column.visible).length + 1,
     minWidth: extra => listColumnsMinWidth(all, extra),
     customized: saved !== undefined && !isDefaultListView(columns, saved),
     setWidth: (id, width) =>
       commit(
         all.map(column =>
-          column.id !== id || column.width === undefined
+          column.id !== id
             ? column
             : width === null
               ? {
@@ -113,9 +120,7 @@ export function useListColumns<Id extends string>(
     setVisible: (id, visible) =>
       commit(
         all.map(column =>
-          column.id === id && !column.pinned && column.width !== undefined
-            ? { ...column, visible }
-            : column
+          column.id === id && !column.pinned ? { ...column, visible } : column
         )
       ),
     reorder: ids => {

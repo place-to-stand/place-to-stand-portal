@@ -196,9 +196,7 @@ export function HourBlocksTableSection({
             {hourBlocks.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={
-                    columns.visible.length + (mode === 'archive' ? 2 : 1)
-                  }
+                  colSpan={columns.span + (mode === 'archive' ? 2 : 1)}
                   className='p-4'
                 >
                   <EmptyState message={emptyMessage} />

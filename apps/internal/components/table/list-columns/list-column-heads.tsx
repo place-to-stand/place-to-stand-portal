@@ -16,7 +16,6 @@ import {
 import {
   clampColumnWidth,
   MAX_COLUMN_WIDTH,
-  MIN_COLUMN_WIDTH,
   type ResolvedListColumn,
 } from '@/lib/list-columns/columns'
 import { cn } from '@/lib/utils'
@@ -36,7 +35,7 @@ type SortProps = {
 
 /**
  * The header cells for a list's shown columns, in the person's order. A
- * column with a `sort` field sorts on click; every sized column has a grab
+ * column with a `sort` field sorts on click; every column has a grab
  * edge on its right to drag its width (arrow keys when focused, double-click
  * for the default). The select-all and Actions heads stay the table's own.
  */
@@ -49,18 +48,14 @@ export function ListColumnHeads<Id extends string>({
   /** A header drawn as more than its label (a help button beside it). */
   headContent?: Partial<Record<Id, ReactNode>>
 } & Partial<SortProps>) {
-  return columns.visible.map(column => {
-    const style: CSSProperties | undefined =
-      column.currentWidth !== undefined
-        ? { width: column.currentWidth }
-        : undefined
-    const handle =
-      column.width !== undefined ? (
-        <ColumnResizeHandle
-          column={column}
-          onCommit={width => columns.setWidth(column.id, width)}
-        />
-      ) : null
+  const heads = columns.visible.map(column => {
+    const style: CSSProperties = { width: column.currentWidth }
+    const handle = (
+      <ColumnResizeHandle
+        column={column}
+        onCommit={width => columns.setWidth(column.id, width)}
+      />
+    )
     const className = cn('relative', column.headClassName)
     if (column.sort && sortProps.onSortChange && sortProps.defaultSort) {
       return (
@@ -94,6 +89,15 @@ export function ListColumnHeads<Id extends string>({
       </TableHead>
     )
   })
+  return (
+    <>
+      {heads}
+      {/* Every column keeps its width; the spare room collects here, after
+          the last one, so dragging an edge moves only that edge. Phones
+          stack rows, so it isn't drawn there. */}
+      <TableHead aria-hidden className='p-0 max-md:hidden' />
+    </>
+  )
 }
 
 /**
@@ -129,7 +133,7 @@ function ColumnResizeHandle({
   column: ResolvedListColumn
   onCommit: (width: number | null) => void
 }) {
-  const start = column.currentWidth ?? column.width ?? MIN_COLUMN_WIDTH
+  const start = column.currentWidth
 
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     if (event.button !== 0) return

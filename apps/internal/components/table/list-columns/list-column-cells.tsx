@@ -2,6 +2,8 @@
 
 import { Fragment, type ReactNode } from 'react'
 
+import { TableCell } from '@placetostand/ui/table'
+
 import type { ListColumnsState } from './use-list-columns'
 
 /**
@@ -22,7 +24,13 @@ export function ListColumnCells<Row, Id extends string>({
   cells: ListCells<Row, Id>
   row: Row
 }) {
-  return columns.visible.map(column => (
-    <Fragment key={column.id}>{cells[column.id](row)}</Fragment>
-  ))
+  return (
+    <>
+      {columns.visible.map(column => (
+        <Fragment key={column.id}>{cells[column.id](row)}</Fragment>
+      ))}
+      {/* The spare room (ListColumnHeads); phones stack rows, so none. */}
+      <TableCell aria-hidden className='p-0 max-md:hidden' />
+    </>
+  )
 }

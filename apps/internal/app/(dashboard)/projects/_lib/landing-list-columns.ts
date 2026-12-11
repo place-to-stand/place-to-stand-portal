@@ -10,7 +10,7 @@ export type LandingProjectColumnId =
 /** The Projects list's columns, shared by its client, internal and personal tables. */
 export function landingProjectListColumns() {
   return listColumnsFor<LandingProjectColumnId>([
-    { id: 'name', label: 'Project', sort: 'name', pinned: true },
+    { id: 'name', label: 'Project', sort: 'name', pinned: true, width: 280 },
     { id: 'status', label: 'Status', sort: 'status', width: 144 },
     { id: 'progress', label: 'Progress', sort: 'progress', width: 192 },
     { id: 'owner', label: 'Owner', sort: 'owner', width: 96 },

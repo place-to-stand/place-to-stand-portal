@@ -24,7 +24,7 @@ export function timeLogListColumns() {
       align: 'center',
     },
     { id: 'client', label: 'Client', sort: 'client', width: 248 },
-    { id: 'project', label: 'Project', sort: 'project' },
+    { id: 'project', label: 'Project', sort: 'project', width: 240 },
     { id: 'tasks', label: 'Tasks', sort: 'tasks', width: 80, align: 'center' },
   ])
 }

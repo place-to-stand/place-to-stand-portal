@@ -51,6 +51,6 @@ export function reportListColumns() {
       align: 'right',
     },
     { id: 'gaps', label: 'Gaps', sort: 'gaps', width: 72, align: 'right' },
-    { id: 'cost', label: 'Cost', sort: 'cost', align: 'right' },
+    { id: 'cost', label: 'Cost', sort: 'cost', align: 'right', width: 112 },
   ])
 }

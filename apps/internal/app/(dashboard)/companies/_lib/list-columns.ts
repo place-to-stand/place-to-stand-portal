@@ -17,7 +17,7 @@ export type CompanyColumnId =
  */
 export function companyListColumns({ seesBilling }: { seesBilling: boolean }) {
   return listColumnsFor<CompanyColumnId>([
-    { id: 'name', label: 'Company', sort: 'name', pinned: true },
+    { id: 'name', label: 'Company', sort: 'name', pinned: true, width: 280 },
     { id: 'tags', label: 'Tags', sort: 'tags', width: 160 },
     {
       id: 'billingType',

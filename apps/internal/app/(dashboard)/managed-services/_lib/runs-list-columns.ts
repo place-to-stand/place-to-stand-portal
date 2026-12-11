@@ -12,7 +12,7 @@ export type RunColumnId =
 /** A managed client's Runs list's columns. */
 export function runListColumns() {
   return listColumnsFor<RunColumnId>([
-    { id: 'kind', label: 'Run', sort: 'kind', pinned: true },
+    { id: 'kind', label: 'Run', sort: 'kind', pinned: true, width: 200 },
     { id: 'started', label: 'Started', sort: 'started', width: 176 },
     { id: 'rating', label: 'Rating', sort: 'rating', width: 120 },
     {

@@ -31,8 +31,14 @@ export function submissionListColumns({
       pinned: true,
     },
     { id: 'form', label: 'Form', sort: 'form', width: 112 },
-    // oxlint-disable-next-line pts/copy -- the visitor's contact details, not a person record
-    { id: 'contact', label: 'Contact', sort: 'contact', minWidth: 160 },
+    {
+      id: 'contact',
+      // oxlint-disable-next-line pts/copy -- the visitor's contact details, not a person record
+      label: 'Contact',
+      sort: 'contact',
+      width: 240,
+      minWidth: 160,
+    },
     {
       id: 'company',
       label: 'Company',

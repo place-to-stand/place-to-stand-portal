@@ -124,18 +124,19 @@ test.describe('a saved layout', () => {
     await expect(headCell(page, 'Tags')).toHaveCount(1)
   })
 
-  test('the column that takes the room left over always shows', async ({
-    page,
-  }) => {
-    await page.goto('/invoices')
-    await page.waitForLoadState('networkidle')
-    await openMenu(page)
-    // Client has no width on Invoices: hiding it would spread the room over
-    // the select box and Actions.
-    await expect(
-      page.getByRole('checkbox', { name: 'Client', exact: true })
-    ).toBeDisabled()
-    await page.keyboard.press('Escape')
+  test('the first column resizes like the rest', async ({ page }) => {
+    const head = headCell(page, 'Company')
+    const before = (await head.boundingBox())!
+    await head.locator('[role=separator]').focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(async () => Math.round((await head.boundingBox())!.width))
+      .toBe(Math.round(before.width + 32))
+    // Its left edge stays put.
+    expect(Math.round((await head.boundingBox())!.x)).toBe(Math.round(before.x))
+    await settle(page)
+    await resetList(page)
   })
 
   test('a list and its archive keep their own layouts', async ({ page }) => {
@@ -171,6 +172,7 @@ test.describe('a saved layout', () => {
   }) => {
     const head = headCell(page, 'Tags')
     const before = (await head.boundingBox())!.width
+    const leftBefore = (await head.boundingBox())!.x
     const edge = head.locator('[role=separator]')
     const box = (await edge.boundingBox())!
     const x = box.x + box.width / 2
@@ -183,6 +185,11 @@ test.describe('a saved layout', () => {
     await expect
       .poll(async () => Math.round((await head.boundingBox())!.width))
       .toBeGreaterThanOrEqual(Math.round(before + 70))
+    // The edge stays under the pointer and the left side doesn't move: the
+    // spare room is taken from the empty column at the end.
+    const after = (await head.boundingBox())!
+    expect(Math.abs(after.x - leftBefore)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.x + after.width - (x + 80))).toBeLessThanOrEqual(4)
     // A resize doesn't sort the column.
     await expect(page).not.toHaveURL(/sort=tags/)
     await settle(page)

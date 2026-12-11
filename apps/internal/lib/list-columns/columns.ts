@@ -45,15 +45,12 @@ export type ListColumn<Id extends string = string> = {
   /** The header, and the name in the Columns menu. */
   label: string
   /**
-   * Default width in px. Leave it out on the one column that takes the
-   * room left over (usually the name); that column can't be resized.
+   * Default width in px. Every column has one and every column resizes; the
+   * room left over goes to an empty column after the last one, so dragging
+   * an edge moves that edge and nothing to its left.
    */
-  width?: number
-  /**
-   * Narrowest a drag can make it (default `MIN_COLUMN_WIDTH`). On the flex
-   * column: the room it keeps before the table scrolls sideways (default
-   * `FLEX_COLUMN_MIN_WIDTH`).
-   */
+  width: number
+  /** Narrowest a drag can make it (default `MIN_COLUMN_WIDTH`). */
   minWidth?: number
   align?: ListColumnAlign
   /** The `?sort=` field its header sorts by. No field: the header doesn't sort. */
@@ -77,16 +74,14 @@ export type ListViewSettings = {
 
 export type ResolvedListColumn<Id extends string = string> = ListColumn<Id> & {
   visible: boolean
-  /** Width to draw at: saved, else default. Undefined for the flex column. */
-  currentWidth?: number
+  /** Width to draw at: saved, else default. */
+  currentWidth: number
   /** True when the person has dragged this column's width. */
   resized: boolean
 }
 
 export const MIN_COLUMN_WIDTH = 56
 export const MAX_COLUMN_WIDTH = 960
-/** Room the flex column keeps before the table scrolls sideways. */
-export const FLEX_COLUMN_MIN_WIDTH = 200
 
 const MAX_IDS = 60
 const columnIdSchema = z
@@ -167,40 +162,31 @@ export function resolveListColumns<Id extends string>(
 
   return [...pinned, ...ordered].map(column => {
     const saved = settings?.widths?.[column.id]
-    const flex = column.width === undefined
-    const resized = !flex && saved !== undefined
+    const resized = saved !== undefined
     return {
       ...column,
-      // The pinned column and the one that takes the room left over always
-      // show: without the latter, a fixed table spreads the slack over the
-      // select box and Actions.
-      visible:
-        column.pinned || flex
-          ? true
-          : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
-      currentWidth: flex
-        ? undefined
-        : clampColumnWidth(column, resized ? saved : (column.width ?? 0)),
+      // The pinned column always shows: a phone row uses it as its title.
+      visible: column.pinned
+        ? true
+        : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
+      currentWidth: clampColumnWidth(column, resized ? saved : column.width),
       resized,
     }
   })
 }
 
 /**
- * Table floor in px from `md` up: every shown column at its width, the flex
- * column at its minimum, plus `extra` for columns outside the model
- * (select box, Actions). Below it the table scrolls sideways.
+ * Table floor in px from `md` up: every shown column at its width, plus
+ * `extra` for columns outside the model (select box, Actions). Below it the
+ * table scrolls sideways; above it the spare room goes to the empty column
+ * after the last one.
  */
 export function listColumnsMinWidth(
   columns: readonly ResolvedListColumn[],
   extra = 0
 ) {
   return columns.reduce(
-    (sum, column) =>
-      column.visible
-        ? sum +
-          (column.currentWidth ?? column.minWidth ?? FLEX_COLUMN_MIN_WIDTH)
-        : sum,
+    (sum, column) => (column.visible ? sum + column.currentWidth : sum),
     extra
   )
 }
@@ -231,14 +217,5 @@ export function isDefaultListView(
 export function listColumnsFor<Id extends string>(
   columns: readonly (ListColumn<Id> & { show?: boolean })[]
 ): ListColumn<Id>[] {
-  const shown = columns.filter(column => column.show !== false)
-  const flex = shown.filter(column => column.width === undefined)
-  if (flex.length !== 1) {
-    // One column takes the room left over (table.md); a list without one
-    // spreads the slack over the select box and Actions.
-    throw new Error(
-      `A list needs exactly one column without a width, got ${flex.length}: ${shown.map(column => column.id).join(', ')}`
-    )
-  }
-  return shown
+  return columns.filter(column => column.show !== false)
 }

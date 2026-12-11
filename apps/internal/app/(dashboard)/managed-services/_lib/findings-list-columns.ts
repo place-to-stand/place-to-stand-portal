@@ -13,7 +13,7 @@ export type FindingColumnId =
 /** A managed client's Findings list's columns. */
 export function findingListColumns() {
   return listColumnsFor<FindingColumnId>([
-    { id: 'title', label: 'Finding', sort: 'title', pinned: true },
+    { id: 'title', label: 'Finding', sort: 'title', pinned: true, width: 360 },
     { id: 'source', label: 'Source', sort: 'source', width: 160 },
     { id: 'severity', label: 'Severity', sort: 'severity', width: 120 },
     { id: 'result', label: 'Result', sort: 'result', width: 112 },

@@ -172,7 +172,7 @@ export function MemoriesTable({
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.visible.length} className='p-4'>
+                <TableCell colSpan={columns.span} className='p-4'>
                   <EmptyState
                     message={
                       memories.length === 0

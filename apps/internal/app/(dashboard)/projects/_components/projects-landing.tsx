@@ -655,7 +655,7 @@ export function ProjectsLanding({
         className='border-t-muted hover:bg-transparent max-md:p-0'
       >
         <TableCell
-          colSpan={columns.visible.length + (selectable ? 2 : 1)}
+          colSpan={columns.span + (selectable ? 2 : 1)}
           className={cn(
             // The shared cell sets the height: same as the project rows.
             ENTITY_ACCENTS.client.band,

@@ -213,7 +213,7 @@ export function ContactsTableSection({
             })}
             {contacts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.visible.length + 2} className='p-4'>
+                <TableCell colSpan={columns.span + 2} className='p-4'>
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>

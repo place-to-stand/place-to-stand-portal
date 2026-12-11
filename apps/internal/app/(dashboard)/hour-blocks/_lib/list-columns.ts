@@ -12,7 +12,7 @@ export function hourBlockListColumns() {
       width: 168,
       pinned: true,
     },
-    { id: 'client', label: 'Client', sort: 'client' },
+    { id: 'client', label: 'Client', sort: 'client', width: 240 },
     { id: 'invoice', label: 'Invoice #', sort: 'invoice', width: 152 },
     { id: 'created', label: 'Created on', sort: 'created', width: 136 },
   ])

@@ -326,7 +326,7 @@ export function LeadsArchiveSection({
             })}
             {visibleLeads.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.visible.length + 1} className='p-4'>
+                <TableCell colSpan={columns.span + 1} className='p-4'>
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>

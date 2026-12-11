@@ -207,8 +207,8 @@ function ColumnRow<Id extends string>({
   columns: ListColumnsState<Id>
   grip?: React.ReactNode
 }) {
-  // The first column and the one that takes the room left over always show.
-  const fixed = column.pinned || column.width === undefined
+  // The first column always shows: a phone row uses it as its title.
+  const fixed = column.pinned
   return (
     <div className='flex items-center gap-1 rounded-sm pr-2'>
       {/* The pinned column keeps the grip's room, so the boxes line up. */}

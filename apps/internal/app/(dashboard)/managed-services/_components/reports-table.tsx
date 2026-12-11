@@ -237,7 +237,7 @@ export function ReportsTable({
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.visible.length} className='p-4'>
+                <TableCell colSpan={columns.span} className='p-4'>
                   <EmptyState
                     message={
                       reports.length === 0

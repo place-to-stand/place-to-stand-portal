@@ -21,7 +21,7 @@ export function invoiceListColumns() {
       width: 128,
       pinned: true,
     },
-    { id: 'client', label: 'Client', sort: 'client' },
+    { id: 'client', label: 'Client', sort: 'client', width: 240 },
     { id: 'status', label: 'Status', sort: 'status', width: 104 },
     // The right padding keeps the amount clear of the next column, wherever
     // the person moves either.

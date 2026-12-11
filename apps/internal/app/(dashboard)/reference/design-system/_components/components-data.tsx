@@ -381,9 +381,9 @@ const PROJECTS: SampleProject[] = [
 
 type SampleColumnId = 'name' | 'company' | 'status' | 'people' | 'hours'
 
-/** The sample list's columns: the project takes the room left over. */
+/** The sample list's columns. */
 const SAMPLE_COLUMNS = listColumnsFor<SampleColumnId>([
-  { id: 'name', label: 'Project', sort: 'name', pinned: true },
+  { id: 'name', label: 'Project', sort: 'name', pinned: true, width: 240 },
   { id: 'company', label: 'Company', sort: 'company', width: 176 },
   { id: 'status', label: 'Status', sort: 'status', width: 136 },
   { id: 'people', label: 'People', sort: 'people', width: 112 },
@@ -556,7 +556,7 @@ export function SampleProjectList({
               <TableRow className='hover:bg-transparent'>
                 {/* A group row: one cell across, the shared height. */}
                 <TableCell
-                  colSpan={columns.visible.length + 1}
+                  colSpan={columns.span + 1}
                   className={cn(ENTITY_ACCENTS.client.band, 'max-md:px-3')}
                 >
                   <span className='flex items-center gap-2 text-sm font-semibold'>
@@ -606,7 +606,7 @@ export function SampleProjectList({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={columns.visible.length + 1}
+                  colSpan={columns.span + 1}
                   className='text-muted-foreground h-24 text-center'
                 >
                   No matching projects.

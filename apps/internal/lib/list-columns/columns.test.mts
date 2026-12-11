@@ -12,7 +12,7 @@ import {
 } from './columns.ts'
 
 const columns: ListColumn[] = [
-  { id: 'name', label: 'Name', pinned: true },
+  { id: 'name', label: 'Name', pinned: true, width: 240 },
   { id: 'tags', label: 'Tags', width: 160 },
   { id: 'hours', label: 'Hours', width: 120, minWidth: 80 },
   { id: 'people', label: 'People', width: 80 },
@@ -28,7 +28,7 @@ test('no settings: default order, default visibility and widths', () => {
     resolved.map(column => column.visible),
     [true, true, true, true, false]
   )
-  assert.equal(resolved[0]?.currentWidth, undefined)
+  assert.equal(resolved[0]?.currentWidth, 240)
   assert.equal(resolved[1]?.currentWidth, 160)
   assert.equal(resolved[1]?.resized, false)
 })
@@ -65,19 +65,20 @@ test('visibility: saved choices win, pinned always shows', () => {
   )
 })
 
-test('widths clamp to the column minimum; the flex column ignores a width', () => {
+test('widths clamp to the column minimum; the pinned column resizes too', () => {
   const resolved = resolveListColumns(columns, {
     widths: { hours: 20, tags: 300, name: 500 },
   })
   assert.equal(resolved.find(c => c.id === 'hours')?.currentWidth, 80)
   assert.equal(resolved.find(c => c.id === 'tags')?.currentWidth, 300)
   assert.equal(resolved.find(c => c.id === 'tags')?.resized, true)
-  assert.equal(resolved.find(c => c.id === 'name')?.currentWidth, undefined)
+  assert.equal(resolved.find(c => c.id === 'name')?.currentWidth, 500)
+  assert.equal(resolved.find(c => c.id === 'name')?.resized, true)
 })
 
-test('min width adds shown columns, the flex floor and extra', () => {
+test('min width adds shown columns and extra', () => {
   const resolved = resolveListColumns(columns, undefined)
-  assert.equal(listColumnsMinWidth(resolved, 32), 32 + 200 + 160 + 120 + 80)
+  assert.equal(listColumnsMinWidth(resolved, 32), 32 + 240 + 160 + 120 + 80)
 })
 
 test('parse rejects junk and extra keys', () => {
@@ -107,21 +108,21 @@ test('isDefaultListView spots settings that change nothing', () => {
   )
 })
 
-test('the flex column always shows, whatever was saved', () => {
+test('any column but the pinned one can be hidden', () => {
   const columns = listColumnsFor([
     { id: 'name', label: 'Name', pinned: true, width: 120 },
-    { id: 'notes', label: 'Notes' },
-    { id: 'when', label: 'When', width: 100 },
+    { id: 'notes', label: 'Notes', width: 300 },
+    { id: 'when', label: 'When', width: 100, show: false },
   ])
+  assert.deepEqual(ids(columns), ['name', 'notes'])
   const resolved = resolveListColumns(columns, {
-    visibility: { notes: false, when: false },
+    visibility: { name: false, notes: false },
   })
   assert.deepEqual(
     resolved.map(column => [column.id, column.visible]),
     [
       ['name', true],
-      ['notes', true],
-      ['when', false],
+      ['notes', false],
     ]
   )
 })
