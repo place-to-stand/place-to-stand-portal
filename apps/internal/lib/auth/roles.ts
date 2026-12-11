@@ -43,6 +43,21 @@ export const SALES_SHEET_ENTITIES: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * Whether a role's `/api/sheets/init` load for this sheet can succeed, as
+ * far as the role decides it (task membership is checked on the server).
+ * The route enforces this; record links read it before loading ahead.
+ */
+export function canLoadSheetInit(
+  role: Role,
+  entity: string,
+  value: string
+): boolean {
+  if (roleCan(role, 'portal.admin')) return true
+  if (!SALES_SHEET_ENTITIES.has(entity)) return false
+  return entity !== 'project' || value === 'new'
+}
+
+/**
  * Roles that mostly work leads, so pickers offering both list leads above
  * projects. Every other role, including any new one, gets projects first.
  */

@@ -4,14 +4,14 @@ import {
   useCallback,
   useEffect,
   useRef,
+  type FocusEvent,
   type MouseEvent,
   type PointerEvent,
 } from 'react'
 import { usePathname } from 'next/navigation'
 
 import { useViewerAccess } from '@/components/providers/viewer-access-provider'
-import { roleCan } from '@/lib/auth/capabilities'
-import { SALES_SHEET_ENTITIES } from '@/lib/auth/roles'
+import { canLoadSheetInit } from '@/lib/auth/roles'
 
 import type { SheetEntityKey } from './entities'
 import { preloadSheetWrapper } from './registry'
@@ -81,18 +81,15 @@ export function useSheetLink({ entity, id }: SheetTarget, onOpen?: () => void) {
 
   const warm = useCallback(() => {
     cancelWarm()
-    // A sheet already open (a click goes back to it) or one this page draws
-    // from its own data needs nothing.
+    // A sheet already open needs nothing: a click goes back to it.
     if (openTarget(stack, entity, id).kind === 'back') {
       return
     }
-    // The sheets this person can't open would only answer 403.
-    if (
-      !role ||
-      (!roleCan(role, 'portal.admin') && !SALES_SHEET_ENTITIES.has(entity))
-    ) {
+    // A sheet this person can't open would only answer 403.
+    if (!role || !canLoadSheetInit(role, entity, id)) {
       return
     }
+    // Nor does one this page draws from its own data.
     const position = stack.length
     if (isStackItemClaimed({ entity, value: id, position }, pathname)) {
       return
@@ -134,7 +131,11 @@ export function useSheetLink({ entity, id }: SheetTarget, onOpen?: () => void) {
     onPointerMove,
     onPointerLeave: cancelWarm,
     onPointerDown,
-    onFocus: warmSoon,
+    // Keyboard focus only: a click focuses the link too, and a closing
+    // sheet hands focus back to the link that opened it.
+    onFocus: (event: FocusEvent<HTMLAnchorElement>) => {
+      if (event.currentTarget.matches(':focus-visible')) warmSoon()
+    },
     onBlur: cancelWarm,
   }
 }

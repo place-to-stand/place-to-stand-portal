@@ -66,7 +66,7 @@ export function SheetLink({
       }}
       onFocus={event => {
         onFocus?.(event)
-        link.onFocus()
+        link.onFocus(event)
       }}
       onBlur={event => {
         onBlur?.(event)

@@ -82,7 +82,10 @@ const requestSheetInit = async (entity: string, value: string) => {
     throw new Error(result.error ?? 'Unable to load sheet data')
   }
 
-  if ((generations.get(key) ?? 0) === generation) {
+  // Not over a sheet that let go meanwhile, nor over a load started later
+  // (a reload after a save).
+  const newer = (initCache.get(key)?.at ?? 0) > startedAt
+  if ((generations.get(key) ?? 0) === generation && !newer) {
     initCache.set(key, { data: result.data, at: startedAt })
   }
   return result.data
@@ -159,12 +162,10 @@ export function useSheetInit<E extends SheetInitEntity & SheetEntityKey>(
     handlersRef.current = { close, toast, ownId }
   }, [close, toast, ownId])
 
-  // Retire the cached payload once this sheet leaves the DOM (or swaps
-  // value, e.g. create→edit). The sheet is where the record gets edited, so
-  // a payload cached before a session of edits must not seed the next open:
-  // the form baselines on the first data it sees and never re-baselines on a
-  // same-id refetch, so a stale seed would show pre-edit values. Prefetch
-  // warming is unaffected.
+  // Retire the payload, and any load of it still in flight, once this sheet
+  // leaves the DOM (or swaps value, e.g. create→edit). The sheet is where
+  // the record gets edited, so a payload cached before a session of edits
+  // must not seed the next open with pre-edit values.
   useEffect(
     () => () => {
       retirePayload(entity, value)

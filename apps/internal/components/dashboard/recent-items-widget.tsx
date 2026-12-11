@@ -62,8 +62,9 @@ export function RecentItemsWidget({ className }: { className?: string }) {
 
 /**
  * A record with a sheet opens it over Home, as My tasks and My aging leads
- * do; going to its list page would load a whole page first. A project opens
- * its board.
+ * do; going to its list page would load a whole page first. A lead's task
+ * opens alone, as in My tasks. A project opens its board, or its sheet when
+ * it has no board.
  */
 function openOf(
   record: PaletteRecord
