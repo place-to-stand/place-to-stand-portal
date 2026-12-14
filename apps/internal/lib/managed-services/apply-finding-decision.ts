@@ -2,6 +2,10 @@ import 'server-only'
 
 import { and, eq, isNull } from 'drizzle-orm'
 
+import {
+  currentActivityAgent,
+  currentAgentName,
+} from '@/lib/activity/agent-context'
 import type { DbTx } from '@/lib/db'
 import { managedServiceFindings, managedServiceMemories } from '@/lib/db/schema'
 import { MS_RUN_SET_STATUSES } from '@/lib/managed-services/constants'
@@ -57,12 +61,22 @@ async function saveDecisionMemory(
 }
 
 /**
+ * The AI app making this decision for its person (an MCP tool call), shown
+ * as "via {name}": "MCP" when the app's name couldn't be read. Null when the
+ * person decides in the portal.
+ */
+const decisionAgentName = () =>
+  currentActivityAgent() ? (currentAgentName() ?? 'MCP') : null
+
+/**
  * Writes a person's decision on one finding inside the caller's
  * transaction: its status, PR, note and review date, plus the reason as a
  * memory when asked. The finding sheet's Save and the bulk decision both
  * run it, so both follow the same rules. Throws (rolling the transaction
  * back) when the finding is gone, or when it would pick a status only runs
  * set; a stale `expectedUpdatedAt` throws `SaveConflictError`.
+ * `keepPr` keeps the finding's PR when the decision gives none (the MCP
+ * tools); the portal's sheet and bulk bar send the PR they show.
  */
 export async function applyFindingDecision(
   tx: DbTx,
@@ -71,15 +85,16 @@ export async function applyFindingDecision(
     values,
     userId,
     expectedUpdatedAt,
+    keepPr = false,
   }: {
     id: string
     values: FindingDecisionValues
     userId: string
     expectedUpdatedAt?: string
+    keepPr?: boolean
   }
 ): Promise<string | null> {
-  const { status, prUrl, note, riskExpiresOn, saveAsMemory } = values
-  const decided = status !== 'OPEN' || Boolean(prUrl || note)
+  const { status, note, riskExpiresOn, saveAsMemory } = values
   const found = await lockForSave(
     tx,
     managedServiceFindings,
@@ -87,14 +102,17 @@ export async function applyFindingDecision(
     expectedUpdatedAt
   )
   if (!found) throw new Error('This finding no longer exists.')
+  const [current] = await tx
+    .select({
+      status: managedServiceFindings.status,
+      prUrl: managedServiceFindings.decisionPrUrl,
+    })
+    .from(managedServiceFindings)
+    .where(eq(managedServiceFindings.id, id))
   // Only runs set Resolved and Not reproduced; a person can keep one, not
   // choose it.
   if (MS_RUN_SET_STATUSES.includes(status)) {
-    const [row] = await tx
-      .select({ status: managedServiceFindings.status })
-      .from(managedServiceFindings)
-      .where(eq(managedServiceFindings.id, id))
-    if (row?.status !== status) {
+    if (current?.status !== status) {
       throw new Error(
         'Choose open, fixed in production, accepted risk or false positive.'
       )
@@ -107,11 +125,14 @@ export async function applyFindingDecision(
   ) {
     await saveDecisionMemory(tx, id, status, note, userId)
   }
+  const prUrl = values.prUrl || (keepPr ? (current?.prUrl ?? '') : '')
+  const decided = status !== 'OPEN' || Boolean(prUrl || note)
   await updateFindingDecision(tx, id, {
     status,
     decisionPrUrl: prUrl || null,
     decisionNote: note || null,
     decidedBy: decided ? userId : null,
+    decisionAgentName: decided ? decisionAgentName() : null,
     riskExpiresOn:
       status === 'ACCEPTED_RISK' && riskExpiresOn ? riskExpiresOn : null,
   })
