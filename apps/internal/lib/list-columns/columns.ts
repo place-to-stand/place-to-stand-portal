@@ -57,6 +57,11 @@ export type ListColumn<Id extends string = string> = {
   sort?: string
   /** Always shown, always first: the column a phone row uses as its title. */
   pinned?: boolean
+  /**
+   * Always shown but movable: a column a phone row leads with (its first
+   * line), so hiding it on a wide screen would empty the phone card's top.
+   */
+  required?: boolean
   /** Hidden until the person turns it on. */
   hiddenByDefault?: boolean
   /** Extra classes on the header cell (padding that matches the cells). */
@@ -119,8 +124,33 @@ export function clampColumnWidth(column: ListColumn, width: number) {
 export function parseListViewSettings(value: unknown): ListViewSettings {
   // Not strict: a field a newer version added (during a deploy, or after a
   // rollback) is dropped rather than throwing the whole layout away.
-  const parsed = settingsShape.safeParse(value)
-  return parsed.success ? parsed.data : {}
+  // Each field stands alone, so one bad entry (a width outside today's
+  // range, say) costs only that field, and widths are clamped, not dropped.
+  if (typeof value !== 'object' || value === null) return {}
+  const raw = value as Record<string, unknown>
+  const order = settingsShape.shape.order.safeParse(raw.order).data
+  const visibility = settingsShape.shape.visibility.safeParse(
+    raw.visibility
+  ).data
+  const widths = readWidths(raw.widths)
+  return {
+    ...(order && { order }),
+    ...(visibility && { visibility }),
+    ...(widths && { widths }),
+  }
+}
+
+function readWidths(value: unknown): Record<string, number> | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const widths: Record<string, number> = {}
+  for (const [id, width] of Object.entries(value).slice(0, MAX_IDS)) {
+    if (!columnIdSchema.safeParse(id).success) continue
+    if (typeof width !== 'number' || !Number.isFinite(width)) continue
+    widths[id] = Math.round(
+      Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, width))
+    )
+  }
+  return Object.keys(widths).length > 0 ? widths : undefined
 }
 
 /**
@@ -166,9 +196,10 @@ export function resolveListColumns<Id extends string>(
     return {
       ...column,
       // The pinned column always shows: a phone row uses it as its title.
-      visible: column.pinned
-        ? true
-        : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
+      visible:
+        column.pinned || column.required
+          ? true
+          : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
       currentWidth: clampColumnWidth(column, resized ? saved : column.width),
       resized,
     }

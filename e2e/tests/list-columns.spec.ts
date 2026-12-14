@@ -319,6 +319,30 @@ test('the pinned first column resizes and keeps its width', async ({
     .toBe(Math.round(before))
 })
 
+test('a narrow header keeps its ? clear of the arrow and the edge', async ({
+  page,
+}) => {
+  await page.goto('/managed-services/harbor-pine')
+  const head = headCell(page, 'Gaps')
+  await expect(head).toHaveCount(1)
+  await head.locator('[role=separator]').focus()
+  await page.keyboard.press('Home')
+  await expect
+    .poll(async () => Math.round((await head.boundingBox())!.width))
+    .toBe(104)
+  await head.hover()
+  const cell = (await head.boundingBox())!
+  const help = (await head
+    .getByRole('button', { name: 'About Gaps' })
+    .boundingBox())!
+  const arrow = (await head.locator('button svg').first().boundingBox())!
+  // Clear of the resize edge (the cell's right 8px) and of the sort arrow.
+  expect(help.x + help.width).toBeLessThanOrEqual(cell.x + cell.width - 8)
+  expect(arrow.x + arrow.width).toBeLessThanOrEqual(help.x)
+  await head.locator('[role=separator]').dblclick()
+  await page.waitForLoadState('networkidle')
+})
+
 test('a Reset made while a save is out waits for it, so it lasts', async ({
   page,
 }) => {

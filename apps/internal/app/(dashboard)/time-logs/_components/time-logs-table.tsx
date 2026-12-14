@@ -253,11 +253,11 @@ export function TimeLogsTable({
 const TIME_LOG_CELLS: ListCells<DashboardTimeLogEntry, TimeLogColumnId> = {
   hours: item => (
     <TableCell className='text-sm font-medium tabular-nums'>
-      <span className='flex w-fit items-center gap-2'>
+      <span className='flex w-fit max-w-full items-center gap-2'>
         <ENTITY_ICONS.timeLog
           className={cn(ENTITY_ACCENTS.timeLog.icon, 'h-4 w-4 shrink-0')}
         />
-        {formatHours(item.hours)}
+        <span className='min-w-0 truncate'>{formatHours(item.hours)}</span>
       </span>
     </TableCell>
   ),

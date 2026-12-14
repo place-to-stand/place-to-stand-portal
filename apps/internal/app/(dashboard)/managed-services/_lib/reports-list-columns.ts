@@ -22,7 +22,7 @@ export const REPORT_COUNT_COLUMNS = [
 
 /**
  * A managed client's Reports list's columns: one rating column per area,
- * then the report's counts. Cost takes the room left over.
+ * then the report's counts, then Cost.
  */
 export function reportListColumns() {
   const areas: ListColumn<ReportColumnId>[] = MS_AREA_VALUES.map(area => ({
@@ -50,7 +50,15 @@ export function reportListColumns() {
       width: 96,
       align: 'right',
     },
-    { id: 'gaps', label: 'Gaps', sort: 'gaps', width: 112, align: 'center' },
+    // Its ? needs room beside the sort arrow, so it can't go as narrow.
+    {
+      id: 'gaps',
+      label: 'Gaps',
+      sort: 'gaps',
+      width: 136,
+      minWidth: 104,
+      align: 'center',
+    },
     { id: 'cost', label: 'Cost', sort: 'cost', align: 'right', width: 112 },
   ])
 }

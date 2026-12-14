@@ -56,7 +56,13 @@ export function ListColumnHeads<Id extends string>({
     const handle = (
       <ColumnResizeHandle
         column={column}
-        onCommit={width => columns.setWidth(column.id, width)}
+        onCommit={width => {
+          // A key at the limit, or a reset of a default width, changes
+          // nothing, so it saves nothing.
+          if (width === null ? !column.resized : width === column.currentWidth)
+            return
+          columns.setWidth(column.id, width)
+        }}
       />
     )
     const className = cn('relative', column.headClassName)
@@ -89,9 +95,14 @@ export function ListColumnHeads<Id extends string>({
           column.align === 'right' && 'text-right'
         )}
       >
-        <span className='block truncate'>
-          {headContent?.[column.id] ?? column.label}
-        </span>
+        {/* A plain label ends in "…" when narrow; drawn content (a label
+            with a ? beside it) lays itself out: its label truncates and the
+            ? keeps its size. */}
+        {headContent?.[column.id] ? (
+          <div className='flex min-w-0'>{headContent[column.id]}</div>
+        ) : (
+          <span className='block truncate'>{column.label}</span>
+        )}
         {handle}
       </TableHead>
     )

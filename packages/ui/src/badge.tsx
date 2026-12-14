@@ -55,13 +55,16 @@ function truncateText(children: React.ReactNode): React.ReactNode {
   const out: React.ReactNode[] = []
   let run: Array<string | number> = []
   const flush = () => {
-    if (!run.length) return
+    const text = run.join('')
+    run = []
+    // Whitespace between two elements: a flex box drops it, so drop it here
+    // too rather than add an empty item and an extra gap.
+    if (!text.trim()) return
     out.push(
       <span key={`text-${out.length}`} className='min-w-0 truncate'>
-        {run.join('')}
+        {text}
       </span>
     )
-    run = []
   }
   // toArray keys each element and drops null and booleans.
   for (const child of React.Children.toArray(children)) {

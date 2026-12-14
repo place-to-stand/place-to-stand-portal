@@ -85,10 +85,37 @@ test('parse rejects junk and extra keys', () => {
   assert.deepEqual(parseListViewSettings(null), {})
   assert.deepEqual(parseListViewSettings({ order: 'x' }), {})
   assert.deepEqual(parseListViewSettings({ extra: 1 }), {})
-  assert.deepEqual(parseListViewSettings({ widths: { tags: 10 } }), {})
+  assert.deepEqual(parseListViewSettings({ widths: { tags: 'x' } }), {})
   assert.deepEqual(parseListViewSettings({ order: ['tags'] }), {
     order: ['tags'],
   })
+})
+
+test('one bad field costs only that field; widths are clamped', () => {
+  assert.deepEqual(
+    parseListViewSettings({
+      order: ['tags'],
+      visibility: 'junk',
+      widths: { tags: 10, hours: 5000, people: 99.6, 'Bad id': 100 },
+    }),
+    {
+      order: ['tags'],
+      widths: { tags: 56, hours: 960, people: 100 },
+    }
+  )
+})
+
+test('a required column always shows but still moves', () => {
+  const withRequired: ListColumn[] = [
+    ...columns,
+    { id: 'lead', label: 'Lead', width: 200, required: true },
+  ]
+  const resolved = resolveListColumns(withRequired, {
+    order: ['lead', 'tags', 'hours', 'people', 'notes'],
+    visibility: { lead: false },
+  })
+  assert.equal(resolved[1]?.id, 'lead')
+  assert.equal(resolved[1]?.visible, true)
 })
 
 test('isDefaultListView spots settings that change nothing', () => {

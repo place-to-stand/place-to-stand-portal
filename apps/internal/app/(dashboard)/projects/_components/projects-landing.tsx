@@ -505,9 +505,12 @@ export function ProjectsLanding({
         totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0
       return (
         <TableCell>
-          <div className='flex items-center gap-3'>
-            <Progress value={progressPercentage} className='h-2 w-24' />
-            <span className='text-muted-foreground text-xs'>
+          <div className='flex min-w-0 items-center gap-3'>
+            <Progress
+              value={progressPercentage}
+              className='h-2 w-24 min-w-0 shrink'
+            />
+            <span className='text-muted-foreground min-w-0 truncate text-xs'>
               {doneCount}/{totalCount}
             </span>
           </div>
@@ -534,7 +537,9 @@ export function ProjectsLanding({
             externalLinks.length === 0 && 'max-md:hidden'
           )}
         >
-          <div className='flex h-full flex-wrap items-center gap-1.5'>
+          {/* One line from md up, like every row; a narrow column clips
+              the icons rather than growing the row. */}
+          <div className='flex h-full flex-wrap items-center gap-1.5 md:flex-nowrap'>
             {externalLinks.length > 0 ? (
               externalLinks.map(link => (
                 <Tooltip key={link.key}>

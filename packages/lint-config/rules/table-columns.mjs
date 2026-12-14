@@ -9,7 +9,8 @@
  *
  * Heads are read from the table's `<TableHeader>`: `TableHead` and
  * `SortableTableHead` elements, `ListColumnHeads` (the person's columns,
- * whose definition always has one flex column), heads inside `.map()`, and helper calls such
+ * each with a px width, plus the empty spare head that takes the slack, so it
+ * counts as the unsized head), heads inside `.map()`, and helper calls such
  * as `sortHead('name', 'Company', '')`, whose string arguments stand in for
  * the class and label. Class names are followed through local constants and
  * objects (`widths.status`, `COLUMN_CLASSES[mode].company`).

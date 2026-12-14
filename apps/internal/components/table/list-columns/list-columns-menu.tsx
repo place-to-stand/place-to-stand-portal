@@ -207,8 +207,9 @@ function ColumnRow<Id extends string>({
   columns: ListColumnsState<Id>
   grip?: React.ReactNode
 }) {
-  // The first column always shows: a phone row uses it as its title.
-  const fixed = column.pinned
+  // The first column always shows (a phone row's title), and so does a
+  // required one (a phone row's first line); a required one still moves.
+  const fixed = column.pinned || column.required
   return (
     <div className='flex items-center gap-1 rounded-sm pr-2'>
       {/* The pinned column keeps the grip's room, so the boxes line up. */}

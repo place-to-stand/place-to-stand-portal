@@ -104,6 +104,9 @@ export function SortableTableHead({
         'hover:text-foreground flex h-full cursor-pointer',
         'w-full',
         'items-center gap-1 px-2 py-2 font-medium',
+        // Room for the ? (and, centred, the same on the left), so a narrow
+        // column shortens the label instead of sliding the arrow under it.
+        help && (align === 'center' ? 'px-7' : 'pr-7'),
         align === 'center'
           ? 'justify-center text-center'
           : align === 'right'
@@ -153,7 +156,8 @@ export function SortableTableHead({
         // label keeps the column's alignment and clicking the ? doesn't sort.
         <div className='relative h-full'>
           {button}
-          <span className='absolute top-1/2 right-1 -translate-y-1/2'>
+          {/* Clear of a column's resize edge (its right 8px). */}
+          <span className='absolute top-1/2 right-2.5 z-20 flex -translate-y-1/2'>
             <HelpTip label={help.label}>{help.content}</HelpTip>
           </span>
         </div>

@@ -30,7 +30,14 @@ export function feedbackListColumns({
       pinned: true,
     },
     { id: 'type', sort: 'type', label: 'Type', width: 104 },
-    { id: 'message', sort: 'message', label: 'Message', width: 360 },
+    // A phone row leads with it.
+    {
+      id: 'message',
+      sort: 'message',
+      label: 'Message',
+      width: 360,
+      required: true,
+    },
     {
       id: 'project',
       sort: 'project',

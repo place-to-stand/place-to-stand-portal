@@ -66,9 +66,11 @@ export function useListColumns<Id extends string>(
     const visibility = keep(saved?.visibility)
     const widths = keep(saved?.widths)
     for (const column of next) {
-      // A pinned column always shows, but its width is the person's.
+      // A pinned or required column always shows, but its width is the
+      // person's.
       if (
         !column.pinned &&
+        !column.required &&
         column.visible === Boolean(column.hiddenByDefault)
       ) {
         visibility[column.id] = column.visible
@@ -120,7 +122,9 @@ export function useListColumns<Id extends string>(
     setVisible: (id, visible) =>
       commit(
         all.map(column =>
-          column.id === id && !column.pinned ? { ...column, visible } : column
+          column.id === id && !column.pinned && !column.required
+            ? { ...column, visible }
+            : column
         )
       ),
     reorder: ids => {

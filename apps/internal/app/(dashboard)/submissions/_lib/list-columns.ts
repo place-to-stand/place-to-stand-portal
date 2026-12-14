@@ -38,6 +38,8 @@ export function submissionListColumns({
       sort: 'contact',
       width: 240,
       minWidth: 160,
+      // A phone row leads with it.
+      required: true,
     },
     {
       id: 'company',

@@ -213,9 +213,11 @@ export function ReportsTable({
                 headHelp={{ gaps: GAPS_HELP }}
                 headContent={{
                   state: (
-                    <span className='inline-flex items-center gap-1.5'>
-                      State
-                      <ReportStateHelp />
+                    <span className='flex min-w-0 items-center gap-1.5'>
+                      <span className='min-w-0 truncate'>State</span>
+                      <span className='flex shrink-0'>
+                        <ReportStateHelp />
+                      </span>
                     </span>
                   ),
                 }}
