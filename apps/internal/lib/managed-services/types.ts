@@ -187,6 +187,8 @@ export type MsFindingDetail = MsFindingRow & {
   decisionPrUrl: string | null
   /** Who last set the status, and when. */
   decidedBy: string | null
+  /** The AI app that made the decision for them ("via Claude"), if any. */
+  decisionAgentName: string | null
   decidedAt: string | null
   /** The task made from it (Turn into task), if any. */
   task: {

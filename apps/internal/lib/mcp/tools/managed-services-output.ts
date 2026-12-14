@@ -208,6 +208,29 @@ export const findingListItem = (slug: string, f: MsFindingRow) => ({
   path: managedFindingHref(slug, f.id),
 })
 
+const decisionOf = (f: MsFindingDetail) => ({
+  note: f.decisionNote,
+  prUrl: f.decisionPrUrl,
+  decidedBy: f.decidedBy,
+  // The AI app that decided it for them (MCP), or null when they did.
+  decidedVia: f.decisionAgentName,
+  decidedAt: iso(f.decidedAt),
+  // Accepted risk's own review date; null uses the contract's days.
+  riskExpiresOn: f.riskExpiresOn,
+})
+
+/** A finding after a decision tool saved it: what it is and what was decided. */
+export const decidedFinding = (f: MsFindingDetail) => ({
+  id: f.id,
+  number: f.number,
+  title: f.title,
+  contract: f.contractSlug,
+  status: f.status,
+  decision: decisionOf(f),
+  toReview: msAwaitsReview(f),
+  path: managedFindingHref(f.contractSlug, f.id),
+})
+
 export const findingDetail = (f: MsFindingDetail) => ({
   ...findingListItem(f.contractSlug, f),
   key: f.key,
@@ -215,14 +238,7 @@ export const findingDetail = (f: MsFindingDetail) => ({
   evidence: f.evidence,
   suggestedFix: f.suggestedFix,
   missedRuns: f.missedRuns,
-  decision: {
-    note: f.decisionNote,
-    prUrl: f.decisionPrUrl,
-    decidedBy: f.decidedBy,
-    decidedAt: iso(f.decidedAt),
-    // Accepted risk's own review date; null uses the contract's days.
-    riskExpiresOn: f.riskExpiresOn,
-  },
+  decision: decisionOf(f),
   taskId: f.task?.id ?? null,
   history: f.history.map(h => ({
     runId: h.runId,

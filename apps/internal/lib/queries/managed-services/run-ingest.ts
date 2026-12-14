@@ -16,6 +16,7 @@ import {
 } from '@/lib/managed-services/run-areas'
 import type { RunnerItem, RunnerRun } from '@/lib/managed-services/runner'
 import type { MsOccurrenceKind } from '@/lib/managed-services/types'
+import { msKeyLabel } from '@/lib/managed-services/finding-key'
 
 import { reopenNote, reopenReason } from '@/lib/managed-services/finding-reopen'
 
@@ -72,11 +73,18 @@ function itemsOf(kind: string, r: RunnerRun): Item[] {
         area: 'code',
         kind: 'DISMISSED',
         severity: 'needs_review',
-        title: key.split(':').pop() ?? key,
+        // A grouped lead's key ends in `*`: take the lead's own title.
+        title: leadTitle(key, items),
         evidence: fu.outcome,
       })
     }
   return items
+}
+
+/** The run's own lead for `key`, else a name from the key. */
+const leadTitle = (key: string, items: Item[]) => {
+  const lead = items.find(i => i.key === key)
+  return lead?.title || msKeyLabel(key, lead?.files?.length)
 }
 
 const filesOf = (f: Item) =>
@@ -256,6 +264,7 @@ export async function ingestRunnerRun(
                 status: 'OPEN' as const,
                 decisionNote: reopenNote(why, existing.decisionNote),
                 decidedBy: null,
+                decisionAgentName: null,
                 decidedAt: now,
                 riskExpiresOn: null,
                 updatedAt: now,

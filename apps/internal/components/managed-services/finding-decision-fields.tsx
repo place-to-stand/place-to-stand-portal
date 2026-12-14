@@ -180,7 +180,7 @@ export function FindingDecisionFields({
       {finding.decidedAt ? (
         <p className='text-muted-foreground text-xs'>
           {finding.decidedBy
-            ? `Last decided by ${finding.decidedBy}`
+            ? `Last decided by ${finding.decidedBy}${finding.decisionAgentName ? ` via ${finding.decisionAgentName}` : ''}`
             : 'Last changed by a run'}
           , {formatCalendarDate(finding.decidedAt)}.
         </p>
