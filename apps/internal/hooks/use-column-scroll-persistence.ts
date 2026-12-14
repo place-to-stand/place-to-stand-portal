@@ -121,10 +121,31 @@ export function useColumnScrollPersistence({
     return ref
   }, [])
 
+  // React hears a scroll before the lane does (it listens on the root, in
+  // the capture phase), so the cards now in view aren't rendered yet: read
+  // the anchor a frame later, once per frame.
+  const pendingFrames = useRef<Map<string, number>>(new Map())
+
+  useEffect(() => {
+    const frames = pendingFrames.current
+    return () => {
+      frames.forEach(frame => window.cancelAnimationFrame(frame))
+      frames.clear()
+    }
+  }, [])
+
   const getScrollHandler = useCallback(
     (columnId: string): UIEventHandler<HTMLDivElement> => {
       return () => {
-        persistScrollPosition(columnId)
+        const frames = pendingFrames.current
+        if (frames.has(columnId)) return
+        frames.set(
+          columnId,
+          window.requestAnimationFrame(() => {
+            frames.delete(columnId)
+            persistScrollPosition(columnId)
+          })
+        )
       }
     },
     [persistScrollPosition]

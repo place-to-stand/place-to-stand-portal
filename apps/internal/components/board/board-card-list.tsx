@@ -29,8 +29,8 @@ const OVERSCAN = 8
 const INITIAL_PANE_PX = 900
 /**
  * A card not yet shown is guessed at the typical height of the cards shown
- * so far (any lane), so a lane far from its top lands close to the right
- * card, and a card dragged into a lane opens a gap of about its size.
+ * so far (any lane, before the lane opened), so a lane far from its top
+ * lands close to the right card.
  */
 let typicalCardPx = 120
 
@@ -131,13 +131,18 @@ function VirtualCards<T extends { id: string }>({
     return index >= 0 ? [index] : []
   })
 
+  // Unmeasured cards keep one guess for the lane's life: the virtualizer
+  // places them afresh on every render, and a guess that drifted as cards
+  // were measured would move every card below the top, under the reader.
+  const [estimate] = useState(() => typicalCardPx)
+
   // The virtualizer re-renders this list itself as the lane scrolls, so the
   // React Compiler leaves it alone; nothing here is handed on memoized.
   // oxlint-disable-next-line react-compiler/incompatible-library -- TanStack Virtual, see above
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => listRef.current?.parentElement ?? null,
-    estimateSize: () => typicalCardPx,
+    estimateSize: () => estimate,
     measureElement: (element, entry, instance) => {
       const size = measureCard(element, entry, instance)
       if (size > 0) typicalCardPx = Math.round(typicalCardPx * 0.9 + size * 0.1)

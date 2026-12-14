@@ -64,19 +64,33 @@ function findCard(pane: HTMLElement, id: string) {
 }
 
 /** Puts the anchor card back at its place, if it's rendered. */
-function alignToCard(pane: HTMLElement, id: string, offset: number): boolean {
+function alignToCard(
+  pane: HTMLElement,
+  id: string,
+  offset: number
+): 'missing' | 'moved' | 'still' {
   const card = findCard(pane, id)
-  if (!card) return false
+  if (!card) return 'missing'
   const delta =
     card.getBoundingClientRect().top + offset - pane.getBoundingClientRect().top
-  if (Math.abs(delta) >= 1) pane.scrollTop += delta
-  return true
+  if (Math.abs(delta) < 1) return 'still'
+  pane.scrollTop += delta
+  return 'moved'
 }
+
+/** Frames a restore keeps at it, about a second. */
+const RESTORE_FRAMES = 60
+/** Frames the card must hold still before the restore stops. */
+const STILL_FRAMES = 3
+/** Input that means the reader is scrolling: the restore stops at once. */
+const READER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
 /**
  * Scrolls a lane back to a saved anchor: to the pixel offset first, then to
  * the saved card. A card the lane hasn't rendered is brought into range
- * first (the lane listens for `BOARD_SCROLL_TO_CARD_EVENT`).
+ * first (the lane listens for `BOARD_SCROLL_TO_CARD_EVENT`). Cards measure
+ * as they show and move the ones below, so it keeps the card in place until
+ * it holds still, for a second at most, and stops when the reader scrolls.
  */
 export function restoreScrollAnchor(
   pane: HTMLElement,
@@ -85,19 +99,27 @@ export function restoreScrollAnchor(
   pane.scrollTop = anchor.top
   const { card, offset } = anchor
   if (!card || offset === undefined) return
-  let tries = 0
+  let frames = 0
+  let still = 0
+  let stopped = false
+  const stop = () => {
+    stopped = true
+    READER_INPUT.forEach(type => pane.removeEventListener(type, stop))
+  }
+  READER_INPUT.forEach(type =>
+    pane.addEventListener(type, stop, { passive: true })
+  )
   const step = () => {
-    if (!pane.isConnected) return
-    if (alignToCard(pane, card, offset)) {
-      // Cards above may still be measured as they show: once more, settled.
-      if (tries++ < 3) requestAnimationFrame(step)
-      return
-    }
-    if (tries++ > 0) return
-    pane.dispatchEvent(
-      new CustomEvent(BOARD_SCROLL_TO_CARD_EVENT, { detail: { id: card } })
-    )
-    requestAnimationFrame(() => requestAnimationFrame(step))
+    if (stopped || !pane.isConnected) return stop()
+    const placed = alignToCard(pane, card, offset)
+    if (placed === 'still') still++
+    else still = 0
+    if (placed === 'missing')
+      pane.dispatchEvent(
+        new CustomEvent(BOARD_SCROLL_TO_CARD_EVENT, { detail: { id: card } })
+      )
+    if (still >= STILL_FRAMES || frames++ >= RESTORE_FRAMES) return stop()
+    requestAnimationFrame(step)
   }
   requestAnimationFrame(step)
 }

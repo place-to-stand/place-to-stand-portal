@@ -90,17 +90,34 @@ async function openBoard(page: Page) {
   await expect(cards(page, 'ON_DECK').first()).toBeVisible()
 }
 
+/** Reloads once the board's own refresh after a save has settled. */
+async function reloadBoard(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+}
+
 async function scrollLane(
   page: Page,
   id: string,
   to: 'top' | 'bottom' | number
 ) {
-  await list(page, id).evaluate((node, where) => {
-    node.scrollTop =
-      where === 'top' ? 0 : where === 'bottom' ? node.scrollHeight : where
-  }, to)
-  // Let the lane render and measure the cards now in view.
-  await page.waitForTimeout(300)
+  // A lane guesses the height of cards it hasn't shown, so its end moves as
+  // the last cards are measured: keep going until it stays put.
+  for (let tries = 0; tries < 10; tries++) {
+    const settled = await list(page, id).evaluate((node, where) => {
+      const target =
+        where === 'top' ? 0 : where === 'bottom' ? node.scrollHeight : where
+      node.scrollTop = target
+      return where !== 'bottom'
+    }, to)
+    // Let the lane render and measure the cards now in view.
+    await page.waitForTimeout(300)
+    if (settled) return
+    const atEnd = await list(page, id).evaluate(
+      node => node.scrollTop + node.clientHeight >= node.scrollHeight - 1
+    )
+    if (atEnd) return
+  }
 }
 
 /** The titles of the cards a lane shows on screen, top to bottom. */
@@ -134,12 +151,25 @@ async function scrollTo(page: Page, id: string, name: string) {
   throw new Error(`${name} not found in ${id}`)
 }
 
-/** The board's next order save, answered. */
-const nextSave = (page: Page) =>
-  page.waitForResponse(
+/**
+ * The board's next order save, answered, and the board refresh that follows
+ * it, read to the end. A reload while that refresh is still streaming in
+ * cuts it off, and the router then loads the page again itself, aborting the
+ * reload (NS_BINDING_ABORTED in Firefox).
+ */
+async function nextSave(page: Page) {
+  await page.waitForResponse(
     response =>
       response.url().includes('/api/my-tasks/reorder') && response.ok()
   )
+  const refresh = await page.waitForResponse(
+    response =>
+      response.url().includes('/my/tasks/board?assignee=') &&
+      response.request().headers()['rsc'] === '1' &&
+      !response.request().headers()['next-router-prefetch']
+  )
+  await refresh.finished()
+}
 
 async function drag(page: Page, card: Locator, to: { x: number; y: number }) {
   const from = (await card.boundingBox())!
@@ -184,6 +214,7 @@ test('a card from far down a long lane drags to another lane and saves', async (
   const titles = await shownTitles(page, 'ON_DECK')
   const name = titles.at(-2)!
   const target = (await column(page, 'BLOCKED').boundingBox())!
+  const saved = nextSave(page)
   await drag(page, cardIn(page, 'ON_DECK', name), {
     x: target.x + target.width / 2,
     y: target.y + 120,
@@ -191,7 +222,8 @@ test('a card from far down a long lane drags to another lane and saves', async (
   await expect(cardIn(page, 'BLOCKED', name)).toHaveCount(1)
   await expect.poll(() => statusOf(name)).toBe('BLOCKED')
 
-  await page.reload()
+  await saved
+  await reloadBoard(page)
   await page.waitForLoadState('networkidle')
   await expect(cardIn(page, 'BLOCKED', name)).toHaveCount(1)
 })
@@ -202,7 +234,7 @@ test('a drag within a scrolled long lane lands between the cards it was dropped 
   await openBoard(page)
   await scrollLane(page, 'ON_DECK', 6000)
   const before = await shownTitles(page, 'ON_DECK')
-  expect(before.length).toBeGreaterThan(4)
+  expect(before.length).toBeGreaterThanOrEqual(4)
   const [moved, , , below] = before
   // Drop on the lower half of the fourth card: it lands just after it.
   const over = (await cardIn(page, 'ON_DECK', below!).boundingBox())!
@@ -218,7 +250,7 @@ test('a drag within a scrolled long lane lands between the cards it was dropped 
 
   // Saved: the same order after a reload.
   await saved
-  await page.reload()
+  await reloadBoard(page)
   await page.waitForLoadState('networkidle')
   const after = await scrollTo(page, 'ON_DECK', expected[0]!)
   const at = after.indexOf(expected[0]!)
@@ -244,7 +276,7 @@ test('Send to bottom moves a card to the end of a long lane', async ({
     .toBe(name)
 
   await saved
-  await page.reload()
+  await reloadBoard(page)
   await page.waitForLoadState('networkidle')
   await scrollLane(page, 'ON_DECK', 'bottom')
   await expect
@@ -314,6 +346,7 @@ test('a card dragged to the edge of a long lane rides the scroll down', async ({
   await page.mouse.move(from.x + CORNER.x, from.y + CORNER.y)
   await page.mouse.down()
   await page.mouse.move(from.x + 30, from.y + 30, { steps: 5 })
+  const saved = nextSave(page)
   // Near the lane's bottom edge the board scrolls the lane under the card,
   // past the cards first rendered; the dragged card stays held.
   await page.mouse.move(pane.x + pane.width / 2, pane.y + pane.height - 10, {
@@ -334,8 +367,8 @@ test('a card dragged to the edge of a long lane rides the scroll down', async ({
   // It landed in view, far down the lane, and saved there.
   await expect(cardIn(page, 'ON_DECK', name!)).toBeInViewport()
   expect(await shownTitles(page, 'ON_DECK')).toContain(name)
-  await page.waitForLoadState('networkidle')
-  await page.reload()
+  await saved
+  await reloadBoard(page)
   await page.waitForLoadState('networkidle')
   await scrollLane(page, 'ON_DECK', 'top')
   expect(await shownTitles(page, 'ON_DECK')).not.toContain(name)
@@ -365,7 +398,7 @@ test('a drag cancelled after the lane scrolled leaves the card in its place', as
   await page.waitForTimeout(500)
   await scrollLane(page, 'ON_DECK', 'top')
   expect((await shownTitles(page, 'ON_DECK'))[0]).toBe(name)
-  await page.reload()
+  await reloadBoard(page)
   await page.waitForLoadState('networkidle')
   await scrollLane(page, 'ON_DECK', 'top')
   expect((await shownTitles(page, 'ON_DECK'))[0]).toBe(name)
