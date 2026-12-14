@@ -57,16 +57,42 @@ export function moveRowFocus(from: HTMLElement, move: ListMove): boolean {
   return focusInView(rows[move === 'next' ? index + 1 : index - 1])
 }
 
+/** A card's place in its lane, which renders only the cards near its view. */
+function laneIndex(card: HTMLElement, cards: HTMLElement[]): number {
+  const index = card.closest<HTMLElement>('[data-index]')?.dataset.index
+  return index === undefined ? cards.indexOf(card) : Number(index)
+}
+
 /** Arrows from a focused board card: within its column, or across columns. */
 function moveCardFocus(from: HTMLElement, move: ListMove): boolean {
   const column = from.closest(COLUMN_SELECTOR)
   if (!column) return false
   const cards = shown(column, CARD_SELECTOR)
-  const index = cards.indexOf(from)
-  if (index === -1) return false
-  if (move === 'next') return focusInView(cards[index + 1])
-  if (move === 'previous') return focusInView(cards[index - 1])
+  if (!cards.includes(from)) return false
+  if (move === 'next' || move === 'previous') {
+    const want = laneIndex(from, cards) + (move === 'next' ? 1 : -1)
+    const find = () =>
+      shown(column, CARD_SELECTOR).find(card => laneIndex(card, cards) === want)
+    const target = find()
+    if (target) return focusInView(target)
+    // The lane scrolled away from the focused card, so its neighbour isn't
+    // rendered: back to the card, then on once the lane has drawn there.
+    if (want < 0 || !from.closest('[data-index]')) return false
+    from.scrollIntoView({ block: 'nearest' })
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        focusInView(find())
+      })
+    )
+    return true
+  }
 
+  // Across: the card at the same height in the next column that has any.
+  const middle = (card: HTMLElement) => {
+    const box = card.getBoundingClientRect()
+    return box.top + box.height / 2
+  }
+  const height = middle(from)
   const columns = shown(from.ownerDocument, COLUMN_SELECTOR)
   const step = move === 'right' ? 1 : -1
   for (
@@ -76,7 +102,12 @@ function moveCardFocus(from: HTMLElement, move: ListMove): boolean {
   ) {
     const next = shown(columns[at], CARD_SELECTOR)
     if (next.length > 0) {
-      return focusInView(next[Math.min(index, next.length - 1)])
+      const nearest = next.reduce((best, card) =>
+        Math.abs(middle(card) - height) < Math.abs(middle(best) - height)
+          ? card
+          : best
+      )
+      return focusInView(nearest)
     }
   }
   return false

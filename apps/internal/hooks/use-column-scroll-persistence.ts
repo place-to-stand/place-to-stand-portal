@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { MutableRefObject, UIEventHandler } from 'react'
 
+import {
+  parseScrollAnchor,
+  readScrollAnchor,
+  restoreScrollAnchor,
+} from '@/lib/dnd/board-scroll-anchor'
+
 type UseColumnScrollPersistenceOptions = {
   storageKey: string
   columnIds: string[]
@@ -15,7 +21,8 @@ type ColumnScrollHandlers = {
 
 /**
  * Persists the vertical scroll position of each kanban column in
- * sessionStorage, keyed by its column id.
+ * sessionStorage, keyed by its column id: the first card on screen as well
+ * as the offset, since a lane renders only the cards near its view.
  */
 export function useColumnScrollPersistence({
   storageKey,
@@ -50,10 +57,13 @@ export function useColumnScrollPersistence({
         return
       }
 
-      const value = node.scrollTop
+      const value = readScrollAnchor(node)
 
       try {
-        window.sessionStorage.setItem(getStorageKey(columnId), String(value))
+        window.sessionStorage.setItem(
+          getStorageKey(columnId),
+          JSON.stringify(value)
+        )
       } catch {
         // Ignore storage failures (private browsing, quota, etc.)
       }
@@ -74,11 +84,10 @@ export function useColumnScrollPersistence({
       }
 
       try {
-        const stored = window.sessionStorage.getItem(getStorageKey(columnId))
-        const parsed = stored ? Number(stored) : NaN
-        if (!Number.isNaN(parsed)) {
-          node.scrollTop = parsed
-        }
+        const anchor = parseScrollAnchor(
+          window.sessionStorage.getItem(getStorageKey(columnId))
+        )
+        if (anchor) restoreScrollAnchor(node, anchor)
       } catch {
         // Ignore storage failures (private browsing, quota, etc.)
       }
