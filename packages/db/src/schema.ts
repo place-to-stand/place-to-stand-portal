@@ -3132,6 +3132,10 @@ export const managedServiceFindings = pgTable(
     decisionPrUrl: text('decision_pr_url'),
     decidedBy: uuid('decided_by'),
     decidedAt: timestamp('decided_at', { withTimezone: true, mode: 'string' }),
+    // The AI app (MCP OAuth client name, e.g. "Claude") that made the
+    // decision for decided_by, shown as "via {name}"; "MCP" when its name
+    // couldn't be read. Null when the person decided in the portal, or a run.
+    decisionAgentName: text('decision_agent_name'),
     // An accepted risk's own review date, set in the sheet. Null uses the
     // contract's accepted_risk_days from decided_at.
     riskExpiresOn: date('risk_expires_on', { mode: 'string' }),

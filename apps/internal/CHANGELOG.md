@@ -20,6 +20,10 @@ tests check this, and the Changelog check fails a pull request that changes the
 apps or the shared UI packages without a new line here, unless its description
 says `Changelog: none`.
 
+## Week of December 14, 2026
+
+- **Managed services:** Claude can decide findings for you, one or several at once (false positive, accepted risk, fixed in production, reopen) with a reason; the finding shows it was via Claude.
+
 ## Week of December 7, 2026
 
 - **Managed services:** Setup tests services again when a contract's projects change, says Test again when a test is out of date, and lists what the latest run couldn't reach.

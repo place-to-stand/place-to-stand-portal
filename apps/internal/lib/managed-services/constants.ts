@@ -1,6 +1,7 @@
 import { BADGE_TINTS } from '@placetostand/ui/badge-tints'
 
 import type { MsFindingStatus, MsOccurrenceKind, MsRating } from './types'
+import { msKeyLabel } from './finding-key'
 
 /**
  * Managed-services labels and badge tints, in one place (README → Color:
@@ -227,7 +228,7 @@ export function msFollowupRequest(
   const [type, ...rest] = request.split(' ')
   if (type === 'verify_lead') {
     const key = rest.join(' ')
-    return `Re-verify: ${titleOf(key) ?? key.split(':').pop()}`
+    return `Re-verify: ${titleOf(key) ?? msKeyLabel(key)}`
   }
   if (type === 'read_file') return `Read ${rest[1] ?? rest.join(' ')}`
   if (type === 'commit_diff')

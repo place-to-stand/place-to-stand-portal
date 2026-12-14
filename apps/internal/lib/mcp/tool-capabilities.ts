@@ -59,6 +59,8 @@ export const MCP_TOOL_CAPABILITIES = {
   get_managed_run: 'managed_services.manage',
   list_managed_findings: 'managed_services.manage',
   get_managed_finding: 'managed_services.manage',
+  decide_managed_finding: 'managed_services.manage',
+  decide_managed_findings: 'managed_services.manage',
 } as const satisfies Record<string, McpCapability>
 
 export type McpToolName = keyof typeof MCP_TOOL_CAPABILITIES

@@ -42,6 +42,7 @@ export async function closeGoneFindings(
       status: 'RESOLVED',
       decisionNote: `Closed automatically: not seen in ${MS_CLOSE_GONE_AFTER} runs in a row.`,
       decidedBy: null,
+      decisionAgentName: null,
       decidedAt: now,
       updatedAt: now,
     })
@@ -58,6 +59,7 @@ export async function closeGoneFindings(
       status: 'NOT_REPRODUCED',
       decisionNote: `Closed automatically: not flagged again in ${MS_FLAG_EXPIRES_AFTER} runs.`,
       decidedBy: null,
+      decisionAgentName: null,
       decidedAt: now,
       updatedAt: now,
     })
@@ -68,6 +70,7 @@ export async function closeGoneFindings(
       status: 'RESOLVED',
       decisionNote: sql`'Confirmed fixed: the next scan didn''t find it.' || coalesce(' Fix: ' || ${f.decisionNote}, '')`,
       decidedBy: null,
+      decisionAgentName: null,
       decidedAt: now,
       updatedAt: now,
     })

@@ -9,6 +9,7 @@ import { registerCompanyTools } from './tools/companies'
 import { registerDirectoryTools } from './tools/directory'
 import { registerFeedbackTools } from './tools/feedback'
 import { registerLeadTools } from './tools/leads'
+import { registerManagedFindingDecisionTools } from './tools/managed-findings-decide'
 import { registerManagedServiceTools } from './tools/managed-services'
 import { registerSubmissionTools } from './tools/submissions'
 import { registerTaskTools } from './tools/tasks'
@@ -31,4 +32,5 @@ export function registerMcpTools(server: McpServer) {
   registerBillingTools(server)
   registerArchiveTools(server)
   registerManagedServiceTools(server)
+  registerManagedFindingDecisionTools(server)
 }
