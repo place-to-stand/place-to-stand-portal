@@ -66,6 +66,7 @@ export async function getFindingDetail(
       decisionNote: managedServiceFindings.decisionNote,
       decisionPrUrl: managedServiceFindings.decisionPrUrl,
       decidedBy: users.email,
+      decisionAgentName: managedServiceFindings.decisionAgentName,
       decidedAt: managedServiceFindings.decidedAt,
       riskExpiresOn: managedServiceFindings.riskExpiresOn,
       contractId: managedServiceFindings.configId,
@@ -159,6 +160,7 @@ export async function updateFindingDecision(
     decisionPrUrl: string | null
     decisionNote: string | null
     decidedBy: string | null
+    decisionAgentName: string | null
     riskExpiresOn: string | null
   }
 ) {
