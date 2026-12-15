@@ -1,5 +1,6 @@
 'use server'
 
+import { actionErrorMessage } from '@/lib/errors/action-error-message'
 import { revalidatePath } from 'next/cache'
 import { and, eq } from 'drizzle-orm'
 
@@ -125,10 +126,7 @@ async function performUnsendInvoice(input: UnsendInput): Promise<ActionResult> {
     console.error('Failed to unsend invoice', error)
 
     return {
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Unable to revert invoice to draft.',
+      error: actionErrorMessage(error, 'Unable to revert invoice to draft.'),
     }
   }
 }

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { assertAdmin } from '@/lib/auth/permissions'
 import { renderSamplePdf } from '@/lib/pdf/catalog'
 import { authorizeRoute } from '@/lib/auth/guard'
+import { buildContentDispositionHeader } from '@/lib/http/content-disposition'
 
 /**
  * GET /api/templates/pdf/[id]?variant=<key>
@@ -33,7 +34,10 @@ export async function GET(
   return new NextResponse(new Uint8Array(pdf), {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="${id}-${variant}-sample.pdf"`,
+      'Content-Disposition': buildContentDispositionHeader({
+        disposition: 'inline',
+        filename: `${id}-${variant}-sample.pdf`,
+      }),
       'Cache-Control': 'private, no-store',
     },
   })

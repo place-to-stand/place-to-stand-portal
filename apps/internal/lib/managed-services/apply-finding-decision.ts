@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { BadRequestError, NotFoundError } from '@/lib/errors/http'
 import { and, eq, isNull } from 'drizzle-orm'
 
 import {
@@ -101,7 +102,7 @@ export async function applyFindingDecision(
     id,
     expectedUpdatedAt
   )
-  if (!found) throw new Error('This finding no longer exists.')
+  if (!found) throw new NotFoundError('This finding no longer exists.')
   const [current] = await tx
     .select({
       status: managedServiceFindings.status,
@@ -113,7 +114,7 @@ export async function applyFindingDecision(
   // choose it.
   if (MS_RUN_SET_STATUSES.includes(status)) {
     if (current?.status !== status) {
-      throw new Error(
+      throw new BadRequestError(
         'Choose open, fixed in production, accepted risk or false positive.'
       )
     }

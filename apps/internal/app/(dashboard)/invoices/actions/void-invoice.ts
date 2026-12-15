@@ -1,4 +1,5 @@
 'use server'
+import { actionErrorMessage } from '@/lib/errors/action-error-message'
 import { isClientCompany } from '@pts/db/client-state'
 
 import { revalidatePath } from 'next/cache'
@@ -113,7 +114,7 @@ async function performVoidInvoice(input: VoidInput): Promise<ActionResult> {
     console.error('Failed to void invoice', error)
 
     return {
-      error: error instanceof Error ? error.message : 'Unable to void invoice.',
+      error: actionErrorMessage(error, 'Unable to void invoice.'),
     }
   }
 
