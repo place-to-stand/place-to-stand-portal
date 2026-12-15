@@ -54,8 +54,9 @@ const ARCHIVE_TOOLS = [
 ]
 
 /**
- * The managed-services tools (admin only): reads, and the two that decide
- * findings (listed, not called: a run here would change real findings).
+ * The managed-services tools (admin only): reads, the two that decide
+ * findings and the one that makes their tasks (listed, not called: a run
+ * here would change real findings).
  */
 const MANAGED_TOOLS = [
   'list_managed_contracts',
@@ -66,6 +67,7 @@ const MANAGED_TOOLS = [
   'get_managed_finding',
   'decide_managed_finding',
   'decide_managed_findings',
+  'make_finding_tasks',
 ]
 
 /** Whether any key in a tool's output names a token: none may. */

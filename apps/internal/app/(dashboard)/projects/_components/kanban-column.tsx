@@ -6,7 +6,6 @@ import {
 } from 'react'
 import { Plus } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
 import { Badge } from '@placetostand/ui/badge'
 import { RowActionButton } from '@placetostand/ui/row-action-button'
@@ -24,6 +23,7 @@ import {
 
 import { TaskCard, type TaskContextDetails } from '../task-card'
 import { boardColumnClass } from '@/components/board/board-column'
+import { BoardCardList } from '@/components/board/board-card-list'
 import { useBoardSelectionContext } from '@/components/board/board-selection'
 
 type TaskCardOptions = {
@@ -136,51 +136,40 @@ export function KanbanColumn({
           ) : null}
         </div>
       </div>
-      {/* No scroll anchoring: when a card sent to the top or bottom from its
-          menu was the column's scroll anchor, the browser would scroll the
-          column after it. */}
-      <div
-        ref={columnScrollRef}
+      <BoardCardList
+        columnId={columnId}
+        items={tasks}
+        scrollRef={columnScrollRef}
         onScroll={onColumnScroll}
-        className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [overflow-anchor:none]'
-      >
-        <SortableContext
-          id={columnId}
-          items={taskIds}
-          strategy={verticalListSortingStrategy}
-        >
-          {tasks.map((task, index) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              assignees={renderAssignees(task)}
-              onEdit={onEditTask}
-              draggable={canManage}
-              canManage={canManage}
-              isActive={task.id === activeTaskId}
-              disableDropTransition={task.id === recentlyMovedTaskId}
-              context={getTaskCardOptions?.(task)?.context}
-              move={
-                canManage && moveTask
-                  ? columnEdgeMoves(
-                      columnId,
-                      taskIds,
-                      index,
-                      moveTask,
-                      selection?.columnGroup(task.id) ?? null
-                    )
-                  : undefined
-              }
-              markDone={
-                canManage && markDoneFor
-                  ? () => markDoneFor(task.id)
-                  : undefined
-              }
-            />
-          ))}
-        </SortableContext>
-        {footerSlot}
-      </div>
+        footer={footerSlot}
+        renderCard={(task, index) => (
+          <TaskCard
+            key={task.id}
+            task={task}
+            assignees={renderAssignees(task)}
+            onEdit={onEditTask}
+            draggable={canManage}
+            canManage={canManage}
+            isActive={task.id === activeTaskId}
+            disableDropTransition={task.id === recentlyMovedTaskId}
+            context={getTaskCardOptions?.(task)?.context}
+            move={
+              canManage && moveTask
+                ? columnEdgeMoves(
+                    columnId,
+                    taskIds,
+                    index,
+                    moveTask,
+                    selection?.columnGroup(task.id) ?? null
+                  )
+                : undefined
+            }
+            markDone={
+              canManage && markDoneFor ? () => markDoneFor(task.id) : undefined
+            }
+          />
+        )}
+      />
     </div>
   )
 }

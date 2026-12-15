@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { MutableRefObject, UIEventHandler } from 'react'
 
+import {
+  parseScrollAnchor,
+  readScrollAnchor,
+  restoreScrollAnchor,
+  stopScrollRestore,
+} from '@/lib/dnd/board-scroll-anchor'
+
 type UseColumnScrollPersistenceOptions = {
   storageKey: string
   columnIds: string[]
@@ -15,7 +22,8 @@ type ColumnScrollHandlers = {
 
 /**
  * Persists the vertical scroll position of each kanban column in
- * sessionStorage, keyed by its column id.
+ * sessionStorage, keyed by its column id: the first card on screen as well
+ * as the offset, since a lane renders only the cards near its view.
  */
 export function useColumnScrollPersistence({
   storageKey,
@@ -50,10 +58,13 @@ export function useColumnScrollPersistence({
         return
       }
 
-      const value = node.scrollTop
+      const value = readScrollAnchor(node)
 
       try {
-        window.sessionStorage.setItem(getStorageKey(columnId), String(value))
+        window.sessionStorage.setItem(
+          getStorageKey(columnId),
+          JSON.stringify(value)
+        )
       } catch {
         // Ignore storage failures (private browsing, quota, etc.)
       }
@@ -74,11 +85,10 @@ export function useColumnScrollPersistence({
       }
 
       try {
-        const stored = window.sessionStorage.getItem(getStorageKey(columnId))
-        const parsed = stored ? Number(stored) : NaN
-        if (!Number.isNaN(parsed)) {
-          node.scrollTop = parsed
-        }
+        const anchor = parseScrollAnchor(
+          window.sessionStorage.getItem(getStorageKey(columnId))
+        )
+        if (anchor) restoreScrollAnchor(node, anchor)
       } catch {
         // Ignore storage failures (private browsing, quota, etc.)
       }
@@ -88,14 +98,20 @@ export function useColumnScrollPersistence({
 
   // Restore scroll positions when refs are mounted or columnIds change
   useEffect(() => {
+    // The panes restored here, so a later run (filters changed) can stop
+    // restores still settling before it starts its own.
+    const restored: HTMLElement[] = []
     const frame = window.requestAnimationFrame(() => {
       columnIds.forEach(columnId => {
         restoreScrollPosition(columnId)
+        const node = columnRefsMap.current.get(columnId)?.current
+        if (node) restored.push(node)
       })
     })
 
     return () => {
       window.cancelAnimationFrame(frame)
+      restored.forEach(stopScrollRestore)
       // Persist all scroll positions on unmount
       columnIds.forEach(columnId => {
         persistScrollPosition(columnId)
@@ -112,10 +128,31 @@ export function useColumnScrollPersistence({
     return ref
   }, [])
 
+  // React hears a scroll before the lane does (it listens on the root, in
+  // the capture phase), so the cards now in view aren't rendered yet: read
+  // the anchor a frame later, once per frame.
+  const pendingFrames = useRef<Map<string, number>>(new Map())
+
+  useEffect(() => {
+    const frames = pendingFrames.current
+    return () => {
+      frames.forEach(frame => window.cancelAnimationFrame(frame))
+      frames.clear()
+    }
+  }, [])
+
   const getScrollHandler = useCallback(
     (columnId: string): UIEventHandler<HTMLDivElement> => {
       return () => {
-        persistScrollPosition(columnId)
+        const frames = pendingFrames.current
+        if (frames.has(columnId)) return
+        frames.set(
+          columnId,
+          window.requestAnimationFrame(() => {
+            frames.delete(columnId)
+            persistScrollPosition(columnId)
+          })
+        )
       }
     },
     [persistScrollPosition]

@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of December 14, 2026
 
+- **Managed services:** Claude can now make tasks from findings, or link findings to a task it already made, so they leave To review like the Make tasks button.
 - **Managed services:** Claude can decide findings for you, one or several at once (false positive, accepted risk, fixed in production, reopen) with a reason; the finding shows it was via Claude.
 
 ## Week of December 7, 2026

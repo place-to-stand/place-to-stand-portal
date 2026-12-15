@@ -37,8 +37,8 @@ import {
 /**
  * Managed services, read: contracts, their runs and reports, and the
  * findings the runs raised. Admin only. Deciding findings is
- * `managed-findings-decide.ts`; running a report, making tasks and setup
- * stay in the portal. No tool returns a token or any part of one.
+ * `managed-findings-decide.ts`, making their tasks
+ * `managed-finding-tasks.ts`; running a report and setup stay in the portal. No tool returns a token or any part of one.
  */
 
 const contractSlug = z
@@ -135,7 +135,7 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'list_managed_findings',
     title: 'List managed-services findings',
     description:
-      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), source (scan, status for GitHub activity, vercel, supabase, posthog), severity, status, its task (status and assignee) if one was made, and toReview. status defaults to OPEN. toReview: true lists what still waits for a decision, as the portal’s To review: Open with no task, or with its task Done (to be marked Fixed in production); a finding whose task is underway is being fixed, not to review. totalCount counts every finding matching the filters, not just the ones returned; when hasMore is true, raise limit or narrow the filters. get_managed_finding returns the evidence, suggested fix and history. To decide findings (false positive, accepted risk, fixed in production, reopen), use decide_managed_finding, or decide_managed_findings for several with one reason. To make a task from a finding, put its path in the task.',
+      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), source (scan, status for GitHub activity, vercel, supabase, posthog), severity, status, its task (status and assignee) if one was made, and toReview. status defaults to OPEN. toReview: true lists what still waits for a decision, as the portal’s To review: Open with no task, or with its task Done (to be marked Fixed in production); a finding whose task is underway is being fixed, not to review. totalCount counts every finding matching the filters, not just the ones returned; when hasMore is true, raise limit or narrow the filters. get_managed_finding returns the evidence, suggested fix and history. To decide findings (false positive, accepted risk, fixed in production, reopen), use decide_managed_finding, or decide_managed_findings for several with one reason. To make tasks from findings, or link findings to a task made without the link, use make_finding_tasks (create_task makes no link, so the finding stays in To review).',
     effect: 'read',
     input: {
       contract: contractSlug,
@@ -189,7 +189,7 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'get_managed_finding',
     title: 'Get managed-services finding',
     description:
-      'One finding in full: its evidence and suggested fix, the decision on it (status, note, PR) and every run that saw it. Evidence can quote the client’s code or configuration. Read it before deciding it with decide_managed_finding.',
+      'One finding in full: its evidence and suggested fix, the decision on it (status, note, PR) and every run that saw it. Evidence can quote the client’s code or configuration. Read it before deciding it with decide_managed_finding, or making its task with make_finding_tasks.',
     effect: 'read',
     input: { findingId: z.uuid().describe('Finding UUID.') },
     run: async ({ findingId }, { user }) => ({

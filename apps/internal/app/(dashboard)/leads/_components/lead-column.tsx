@@ -3,7 +3,7 @@
 import { useRef, type MutableRefObject, type UIEventHandler } from 'react'
 import { Plus } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { BoardCardList } from '@/components/board/board-card-list'
 
 import type { LeadRecord } from '@/lib/leads/types'
 import { getLeadStatusHue, type LeadStatusValue } from '@/lib/leads/constants'
@@ -105,43 +105,34 @@ export function LeadColumn({
           ) : null}
         </div>
       </div>
-      {/* No scroll anchoring: when a card sent to the top or bottom from its
-          menu was the column's scroll anchor, the browser would scroll the
-          column after it. */}
-      <div
-        ref={columnScrollRef}
+      <BoardCardList
+        columnId={columnId}
+        items={leads}
+        scrollRef={columnScrollRef}
         onScroll={onColumnScroll}
-        className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [overflow-anchor:none]'
-      >
-        <SortableContext
-          id={columnId}
-          items={leadIds}
-          strategy={verticalListSortingStrategy}
-        >
-          {leads.map((lead, index) => (
-            <LeadCard
-              key={lead.id}
-              lead={lead}
-              columnId={columnId}
-              canManage={canManage}
-              onEditLead={onEditLead}
-              disableDropTransition={lead.id === recentlyMovedLeadId}
-              isActive={lead.id === activeLeadId}
-              move={
-                canManage && moveLead
-                  ? columnEdgeMoves(
-                      columnId,
-                      leadIds,
-                      index,
-                      moveLead,
-                      selection?.columnGroup(lead.id) ?? null
-                    )
-                  : undefined
-              }
-            />
-          ))}
-        </SortableContext>
-      </div>
+        renderCard={(lead, index) => (
+          <LeadCard
+            key={lead.id}
+            lead={lead}
+            columnId={columnId}
+            canManage={canManage}
+            onEditLead={onEditLead}
+            disableDropTransition={lead.id === recentlyMovedLeadId}
+            isActive={lead.id === activeLeadId}
+            move={
+              canManage && moveLead
+                ? columnEdgeMoves(
+                    columnId,
+                    leadIds,
+                    index,
+                    moveLead,
+                    selection?.columnGroup(lead.id) ?? null
+                  )
+                : undefined
+            }
+          />
+        )}
+      />
     </div>
   )
 }
