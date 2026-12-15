@@ -71,7 +71,13 @@ export function SelectAllHead({ ids }: { ids?: string[] }) {
   const label = BULK_ENTITIES[entity].plural
   const state = ids ? selection.groupState(ids) : selection.headState
   if ((ids ? ids.length : selection.pageCount) === 0) {
-    return <TableHead className={COLUMN_CLASS} aria-hidden />
+    return (
+      <TableHead
+        data-slot='table-select-head'
+        className={COLUMN_CLASS}
+        aria-hidden
+      />
+    )
   }
   return (
     <TableHead

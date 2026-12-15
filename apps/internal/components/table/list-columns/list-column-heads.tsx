@@ -136,6 +136,7 @@ export function ListColumnHeads<Id extends string>({
           instead; the first drag freezes it where it is. Phones
           stack rows, so it isn't drawn there. */}
       <TableHead
+        ref={trackScroll}
         aria-hidden
         data-spare-column
         style={stretch === null ? undefined : { width: 0 }}
@@ -146,6 +147,24 @@ export function ListColumnHeads<Id extends string>({
 }
 
 /**
+ * Marks the table `data-scrolled` while its container is scrolled
+ * sideways, so the frozen columns show their edge (styles/list-table.css).
+ * A ref callback on a head: it runs when the table mounts and cleans up
+ * when it goes.
+ */
+function trackScroll(head: HTMLTableCellElement | null) {
+  const table = head?.closest('table')
+  const box = table?.closest<HTMLElement>('[data-slot=table-container]')
+  if (!table || !box) return
+  const update = () => {
+    table.toggleAttribute('data-scrolled', box.scrollLeft > 0)
+  }
+  update()
+  box.addEventListener('scroll', update, { passive: true })
+  return () => box.removeEventListener('scroll', update)
+}
+
+/**
  * Spreads onto a list's `<Table>`: the floor its columns need from `md` up,
  * so wide layouts scroll sideways instead of squeezing the name. `extra`
  * counts columns outside the model (select box 32, Actions).
@@ -153,8 +172,11 @@ export function ListColumnHeads<Id extends string>({
 export function listTableProps(
   columns: Pick<ListColumnsState, 'minWidth'>,
   extra = 0
-): { style: CSSProperties; className: string } {
+): { style: CSSProperties; className: string; 'data-list-table': '' } {
   return {
+    // Freezes the select box and first column when the list scrolls
+    // sideways (styles/list-table.css).
+    'data-list-table': '',
     style: { [MIN_WIDTH_VAR]: `${columns.minWidth(extra)}px` } as CSSProperties,
     // A column dragged narrower than its content ends its text in "…"
     // instead of painting over the next column; the margin keeps focus

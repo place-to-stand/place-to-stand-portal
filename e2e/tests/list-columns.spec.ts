@@ -369,6 +369,46 @@ test('the pinned first column resizes and keeps its width', async ({
     .toBe(Math.round(before))
 })
 
+test('the select box and first column stay put when a list scrolls sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 800 })
+  await page.goto('/companies')
+  await page.waitForLoadState('networkidle')
+  const table = page.locator('table[data-list-table]')
+  const box = page.locator('[data-slot=table-container]').first()
+  const name = headCell(page, 'Company')
+  const tags = headCell(page, 'Tags')
+  const select = page.locator('[data-slot=table-select-head]').first()
+  const firstRowName = page.locator('tbody tr').first().locator('td').nth(1)
+  const before = {
+    select: (await select.boundingBox())!.x,
+    name: (await name.boundingBox())!.x,
+    row: (await firstRowName.boundingBox())!.x,
+    tags: (await tags.boundingBox())!.x,
+  }
+  await expect(table).not.toHaveAttribute('data-scrolled')
+  await box.evaluate(el => el.scrollTo({ left: 200 }))
+  await expect(table).toHaveAttribute('data-scrolled', '')
+  expect(Math.round((await select.boundingBox())!.x)).toBe(
+    Math.round(before.select)
+  )
+  expect(Math.round((await name.boundingBox())!.x)).toBe(
+    Math.round(before.name)
+  )
+  expect(Math.round((await firstRowName.boundingBox())!.x)).toBe(
+    Math.round(before.row)
+  )
+  // The rest slid under them.
+  expect((await tags.boundingBox())!.x).toBeLessThan(before.tags - 150)
+  // Opaque, so scrolled cells don't show through.
+  expect(
+    await name.evaluate(el => getComputedStyle(el).backgroundColor)
+  ).not.toBe('rgba(0, 0, 0, 0)')
+  await box.evaluate(el => el.scrollTo({ left: 0 }))
+  await expect(table).not.toHaveAttribute('data-scrolled')
+})
+
 test('a narrow header keeps its ? clear of the arrow and the edge', async ({
   page,
 }) => {

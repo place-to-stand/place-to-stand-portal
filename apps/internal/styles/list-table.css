@@ -1,0 +1,72 @@
+/*
+ * List tables (`listTableProps`): when a wide list scrolls sideways, the
+ * select box and the first column stay put and the rest slides under them,
+ * so you always see which row you are ticking. From `md` up only: phones
+ * stack rows as cards. Frozen cells are opaque so scrolled cells don't show
+ * through; a row's tint (header, hover, selected) is laid over that.
+ *
+ * Frozen: the select box, the cell after it, or (a list without one) the
+ * first cell. Full-width rows (group headings, empty states) aren't.
+ */
+@media (width >= 48rem) {
+  /* :where keeps this rule weak, so the offset below (one attribute) wins. */
+  [data-list-table]
+    tr
+    > :where(
+      [data-slot^='table-select'],
+      [data-slot^='table-select'] + *,
+      :first-child:not([colspan])
+    ) {
+    position: sticky;
+    left: 0;
+    z-index: 30;
+    background-color: var(--color-card);
+    background-image: linear-gradient(
+      var(--list-row-tint, transparent),
+      var(--list-row-tint, transparent)
+    );
+  }
+
+  /* After the select column (`w-8`). */
+  [data-list-table] tr > [data-slot^='table-select'] + * {
+    left: 2rem;
+  }
+
+  [data-list-table] thead tr {
+    --list-row-tint: color-mix(in oklab, var(--color-muted) 40%, transparent);
+  }
+  [data-list-table] tbody tr:hover {
+    --list-row-tint: color-mix(in oklab, var(--color-muted) 50%, transparent);
+  }
+  [data-list-table] tbody tr[data-selected] {
+    --list-row-tint: var(--color-muted);
+  }
+
+  /* An archived row dims its cells; a frozen one can't go see-through, so
+     it dims what is inside it instead. */
+  [data-list-table]
+    tr.archived-row
+    > :is(
+      [data-slot^='table-select'] + td,
+      td:first-child:not([data-slot^='table-select'], [colspan])
+    ) {
+    opacity: 1;
+    & > * {
+      opacity: 0.6;
+    }
+  }
+
+  /* Once scrolled, a line and a soft shadow mark where the frozen
+     columns end. */
+  [data-list-table][data-scrolled]
+    tr
+    > :is(
+      [data-slot^='table-select'] + *,
+      :first-child:not([data-slot^='table-select'], [colspan])
+    ) {
+    box-shadow:
+      inset -1px 0 0 var(--color-border),
+      6px 0 8px -6px
+        color-mix(in oklab, var(--color-foreground) 30%, transparent);
+  }
+}
