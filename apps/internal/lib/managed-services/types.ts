@@ -42,6 +42,8 @@ export type MsApp = {
   /** Supabase projects by ref. */
   supabase: { ref: string; name: string; url: string }[]
   posthog: { id: string; name: string }[]
+  /** Resend sending domains (set on the contract, like PostHog). */
+  resend: { name: string }[]
 }
 
 export type MsClientRow = {

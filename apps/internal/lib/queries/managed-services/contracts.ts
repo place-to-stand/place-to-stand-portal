@@ -92,6 +92,28 @@ export async function setPosthogProjects(
   return Boolean(row)
 }
 
+/** A monitored project's Resend sending domains (Resend has no project link). */
+export async function setResendDomains(
+  contractId: string,
+  projectId: string,
+  resend: { name: string }[]
+) {
+  const id = await configId(contractId)
+  if (!id) return false
+  const [row] = await db
+    .update(managedServiceApps)
+    .set({ resendDomains: resend, updatedAt: new Date().toISOString() })
+    .where(
+      and(
+        eq(managedServiceApps.configId, id),
+        eq(managedServiceApps.projectId, projectId),
+        isNull(managedServiceApps.deletedAt)
+      )
+    )
+    .returning({ id: managedServiceApps.id })
+  return Boolean(row)
+}
+
 export async function setReviewPolicy(
   contractId: string,
   policy: MsReviewPolicy

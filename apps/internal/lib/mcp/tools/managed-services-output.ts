@@ -43,6 +43,7 @@ const projectOf = (app: MsApp) => ({
   vercel: app.vercel.map(v => v.name),
   supabase: app.supabase.map(s => s.name),
   posthog: app.posthog.map(p => p.name),
+  resend: app.resend.map(d => d.name),
 })
 
 export const contractListItem = (c: MsClientRow) => ({

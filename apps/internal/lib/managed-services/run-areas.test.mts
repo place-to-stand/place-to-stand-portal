@@ -58,7 +58,24 @@ test('older schedules: a status check without a scan scans changed files only', 
 test('sources come from the key', () => {
   assert.equal(msSourceOf('scan:o/r:rls-disabled:x.sql'), 'scan')
   assert.equal(msSourceOf('vercel:app:new-deployer:kris'), 'vercel')
+  assert.equal(msSourceOf('resend:mail-example-com:undelivered'), 'resend')
   assert.equal(msSourceOf('mystery:x'), null)
+})
+
+test('a health run that read Resend covers its findings; one that did not, doesn’t', () => {
+  const read = msRunCoverage([
+    { job: 'health', ok: true, sources: ['vercel', 'resend'] },
+  ])
+  const unread = msRunCoverage([
+    { job: 'health', ok: true, sources: ['vercel'] },
+  ])
+  const finding = {
+    area: 'health' as const,
+    key: 'resend:mail-example-com:undelivered',
+    scanFact: false,
+  }
+  assert.equal(msCoversFinding(read, finding), true)
+  assert.equal(msCoversFinding(unread, finding), false)
 })
 
 test('a run covers a finding when it ran its area and read its source', () => {

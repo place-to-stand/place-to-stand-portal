@@ -1,11 +1,14 @@
 import 'server-only'
 
+import { resendReader } from './resend-client'
+import { testResendKey } from './resend-test'
 import type { MsService } from './services'
 import type { MsApp } from './types'
 
 /**
  * Tests a token against what it will monitor: for every linked target
- * (repo, Vercel project, Supabase project, PostHog project) it makes one
+ * (repo, Vercel project, Supabase project, PostHog project; Resend domains
+ * in resend-test.ts) it makes one
  * small read per permission the runner uses there, so a token that passes
  * has what a run needs. Returns null when it passes, else what's missing.
  * Keep the probes in step with the runner's collectors (src/collect in
@@ -102,6 +105,9 @@ function targetsOf(service: MsService, apps: readonly MsApp[]): Target[] {
             ],
           }
         })
+      case 'RESEND':
+        // Tested through the read-only client instead (resend-test.ts).
+        return []
     }
   })
   return [...new Map(all.map(t => [t.name, t])).values()]
@@ -160,6 +166,14 @@ export async function testServiceToken(
   token: string,
   apps: readonly MsApp[]
 ): Promise<string | null> {
+  // Resend's key has Full access: it is only ever used through the
+  // read-only client, never the generic probes below.
+  if (service === 'RESEND') {
+    const domains = [
+      ...new Set(apps.flatMap(a => a.resend.map(d => d.name.toLowerCase()))),
+    ]
+    return testResendKey(resendReader(token), domains)
+  }
   const targets = targetsOf(service, apps)
   if (!targets.length) return 'No project links anything for this service.'
   const results = await Promise.all(

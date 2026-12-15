@@ -37,6 +37,7 @@ export async function listAppsForContracts(contractIds: string[]) {
       projectId: projects.id,
       name: projects.name,
       posthog: managedServiceApps.posthogProjects,
+      resend: managedServiceApps.resendDomains,
     })
     .from(managedServiceApps)
     .innerJoin(
@@ -91,6 +92,7 @@ export async function listAppsForContracts(contractIds: string[]) {
       projectId: a.projectId,
       name: a.name,
       posthog: a.posthog as MsApp['posthog'],
+      resend: a.resend as MsApp['resend'],
       repos: repos.filter(r => r.projectId === a.projectId).map(r => r.repo),
       vercel: links
         .filter(l => l.projectId === a.projectId && l.provider === 'VERCEL')

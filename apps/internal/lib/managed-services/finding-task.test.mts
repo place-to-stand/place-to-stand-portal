@@ -21,6 +21,7 @@ const app = (over: Partial<MsApp>): MsApp => ({
   vercel: [],
   supabase: [],
   posthog: [],
+  resend: [],
   ...over,
 })
 const APPS = [
@@ -44,7 +45,12 @@ const APPS = [
       },
     ],
   }),
-  app({ projectId: 'site', name: 'Website', repos: ['pts/site'] }),
+  app({
+    projectId: 'site',
+    name: 'Website',
+    repos: ['pts/site'],
+    resend: [{ name: 'mail.example.com' }],
+  }),
 ]
 
 test('a finding goes on the project its repo or service belongs to', () => {
@@ -107,6 +113,14 @@ test('found in links the repo or service project when it can', () => {
     label: 'PostHog: web',
     href: undefined,
   })
+  assert.deepEqual(
+    findingFoundIn(APPS, 'resend:mail-example-com:undelivered'),
+    { label: 'Resend: mail.example.com', href: undefined }
+  )
+  assert.equal(
+    findingProjectId(APPS, 'resend:mail-example-com:undelivered'),
+    'site'
+  )
   assert.equal(findingFoundIn(APPS, 'scan:supabase-zzz:rls'), null)
 })
 

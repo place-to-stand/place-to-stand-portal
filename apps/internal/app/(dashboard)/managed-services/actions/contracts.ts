@@ -20,6 +20,7 @@ import {
   saveConnectionToken,
   setContractProjects,
   setPosthogProjects,
+  setResendDomains,
   setAcceptedRiskDays,
   setReviewPolicy,
 } from '@/lib/queries/managed-services'
@@ -131,6 +132,42 @@ export async function savePosthogProjects(input: {
     return { error: 'That project isn’t monitored.' }
   }
   await retestContractServices(data.contractId, ['POSTHOG'])
+  done()
+  return {}
+}
+
+const DOMAIN =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
+
+/** A monitored project's Resend sending domains. */
+export async function saveResendDomains(input: {
+  contractId: string
+  projectId: string
+  resend: { name: string }[]
+}): Promise<Result> {
+  await guard()
+  const parsed = z
+    .object({
+      contractId,
+      projectId: z.uuid(),
+      resend: z
+        .array(
+          z.object({ name: z.string().trim().toLowerCase().regex(DOMAIN) })
+        )
+        .max(20),
+    })
+    .safeParse(input)
+  if (!parsed.success) {
+    return {
+      error: 'Each domain needs to be a domain name, like mail.example.com.',
+    }
+  }
+  const { data } = parsed
+  const resend = [...new Map(data.resend.map(d => [d.name, d])).values()]
+  if (!(await setResendDomains(data.contractId, data.projectId, resend))) {
+    return { error: 'That project isn’t monitored.' }
+  }
+  await retestContractServices(data.contractId, ['RESEND'])
   done()
   return {}
 }

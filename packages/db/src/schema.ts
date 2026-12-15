@@ -2744,6 +2744,7 @@ export const managedServiceProvider = pgEnum('managed_service_provider', [
   'SUPABASE',
   'POSTHOG',
   'GITHUB',
+  'RESEND',
 ])
 export const managedServiceMemoryKind = pgEnum('managed_service_memory_kind', [
   'DECISION',
@@ -2874,6 +2875,8 @@ export const managedServiceApps = pgTable(
     projectId: uuid('project_id').notNull(),
     // PostHog has no integration provider yet: [{ id, name }].
     posthogProjects: jsonb('posthog_projects').default([]).notNull(),
+    // Resend sending domains the health area watches: [{ name }].
+    resendDomains: jsonb('resend_domains').default([]).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`now()`)
       .notNull(),

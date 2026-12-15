@@ -561,6 +561,13 @@
   },
   {
     "type": "action",
+    "name": "saveResendDomains",
+    "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
+    "kind": "capability",
+    "capability": "managed_services.manage"
+  },
+  {
+    "type": "action",
     "name": "saveServiceToken",
     "file": "apps/internal/app/(dashboard)/managed-services/actions/contracts.ts",
     "kind": "capability",

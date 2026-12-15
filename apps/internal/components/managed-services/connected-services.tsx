@@ -1,9 +1,15 @@
-import { siGithub, siPosthog, siSupabase, siVercel } from 'simple-icons/icons'
+import {
+  siGithub,
+  siPosthog,
+  siResend,
+  siSupabase,
+  siVercel,
+} from 'simple-icons/icons'
 
 import type { MsArea } from '@/lib/managed-services/areas'
 import type { MsApp } from '@/lib/managed-services/types'
 
-type Service = 'github' | 'vercel' | 'supabase' | 'posthog'
+type Service = 'github' | 'vercel' | 'supabase' | 'posthog' | 'resend'
 
 const SERVICES: Record<
   Service,
@@ -13,26 +19,23 @@ const SERVICES: Record<
   vercel: { name: 'Vercel', icon: siVercel },
   supabase: { name: 'Supabase', icon: siSupabase },
   posthog: { name: 'PostHog', icon: siPosthog },
+  resend: { name: 'Resend', icon: siResend },
 }
 
 /** What each area reads (the runner's collectors). */
 const AREA_SERVICES: Record<MsArea, Service[]> = {
   code: ['github', 'vercel', 'supabase'],
   intrusion: ['vercel', 'supabase'],
-  health: ['vercel', 'supabase', 'posthog'],
+  health: ['vercel', 'supabase', 'posthog', 'resend'],
 }
 
-const ORDER: Service[] = ['github', 'vercel', 'supabase', 'posthog']
+const ORDER: Service[] = ['github', 'vercel', 'supabase', 'posthog', 'resend']
 
 const servicesFor = (areas: readonly MsArea[]): Service[] =>
   ORDER.filter(s => areas.some(a => AREA_SERVICES[a].includes(s)))
 
 const targetsOf = (app: MsApp, service: Service) =>
-  service === 'github'
-    ? app.repos
-    : service === 'posthog'
-      ? app.posthog.map(p => p.name)
-      : app[service].map(t => t.name)
+  service === 'github' ? app.repos : app[service].map(t => t.name)
 
 function BrandIcon({ icon }: { icon: { title: string; path: string } }) {
   return (
