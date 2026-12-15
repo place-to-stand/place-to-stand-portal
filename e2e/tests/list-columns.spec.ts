@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { expectHealthy } from './helpers'
 
@@ -99,7 +99,7 @@ test.describe('a saved layout', () => {
     await page.getByRole('checkbox', { name: 'Tags', exact: true }).click()
     // The table changes before anything is saved.
     await expect(headCell(page, 'Tags')).toHaveCount(0, { timeout: 500 })
-    await expect(columnsButton(page)).toHaveAccessibleName('Columns, 1 hidden')
+    await expect(columnsButton(page)).toHaveAccessibleName('Columns, 3 hidden')
     // The pinned first column can't be hidden.
     await expect(
       page.getByRole('checkbox', { name: 'Company', exact: true })
@@ -229,15 +229,26 @@ test.describe('a saved layout', () => {
       .toBe(Math.round(before))
   })
 
-  test('a narrow column shortens its label, never past its edge', async ({
+  test('a column never gets narrower than its label and arrow', async ({
     page,
   }) => {
-    const head = headCell(page, 'People')
+    const head = headCell(page, 'Tags')
+    const before = (await head.boundingBox())!.width
     await head.locator('[role=separator]').focus()
     await page.keyboard.press('Home')
     await expect
       .poll(async () => Math.round((await head.boundingBox())!.width))
-      .toBe(56)
+      .toBeLessThan(Math.round(before))
+    await settle(page)
+    // Already at its narrowest: Home again changes nothing.
+    const narrowest = Math.round((await head.boundingBox())!.width)
+    await page.keyboard.press('Home')
+    await page.keyboard.press('ArrowLeft')
+    await settle(page)
+    expect(Math.round((await head.boundingBox())!.width)).toBe(narrowest)
+    // The whole label shows: no "…".
+    expect(await labelTruncated(head)).toBe(false)
+    expect(Math.round((await head.boundingBox())!.width)).toBeGreaterThan(56)
     await head.hover()
     const cell = (await head.boundingBox())!
     const arrow = (await head.locator('svg').boundingBox())!
@@ -246,6 +257,45 @@ test.describe('a saved layout', () => {
     expect(arrow.x).toBeGreaterThanOrEqual(cell.x)
     await settle(page)
     await resetList(page)
+  })
+
+  test('the first column takes the spare room until a drag freezes it', async ({
+    page,
+  }) => {
+    const name = headCell(page, 'Company')
+    const tags = headCell(page, 'Tags')
+    const spare = page.locator('thead th[data-spare-column]')
+    // Nothing resized: no spare room after the last column, the name
+    // column is wider than its default.
+    expect(Math.round((await spare.boundingBox())!.width)).toBe(0)
+    const nameBefore = (await name.boundingBox())!
+    expect(nameBefore.width).toBeGreaterThan(280)
+    const tagsBefore = (await tags.boundingBox())!
+    const edge = (await tags.locator('[role=separator]').boundingBox())!
+    const x = edge.x + edge.width / 2
+    const y = edge.y + edge.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 40, y, { steps: 4 })
+    await page.mouse.move(x + 80, y, { steps: 4 })
+    await page.mouse.up()
+    // Only the dragged edge moved: the name column kept its place and width.
+    const nameAfter = (await name.boundingBox())!
+    expect(Math.round(nameAfter.x)).toBe(Math.round(nameBefore.x))
+    expect(Math.round(nameAfter.width)).toBe(Math.round(nameBefore.width))
+    expect(Math.round((await tags.boundingBox())!.x)).toBe(
+      Math.round(tagsBefore.x)
+    )
+    await settle(page)
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    expect(Math.round((await name.boundingBox())!.width)).toBe(
+      Math.round(nameBefore.width)
+    )
+    await resetList(page)
+    await expect
+      .poll(async () => Math.round((await spare.boundingBox())!.width))
+      .toBe(0)
   })
 
   test('moving a column in the menu reorders the table', async ({ page }) => {
@@ -326,10 +376,13 @@ test('a narrow header keeps its ? clear of the arrow and the edge', async ({
   const head = headCell(page, 'Gaps')
   await expect(head).toHaveCount(1)
   await head.locator('[role=separator]').focus()
+  const before = (await head.boundingBox())!.width
   await page.keyboard.press('Home')
   await expect
     .poll(async () => Math.round((await head.boundingBox())!.width))
-    .toBe(104)
+    .toBeLessThan(Math.round(before))
+  await page.waitForLoadState('networkidle')
+  expect(await labelTruncated(head)).toBe(false)
   await head.hover()
   const cell = (await head.boundingBox())!
   const help = (await head
@@ -378,8 +431,15 @@ test('a Reset made while a save is out waits for it, so it lasts', async ({
   await page.reload()
   await page.waitForLoadState('networkidle')
   await expect(headCell(page, 'Tags')).toHaveCount(1)
-  await expect(columnsButton(page)).toHaveAccessibleName('Columns')
+  await expect(columnsButton(page)).toHaveAccessibleName('Columns, 2 hidden')
 })
+
+/** Whether a header's label ends in "…" (its text is wider than its box). */
+async function labelTruncated(head: Locator) {
+  return head
+    .locator('[data-column-label]')
+    .evaluate(el => el.scrollWidth > el.clientWidth)
+}
 
 /** Every full-width row (group headings, empty states) spans every head. */
 async function expectSpansMatch(page: Page) {

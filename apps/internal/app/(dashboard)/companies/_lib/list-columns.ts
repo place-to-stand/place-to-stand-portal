@@ -12,12 +12,16 @@ export type CompanyColumnId =
   | 'closer'
 
 /**
- * The Companies list's columns, on every tab. Billing and commission
+ * The Companies list's columns, on every tab. Commission (Origination,
+ * Closer) starts hidden so the list fits a laptop without scrolling
+ * sideways; the Columns menu turns it on. Billing and commission
  * columns are for people who manage clients, so Sales never gets them.
  */
 export function companyListColumns({ seesBilling }: { seesBilling: boolean }) {
   return listColumnsFor<CompanyColumnId>([
-    { id: 'name', label: 'Company', sort: 'name', pinned: true, width: 280 },
+    // Takes the spare room until something is resized, so its default is
+    // only its floor.
+    { id: 'name', label: 'Company', sort: 'name', pinned: true, width: 200 },
     { id: 'tags', label: 'Tags', sort: 'tags', width: 160 },
     {
       id: 'billingType',
@@ -54,6 +58,7 @@ export function companyListColumns({ seesBilling }: { seesBilling: boolean }) {
       sort: 'origination',
       width: 120,
       align: 'center',
+      hiddenByDefault: true,
       show: seesBilling,
     },
     {
@@ -62,6 +67,7 @@ export function companyListColumns({ seesBilling }: { seesBilling: boolean }) {
       sort: 'closer',
       width: 96,
       align: 'center',
+      hiddenByDefault: true,
       show: seesBilling,
     },
   ])

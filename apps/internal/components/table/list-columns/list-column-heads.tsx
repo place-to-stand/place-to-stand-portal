@@ -51,17 +51,30 @@ export function ListColumnHeads<Id extends string>({
   /** A sortable header's ? beside its sort button (`SortableTableHead` help). */
   headHelp?: Partial<Record<Id, { label: string; content: ReactNode }>>
 } & Partial<SortProps>) {
+  const { stretch } = columns
   const heads = columns.visible.map(column => {
-    const style: CSSProperties = { width: column.currentWidth }
+    // Until anything is resized, the first column takes the spare room
+    // (no width of its own; its default is still the table's floor).
+    const stretches = stretch === column.id
+    const style: CSSProperties | undefined = stretches
+      ? undefined
+      : { width: column.currentWidth }
     const handle = (
       <ColumnResizeHandle
         column={column}
-        onCommit={width => {
+        stretchesWith={stretch === null ? null : stretches ? 'self' : 'other'}
+        onCommit={(width, frozen) => {
           // A key at the limit, or a reset of a default width, changes
           // nothing, so it saves nothing.
-          if (width === null ? !column.resized : width === column.currentWidth)
+          if (
+            frozen === undefined &&
+            (width === null ? !column.resized : width === column.currentWidth)
+          )
             return
-          columns.setWidth(column.id, width)
+          const widths: Partial<Record<Id, number | null>> = {}
+          if (frozen !== undefined && stretch !== null) widths[stretch] = frozen
+          widths[column.id] = width
+          columns.setWidths(widths)
         }}
       />
     )
@@ -101,7 +114,9 @@ export function ListColumnHeads<Id extends string>({
         {headContent?.[column.id] ? (
           <div className='flex min-w-0'>{headContent[column.id]}</div>
         ) : (
-          <span className='block truncate'>{column.label}</span>
+          <span data-column-label className='block truncate'>
+            {column.label}
+          </span>
         )}
         {handle}
       </TableHead>
@@ -111,9 +126,16 @@ export function ListColumnHeads<Id extends string>({
     <>
       {heads}
       {/* Every column keeps its width; the spare room collects here, after
-          the last one, so dragging an edge moves only that edge. Phones
+          the last one, so dragging an edge moves only that edge. Before
+          anything is resized it is 0 wide and the first column stretches
+          instead; the first drag freezes it where it is. Phones
           stack rows, so it isn't drawn there. */}
-      <TableHead aria-hidden className='p-0 max-md:hidden' />
+      <TableHead
+        aria-hidden
+        data-spare-column
+        style={stretch === null ? undefined : { width: 0 }}
+        className='p-0 max-md:hidden'
+      />
     </>
   )
 }
@@ -143,43 +165,120 @@ export function listTableProps(
 }
 
 /**
+ * Narrowest the column can go and still show its whole header label and
+ * sort arrow: its width now, less the room the label row leaves empty and
+ * the label's own share, plus the label's text.
+ */
+function labelFloor(head: HTMLElement) {
+  const label = head.querySelector<HTMLElement>('[data-column-label]')
+  if (!label) return 0
+  const range = document.createRange()
+  range.selectNodeContents(label)
+  const text = range.getBoundingClientRect().width
+  const room = label.getBoundingClientRect().width
+  // Empty space in each box from the label out to the header cell: its
+  // content box less what its laid-out children (label, arrow, spacers, a
+  // ?) span. Overlays such as the resize edge are positioned, so they
+  // don't count.
+  let empty = 0
+  for (let box = label.parentElement; box; box = box.parentElement) {
+    const rect = box.getBoundingClientRect()
+    const style = getComputedStyle(box)
+    const inner =
+      rect.width -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight)
+    const kids = [...box.children]
+      .filter(kid => getComputedStyle(kid).position !== 'absolute')
+      .map(kid => kid.getBoundingClientRect())
+    const used = kids.length
+      ? Math.max(...kids.map(r => r.right)) - Math.min(...kids.map(r => r.left))
+      : 0
+    empty += Math.max(0, inner - used)
+    if (box === head) break
+  }
+  return Math.ceil(head.getBoundingClientRect().width - empty - room + text)
+}
+
+/**
  * The grab edge. While dragging it writes the header cell's width (and the
  * table's floor) straight to the DOM, so rows don't re-render on every move;
- * the width is saved once, on release.
+ * the width is saved once, on release. A column never goes narrower than
+ * its header label. While the first column still stretches, the first
+ * drag or key freezes it at the width it has on screen, so the edge being
+ * moved is the only thing that moves.
  */
 function ColumnResizeHandle({
   column,
+  stretchesWith,
   onCommit,
 }: {
   column: ResolvedListColumn
-  onCommit: (width: number | null) => void
+  /** Whether the first column still stretches, and if this is that column. */
+  stretchesWith: 'self' | 'other' | null
+  /** `frozen`: the stretching column's on-screen width, to save with it. */
+  onCommit: (width: number | null, frozen?: number) => void
 }) {
-  const start = column.currentWidth
+  /** Where this edge starts and what a drag needs, read from the page. */
+  const measure = (handle: HTMLElement) => {
+    const head = handle.closest('th')
+    const table = handle.closest('table')
+    if (!head || !table) return null
+    const stretchHead =
+      stretchesWith === 'self'
+        ? head
+        : stretchesWith === 'other'
+          ? (table
+              .querySelector('thead [data-stretch-default]')
+              ?.closest('th') ?? null)
+          : null
+    const frozen = stretchHead
+      ? Math.round(stretchHead.getBoundingClientRect().width)
+      : undefined
+    const start = stretchesWith === 'self' ? frozen! : column.currentWidth
+    const min = Math.max(clampColumnWidth(column, 0), labelFloor(head))
+    const clamp = (width: number) =>
+      clampColumnWidth(column, Math.max(min, width))
+    return { head, table, stretchHead, frozen, start, min, clamp }
+  }
 
   const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
     if (event.button !== 0) return
     event.preventDefault()
     event.stopPropagation()
     const handle = event.currentTarget
-    const head = handle.closest('th')
-    const table = handle.closest('table')
-    if (!head || !table) return
+    const m = measure(handle)
+    if (!m) return
+    const { head, table, stretchHead, frozen, start, clamp } = m
     const startX = event.clientX
     const startFloor = Number.parseFloat(
       table.style.getPropertyValue(MIN_WIDTH_VAR) || '0'
     )
+    // The floor counts the stretching column at its default; frozen, it
+    // counts what it has on screen.
+    const stretchDefault = Number(
+      table
+        .querySelector<HTMLElement>('thead [data-stretch-default]')
+        ?.getAttribute('data-stretch-default') ?? 0
+    )
+    const floorBase =
+      startFloor + (frozen !== undefined ? frozen - stretchDefault : 0)
+    if (stretchHead && frozen !== undefined) {
+      stretchHead.style.width = `${frozen}px`
+      const spare = table.querySelector<HTMLElement>(
+        'thead th[data-spare-column]'
+      )
+      if (spare) spare.style.width = ''
+    }
     let width = start
     handle.setPointerCapture(event.pointerId)
     document.body.style.cursor = 'col-resize'
 
     const move = (moveEvent: globalThis.PointerEvent) => {
-      width = clampColumnWidth(column, start + moveEvent.clientX - startX)
+      width = clamp(start + moveEvent.clientX - startX)
       head.style.width = `${width}px`
       if (startFloor) {
-        table.style.setProperty(
-          MIN_WIDTH_VAR,
-          `${startFloor + width - start}px`
-        )
+        table.style.setProperty(MIN_WIDTH_VAR, `${floorBase + width - start}px`)
       }
     }
     let ended = false
@@ -190,7 +289,18 @@ function ColumnResizeHandle({
       handle.removeEventListener('pointerup', end)
       handle.removeEventListener('pointercancel', end)
       document.body.style.cursor = ''
-      if (width !== start) onCommit(width)
+      if (width !== start) {
+        onCommit(width, stretchesWith === 'other' ? frozen : undefined)
+      } else if (stretchHead) {
+        // A click without a move: back to stretching.
+        stretchHead.style.width = ''
+        const spare = table.querySelector<HTMLElement>(
+          'thead th[data-spare-column]'
+        )
+        if (spare) spare.style.width = '0px'
+        if (startFloor)
+          table.style.setProperty(MIN_WIDTH_VAR, `${startFloor}px`)
+      }
     }
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', end)
@@ -207,20 +317,19 @@ function ColumnResizeHandle({
         : event.key === 'ArrowLeft'
           ? -KEY_STEP
           : 0
-    if (event.key === 'Home' || event.key === 'End') {
-      event.preventDefault()
-      onCommit(
-        event.key === 'Home'
-          ? clampColumnWidth(column, 0)
-          : clampColumnWidth(column, MAX_COLUMN_WIDTH)
-      )
-      return
-    }
-    if (!step) return
+    const edge = event.key === 'Home' || event.key === 'End'
+    if (!step && !edge) return
     event.preventDefault()
-    onCommit(clampColumnWidth(column, start + step))
+    const m = measure(event.currentTarget)
+    if (!m) return
+    const width = edge
+      ? m.clamp(event.key === 'Home' ? 0 : MAX_COLUMN_WIDTH)
+      : m.clamp(m.start + step)
+    if (width === m.start && stretchesWith !== null) return
+    onCommit(width, stretchesWith === 'other' ? m.frozen : undefined)
   }
 
+  const start = column.currentWidth
   return (
     // A focusable separator is the ARIA window-splitter widget, so it takes
     // keys and focus; jsx-a11y lists every separator as non-interactive.
@@ -235,6 +344,9 @@ function ColumnResizeHandle({
       aria-valuetext={`${start} pixels wide`}
       // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-tabindex -- the window splitter takes focus
       tabIndex={0}
+      data-stretch-default={
+        stretchesWith === 'self' ? column.currentWidth : undefined
+      }
       title='Drag to resize. Double-click for the default width.'
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
@@ -242,10 +354,11 @@ function ColumnResizeHandle({
       onDoubleClick={() => onCommit(null)}
       className={cn(
         'absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none outline-none',
-        // A thin line marks the edge while the header is hovered; the
-        // grabbed or focused edge shows in the primary colour.
-        'after:bg-border after:absolute after:inset-y-1.5 after:right-0 after:w-px after:opacity-0 after:transition-opacity',
-        'hover:after:bg-primary focus-visible:after:bg-primary active:after:bg-primary focus-visible:after:opacity-100 [thead:hover_&]:after:opacity-100'
+        // A faint line always marks the edge, so people see columns can be
+        // resized; the hovered, grabbed or focused edge shows in the
+        // primary colour.
+        'after:bg-border after:absolute after:inset-y-2 after:right-0 after:w-px',
+        'hover:after:bg-primary focus-visible:after:bg-primary active:after:bg-primary'
       )}
     />
   )

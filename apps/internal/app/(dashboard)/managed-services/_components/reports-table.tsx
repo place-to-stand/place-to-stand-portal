@@ -214,7 +214,9 @@ export function ReportsTable({
                 headContent={{
                   state: (
                     <span className='flex min-w-0 items-center gap-1.5'>
-                      <span className='min-w-0 truncate'>State</span>
+                      <span data-column-label className='min-w-0 truncate'>
+                        State
+                      </span>
                       <span className='flex shrink-0'>
                         <ReportStateHelp />
                       </span>

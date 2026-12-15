@@ -124,7 +124,12 @@ export function SortableTableHead({
       ) : null}
       {/* In a resizable column a narrow width shortens the label, never
           the arrow, so the arrow stays clear of the column edge. */}
-      <span className={cn(truncate && 'min-w-0 truncate')}>{children}</span>
+      <span
+        data-column-label={truncate ? '' : undefined}
+        className={cn(truncate && 'min-w-0 truncate')}
+      >
+        {children}
+      </span>
       {showAsSorted ? (
         current.direction === 'asc' ? (
           <ArrowUp className='size-3.5 shrink-0' />

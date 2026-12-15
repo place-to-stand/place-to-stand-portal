@@ -29,7 +29,14 @@ export type ListColumnsState<Id extends string = string> = {
   minWidth: (extra?: number) => number
   /** Whether anything differs from the page's defaults (Reset shows). */
   customized: boolean
-  setWidth: (id: Id, width: number | null) => void
+  /**
+   * The column that takes the spare room while nothing is resized (the
+   * first shown), or null once anything is: then every column keeps its
+   * width and the spare room sits after the last one.
+   */
+  stretch: Id | null
+  /** New widths by column; null puts a column back to its default. */
+  setWidths: (widths: Partial<Record<Id, number | null>>) => void
   setVisible: (id: Id, visible: boolean) => void
   /** The non-pinned column ids in their new order. */
   reorder: (ids: Id[]) => void
@@ -50,6 +57,7 @@ export function useListColumns<Id extends string>(
   const { settingsFor, change } = useListColumnsContext()
   const saved = settingsFor(view)
   const all = resolveListColumns(columns, saved)
+  const visible = all.filter(column => column.visible)
 
   /**
    * Saves only what differs from the page's defaults, so a later change to
@@ -94,14 +102,18 @@ export function useListColumns<Id extends string>(
   return {
     view,
     all,
-    visible: all.filter(column => column.visible),
-    span: all.filter(column => column.visible).length + 1,
+    visible,
+    span: visible.length + 1,
     minWidth: extra => listColumnsMinWidth(all, extra),
     customized: saved !== undefined && !isDefaultListView(columns, saved),
-    setWidth: (id, width) =>
+    stretch: visible.some(column => column.resized)
+      ? null
+      : (visible[0]?.id ?? null),
+    setWidths: widths =>
       commit(
-        all.map(column =>
-          column.id !== id
+        all.map(column => {
+          const width = widths[column.id]
+          return width === undefined
             ? column
             : width === null
               ? {
@@ -117,7 +129,7 @@ export function useListColumns<Id extends string>(
                     clampColumnWidth(column, width) !==
                     clampColumnWidth(column, column.width),
                 }
-        )
+        })
       ),
     setVisible: (id, visible) =>
       commit(
