@@ -89,7 +89,7 @@ export function registerTaskTools(server: McpServer) {
     name: 'create_task',
     title: 'Create task',
     description:
-      'Create a task, as the connected user, on a project board or on a lead: give project or leadId, not both.',
+      'Create a task, as the connected user, on a project board or on a lead: give project or leadId, not both. For managed-services findings use make_finding_tasks instead, which links each finding to its task.',
     effect: 'write',
     input: cliCreateTaskFields,
     run: async (args, { user }) => {
