@@ -82,20 +82,33 @@ function alignToCard(
 const RESTORE_FRAMES = 60
 /** Frames the card must hold still before the restore stops. */
 const STILL_FRAMES = 3
-/** Input that means the reader is scrolling: the restore stops at once. */
+/**
+ * Input that means the reader has taken over, anywhere on the page (a drag
+ * or a key in another lane counts too): every restore stops at once.
+ */
 const READER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+
+/** The restore running on each lane, so a new one replaces it. */
+const running = new WeakMap<HTMLElement, () => void>()
+
+/** Stops the restore running on a lane, if any. */
+export function stopScrollRestore(pane: HTMLElement) {
+  running.get(pane)?.()
+}
 
 /**
  * Scrolls a lane back to a saved anchor: to the pixel offset first, then to
  * the saved card. A card the lane hasn't rendered is brought into range
  * first (the lane listens for `BOARD_SCROLL_TO_CARD_EVENT`). Cards measure
  * as they show and move the ones below, so it keeps the card in place until
- * it holds still, for a second at most, and stops when the reader scrolls.
+ * it holds still, for a second at most, and stops when the reader acts or
+ * another restore starts on the lane.
  */
 export function restoreScrollAnchor(
   pane: HTMLElement,
   anchor: BoardScrollAnchor
 ) {
+  stopScrollRestore(pane)
   pane.scrollTop = anchor.top
   const { card, offset } = anchor
   if (!card || offset === undefined) return
@@ -103,14 +116,20 @@ export function restoreScrollAnchor(
   let still = 0
   let stopped = false
   const stop = () => {
+    if (stopped) return
     stopped = true
-    READER_INPUT.forEach(type => pane.removeEventListener(type, stop))
+    if (running.get(pane) === stop) running.delete(pane)
+    READER_INPUT.forEach(type =>
+      window.removeEventListener(type, stop, { capture: true })
+    )
   }
+  running.set(pane, stop)
   READER_INPUT.forEach(type =>
-    pane.addEventListener(type, stop, { passive: true })
+    window.addEventListener(type, stop, { capture: true, passive: true })
   )
   const step = () => {
-    if (stopped || !pane.isConnected) return stop()
+    if (stopped) return
+    if (!pane.isConnected) return stop()
     const placed = alignToCard(pane, card, offset)
     if (placed === 'still') still++
     else still = 0

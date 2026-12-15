@@ -7,6 +7,7 @@ import {
   parseScrollAnchor,
   readScrollAnchor,
   restoreScrollAnchor,
+  stopScrollRestore,
 } from '@/lib/dnd/board-scroll-anchor'
 
 type UseColumnScrollPersistenceOptions = {
@@ -97,14 +98,20 @@ export function useColumnScrollPersistence({
 
   // Restore scroll positions when refs are mounted or columnIds change
   useEffect(() => {
+    // The panes restored here, so a later run (filters changed) can stop
+    // restores still settling before it starts its own.
+    const restored: HTMLElement[] = []
     const frame = window.requestAnimationFrame(() => {
       columnIds.forEach(columnId => {
         restoreScrollPosition(columnId)
+        const node = columnRefsMap.current.get(columnId)?.current
+        if (node) restored.push(node)
       })
     })
 
     return () => {
       window.cancelAnimationFrame(frame)
+      restored.forEach(stopScrollRestore)
       // Persist all scroll positions on unmount
       columnIds.forEach(columnId => {
         persistScrollPosition(columnId)
