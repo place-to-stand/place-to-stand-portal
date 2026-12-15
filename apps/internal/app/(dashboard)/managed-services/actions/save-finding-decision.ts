@@ -1,5 +1,6 @@
 'use server'
 
+import { actionErrorMessage } from '@/lib/errors/action-error-message'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
@@ -61,8 +62,9 @@ export async function saveFindingDecision(
       // Findings have no activity log yet, so the dialog can't list changes.
       return { conflict: { savedAt: error.savedAt, changes: [] } }
     }
+    console.error('Failed to save finding decision', error)
     return {
-      error: error instanceof Error ? error.message : 'Unknown error.',
+      error: actionErrorMessage(error, 'Unable to save the decision.'),
     }
   }
 }

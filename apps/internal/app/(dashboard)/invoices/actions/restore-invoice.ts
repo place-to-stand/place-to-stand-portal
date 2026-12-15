@@ -1,4 +1,5 @@
 'use server'
+import { actionErrorMessage } from '@/lib/errors/action-error-message'
 import { isClientCompany } from '@pts/db/client-state'
 
 import { revalidatePath } from 'next/cache'
@@ -81,8 +82,7 @@ async function performRestoreInvoice(
     console.error('Failed to restore invoice', error)
 
     return {
-      error:
-        error instanceof Error ? error.message : 'Unable to restore invoice.',
+      error: actionErrorMessage(error, 'Unable to restore invoice.'),
     }
   }
 

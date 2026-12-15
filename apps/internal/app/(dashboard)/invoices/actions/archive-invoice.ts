@@ -1,4 +1,5 @@
 'use server'
+import { actionErrorMessage } from '@/lib/errors/action-error-message'
 import { isClientCompany } from '@pts/db/client-state'
 
 import { revalidatePath } from 'next/cache'
@@ -119,8 +120,7 @@ async function performArchiveInvoice(
     console.error('Failed to archive invoice', error)
 
     return {
-      error:
-        error instanceof Error ? error.message : 'Unable to archive invoice.',
+      error: actionErrorMessage(error, 'Unable to archive invoice.'),
     }
   }
 

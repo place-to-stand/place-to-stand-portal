@@ -17,7 +17,8 @@
  * CLIENT user and an admin mid password reset, to prove they are refused; a
  * CLIENT user nobody may assign anything to; and a SALES user, to prove SALES
  * reaches exactly the portal's CRM (leads, contacts and their activity) and
- * nothing else. Then it deletes all of it — do not aim it at production.
+ * nothing else. Then it deletes all of it. It refuses to run unless
+ * BASE_URL, NEXT_PUBLIC_SUPABASE_URL and DATABASE_URL all point at this machine.
  */
 
 import { createHash, randomBytes } from 'crypto'
@@ -160,6 +161,15 @@ function check(label: string, condition: boolean, detail?: unknown) {
   } else {
     failures += 1
     console.error(`  ✗ ${label}`, detail === undefined ? '' : detail)
+  }
+}
+
+/** True when the URL's host is this machine. A URL that doesn't parse is not. */
+function isLocalUrl(url: string): boolean {
+  try {
+    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname)
+  } catch {
+    return false
   }
 }
 
@@ -525,6 +535,22 @@ async function main() {
 
   if (!process.env.DATABASE_URL) {
     fail('DATABASE_URL is required to verify the activity rows.')
+  }
+
+  // The script creates and hard-deletes sign-ins and rows, so it only ever
+  // runs against this machine. No override: there is no reason to aim it
+  // anywhere else.
+  const remote = Object.entries({
+    BASE_URL,
+    NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
+    DATABASE_URL: process.env.DATABASE_URL,
+  })
+    .filter(([, url]) => !isLocalUrl(url))
+    .map(([name]) => name)
+  if (remote.length) {
+    fail(
+      `Refusing to run: ${remote.join(', ')} must point at localhost or 127.0.0.1. This script creates and deletes users and rows.`
+    )
   }
 
   // Connect directly rather than via `@/lib/db` — that module is marked
