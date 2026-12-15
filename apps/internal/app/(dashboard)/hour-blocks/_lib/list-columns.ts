@@ -10,7 +10,6 @@ export function hourBlockListColumns() {
       label: 'Hours purchased',
       sort: 'hours',
       width: 168,
-      pinned: true,
     },
     {
       id: 'client',

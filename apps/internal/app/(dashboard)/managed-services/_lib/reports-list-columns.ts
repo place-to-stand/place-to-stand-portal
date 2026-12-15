@@ -32,7 +32,7 @@ export function reportListColumns() {
     width: 112,
   }))
   return listColumnsFor<ReportColumnId>([
-    { id: 'date', label: 'Date', sort: 'date', width: 152, pinned: true },
+    { id: 'date', label: 'Date', sort: 'date', width: 152 },
     { id: 'state', label: 'State', width: 120 },
     ...areas,
     {

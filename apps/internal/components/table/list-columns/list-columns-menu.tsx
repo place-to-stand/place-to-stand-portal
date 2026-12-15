@@ -54,9 +54,7 @@ export function ListColumnsMenu<Id extends string>({
   className?: string
 }) {
   const columns = useListColumns(view, definition)
-  const pinned = columns.all.filter(column => column.pinned)
-  const movable = columns.all.filter(column => !column.pinned)
-  const hiddenCount = movable.filter(column => !column.visible).length
+  const hiddenCount = columns.all.filter(column => !column.visible).length
 
   return (
     <Popover>
@@ -75,10 +73,7 @@ export function ListColumnsMenu<Id extends string>({
       </PopoverTrigger>
       <PopoverContent align='end' className='w-64 p-0' sideOffset={8}>
         <div className='max-h-[min(60vh,360px)] overflow-y-auto overscroll-contain p-1'>
-          {pinned.map(column => (
-            <ColumnRow key={column.id} column={column} columns={columns} />
-          ))}
-          <SortableColumns columns={columns} movable={movable} />
+          <SortableColumns columns={columns} movable={columns.all} />
         </div>
         <div className='flex items-center justify-end border-t p-2'>
           <Button
@@ -205,15 +200,15 @@ function ColumnRow<Id extends string>({
 }: {
   column: ResolvedListColumn<Id>
   columns: ListColumnsState<Id>
-  grip?: React.ReactNode
+  grip: React.ReactNode
 }) {
-  // The first column always shows (a phone row's title), and so does a
-  // required one (a phone row's first line); a required one still moves.
-  const fixed = column.pinned || column.required
+  // A required column (a phone card's first line) always shows, and so
+  // does the last one shown; both still move.
+  const fixed =
+    column.required || (column.visible && columns.visible.length === 1)
   return (
     <div className='flex items-center gap-1 rounded-sm pr-2'>
-      {/* The pinned column keeps the grip's room, so the boxes line up. */}
-      {grip ?? <span aria-hidden className='size-6 shrink-0' />}
+      {grip}
       <label
         className={cn(
           'flex min-w-0 flex-1 items-center gap-2 py-1.5 text-sm',

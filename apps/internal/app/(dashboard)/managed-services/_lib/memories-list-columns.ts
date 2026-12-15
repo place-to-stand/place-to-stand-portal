@@ -10,7 +10,7 @@ export function memoryListColumns() {
       stretch: true,
       label: 'Memory',
       sort: 'title',
-      pinned: true,
+
       width: 360,
     },
     { id: 'kind', label: 'Kind', sort: 'kind', width: 120 },

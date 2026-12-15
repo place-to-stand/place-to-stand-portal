@@ -14,7 +14,7 @@ export type TimeLogColumnId =
  */
 export function timeLogListColumns() {
   return listColumnsFor<TimeLogColumnId>([
-    { id: 'hours', label: 'Hours', sort: 'hours', width: 96, pinned: true },
+    { id: 'hours', label: 'Hours', sort: 'hours', width: 96 },
     { id: 'date', label: 'Date', sort: 'date', width: 120 },
     {
       id: 'person',

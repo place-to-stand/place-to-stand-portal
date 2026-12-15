@@ -15,7 +15,7 @@ export function archivedTaskListColumns() {
       stretch: true,
       label: 'Task',
       sort: 'task',
-      pinned: true,
+
       width: 360,
     },
     { id: 'assignees', label: 'Assigned', sort: 'assignees', width: 200 },

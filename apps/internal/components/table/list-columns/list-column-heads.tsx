@@ -195,7 +195,7 @@ export function listTableProps(
  * The grab edge. While dragging it writes the header cell's width (and the
  * table's floor) straight to the DOM, so rows don't re-render on every move;
  * the width is saved once, on release. A column never goes narrower than
- * its header label. While the first column still stretches, the first
+ * its header label. While the stretch column still grows, the first
  * drag or key freezes it at the width it has on screen, so the edge being
  * moved is the only thing that moves.
  */
@@ -205,7 +205,7 @@ function ColumnResizeHandle({
   onCommit,
 }: {
   column: ResolvedListColumn
-  /** Whether the first column still stretches, and if this is that column. */
+  /** Whether the stretch column still grows, and if this is that column. */
   stretchesWith: 'self' | 'other' | null
   /** `frozen`: the stretching column's on-screen width, to save with it. */
   onCommit: (width: number | null, frozen?: number) => void

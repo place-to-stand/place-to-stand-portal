@@ -61,11 +61,9 @@ export type ListColumn<Id extends string = string> = {
    * the width it shows, so only the dragged edge moves.
    */
   stretch?: boolean
-  /** Always shown, always first: the column a phone row uses as its title. */
-  pinned?: boolean
   /**
-   * Always shown but movable: a column a phone row leads with (its first
-   * line), so hiding it on a wide screen would empty the phone card's top.
+   * Always shown (still movable): a column a phone card leads with, so
+   * hiding it on a wide screen would empty the phone card's top.
    */
   required?: boolean
   /** Hidden until the person turns it on. */
@@ -161,7 +159,8 @@ function readWidths(value: unknown): Record<string, number> | undefined {
 
 /**
  * The page's columns in the person's order, each with whether it shows and
- * its width. Pinned columns lead and always show. A column the saved order
+ * its width. Every column moves; the first shown one is frozen when the
+ * list scrolls sideways and titles a phone card. A column the saved order
  * doesn't name (added since) goes right after the column it follows by
  * default, so new columns land where the page put them.
  */
@@ -170,14 +169,13 @@ export function resolveListColumns<Id extends string>(
   settings: ListViewSettings | undefined
 ): ResolvedListColumn<Id>[] {
   const byId = new Map(columns.map(column => [column.id as string, column]))
-  const pinned = columns.filter(column => column.pinned)
-  const movable = columns.filter(column => !column.pinned)
+  const movable = columns
 
   const ordered: ListColumn<Id>[] = []
   const seen = new Set<string>()
   for (const id of settings?.order ?? []) {
     const column = byId.get(id)
-    if (!column || column.pinned || seen.has(id)) continue
+    if (!column || seen.has(id)) continue
     ordered.push(column)
     seen.add(id)
   }
@@ -196,20 +194,23 @@ export function resolveListColumns<Id extends string>(
     seen.add(column.id)
   })
 
-  return [...pinned, ...ordered].map(column => {
+  const resolved = ordered.map(column => {
     const saved = settings?.widths?.[column.id]
     const resized = saved !== undefined
     return {
       ...column,
-      // The pinned column always shows: a phone row uses it as its title.
-      visible:
-        column.pinned || column.required
-          ? true
-          : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
+      visible: column.required
+        ? true
+        : (settings?.visibility?.[column.id] ?? !column.hiddenByDefault),
       currentWidth: clampColumnWidth(column, resized ? saved : column.width),
       resized,
     }
   })
+  // A list always shows at least one column (a saved layout that hid them
+  // all, or a list whose shown ones another role can't see).
+  const first = resolved[0]
+  if (first && !resolved.some(column => column.visible)) first.visible = true
+  return resolved
 }
 
 /**

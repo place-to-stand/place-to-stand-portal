@@ -10,7 +10,7 @@ export function personListColumns({ seesAccess }: { seesAccess: boolean }) {
       stretch: true,
       label: 'Name',
       sort: 'name',
-      pinned: true,
+
       width: 240,
     },
     { id: 'role', label: 'Role', sort: 'signIn', width: 96, show: seesAccess },

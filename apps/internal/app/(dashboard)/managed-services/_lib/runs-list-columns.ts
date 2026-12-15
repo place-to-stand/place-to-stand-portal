@@ -17,7 +17,7 @@ export function runListColumns() {
       stretch: true,
       label: 'Run',
       sort: 'kind',
-      pinned: true,
+
       width: 200,
     },
     { id: 'started', label: 'Started', sort: 'started', width: 176 },

@@ -15,7 +15,7 @@ export function landingProjectListColumns() {
       stretch: true,
       label: 'Project',
       sort: 'name',
-      pinned: true,
+
       width: 280,
     },
     { id: 'status', label: 'Status', sort: 'status', width: 144 },

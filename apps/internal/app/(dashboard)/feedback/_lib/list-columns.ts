@@ -27,7 +27,6 @@ export function feedbackListColumns({
       sort: 'received',
       label: 'Received',
       width: 112,
-      pinned: true,
     },
     { id: 'type', sort: 'type', label: 'Type', width: 104 },
     // A phone row leads with it.

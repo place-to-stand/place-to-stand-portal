@@ -15,7 +15,7 @@ export function archivedLeadListColumns() {
       stretch: true,
       label: 'Person',
       sort: 'name',
-      pinned: true,
+
       width: 240,
     },
     { id: 'company', label: 'Company', sort: 'company', width: 176 },

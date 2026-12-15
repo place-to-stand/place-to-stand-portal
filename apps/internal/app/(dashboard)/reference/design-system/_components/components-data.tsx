@@ -388,7 +388,7 @@ const SAMPLE_COLUMNS = listColumnsFor<SampleColumnId>([
     stretch: true,
     label: 'Project',
     sort: 'name',
-    pinned: true,
+
     width: 240,
   },
   { id: 'company', label: 'Company', sort: 'company', width: 176 },

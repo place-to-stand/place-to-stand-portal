@@ -42,7 +42,7 @@ export type ListColumnsState<Id extends string = string> = {
    */
   setWidths: (widths: Partial<Record<Id, number | null>>) => void
   setVisible: (id: Id, visible: boolean) => void
-  /** The non-pinned column ids in their new order. */
+  /** Column ids in their new order. */
   reorder: (ids: Id[]) => void
   reset: () => void
 }
@@ -81,10 +81,8 @@ export function useListColumns<Id extends string>(
     const visibility = keep(saved?.visibility)
     const widths = keep(saved?.widths)
     for (const column of next) {
-      // A pinned or required column always shows, but its width is the
-      // person's.
+      // A required column always shows, but its width is the person's.
       if (
-        !column.pinned &&
         !column.required &&
         column.visible === Boolean(column.hiddenByDefault)
       ) {
@@ -94,10 +92,8 @@ export function useListColumns<Id extends string>(
         widths[column.id] = column.currentWidth
       }
     }
-    const order = next.filter(column => !column.pinned).map(column => column.id)
-    const defaultOrder = columns
-      .filter(column => !column.pinned)
-      .map(column => column.id)
+    const order = next.map(column => column.id)
+    const defaultOrder = columns.map(column => column.id)
     const settings: ListViewSettings = {
       ...(order.join() !== defaultOrder.join() && { order }),
       ...(Object.keys(visibility).length > 0 && { visibility }),
@@ -138,11 +134,14 @@ export function useListColumns<Id extends string>(
                 }
         })
       ),
-    setVisible: (id, visible) =>
+    setVisible: (id, show) =>
       commit(
         all.map(column =>
-          column.id === id && !column.pinned && !column.required
-            ? { ...column, visible }
+          column.id === id &&
+          !column.required &&
+          // The last shown column stays.
+          (show || visible.length > 1 || !column.visible)
+            ? { ...column, visible: show }
             : column
         )
       ),
@@ -151,13 +150,10 @@ export function useListColumns<Id extends string>(
       const moved = ids
         .map(id => byId.get(id))
         .filter(
-          (column): column is ResolvedListColumn<Id> =>
-            column !== undefined && !column.pinned
+          (column): column is ResolvedListColumn<Id> => column !== undefined
         )
-      const rest = all.filter(
-        column => !column.pinned && !ids.includes(column.id)
-      )
-      commit([...all.filter(column => column.pinned), ...moved, ...rest])
+      const rest = all.filter(column => !ids.includes(column.id))
+      commit([...moved, ...rest])
     },
     reset: () => change(view, null),
   }

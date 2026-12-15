@@ -19,7 +19,6 @@ export function invoiceListColumns() {
       label: 'Invoice #',
       sort: 'number',
       width: 128,
-      pinned: true,
     },
     {
       id: 'client',

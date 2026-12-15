@@ -28,7 +28,6 @@ export function submissionListColumns({
       label: 'Received',
       sort: 'received',
       width: 112,
-      pinned: true,
     },
     { id: 'form', label: 'Form', sort: 'form', width: 112 },
     {

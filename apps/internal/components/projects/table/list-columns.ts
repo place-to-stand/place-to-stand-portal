@@ -10,7 +10,7 @@ export function archivedProjectListColumns() {
       stretch: true,
       label: 'Name',
       sort: 'name',
-      pinned: true,
+
       width: 280,
     },
     { id: 'owner', label: 'Owner', sort: 'owner', width: 240 },

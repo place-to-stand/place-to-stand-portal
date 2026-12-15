@@ -18,7 +18,7 @@ export function findingListColumns() {
       stretch: true,
       label: 'Finding',
       sort: 'title',
-      pinned: true,
+
       width: 360,
     },
     { id: 'source', label: 'Source', sort: 'source', width: 160 },

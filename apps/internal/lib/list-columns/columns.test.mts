@@ -12,7 +12,7 @@ import {
 } from './columns.ts'
 
 const columns: ListColumn[] = [
-  { id: 'name', label: 'Name', pinned: true, width: 240 },
+  { id: 'name', label: 'Name', width: 240 },
   { id: 'tags', label: 'Tags', width: 160 },
   { id: 'hours', label: 'Hours', width: 120, minWidth: 80 },
   { id: 'people', label: 'People', width: 80 },
@@ -33,9 +33,17 @@ test('no settings: default order, default visibility and widths', () => {
   assert.equal(resolved[1]?.resized, false)
 })
 
-test('saved order wins; the pinned column stays first', () => {
+test('saved order wins, the first column included', () => {
   const resolved = resolveListColumns(columns, {
     order: ['people', 'name', 'tags', 'hours', 'notes'],
+  })
+  assert.deepEqual(ids(resolved), ['people', 'name', 'tags', 'hours', 'notes'])
+})
+
+test('an order saved without the first column puts it back first', () => {
+  // Layouts saved while the first column was fixed don't name it.
+  const resolved = resolveListColumns(columns, {
+    order: ['people', 'tags', 'hours', 'notes'],
   })
   assert.deepEqual(ids(resolved), ['name', 'people', 'tags', 'hours', 'notes'])
 })
@@ -55,17 +63,17 @@ test('a new first movable column goes to the front', () => {
   assert.deepEqual(ids(resolved), ['name', 'tags', 'hours', 'people', 'notes'])
 })
 
-test('visibility: saved choices win, pinned always shows', () => {
+test('visibility: saved choices win, the first column included', () => {
   const resolved = resolveListColumns(columns, {
     visibility: { name: false, tags: false, notes: true },
   })
   assert.deepEqual(
     resolved.map(column => column.visible),
-    [true, false, true, true, true]
+    [false, false, true, true, true]
   )
 })
 
-test('widths clamp to the column minimum; the pinned column resizes too', () => {
+test('widths clamp to the column minimum; the first column resizes too', () => {
   const resolved = resolveListColumns(columns, {
     widths: { hours: 20, tags: 300, name: 500 },
   })
@@ -135,9 +143,9 @@ test('isDefaultListView spots settings that change nothing', () => {
   )
 })
 
-test('any column but the pinned one can be hidden', () => {
+test('hiding every column still shows the first one', () => {
   const columns = listColumnsFor([
-    { id: 'name', label: 'Name', pinned: true, width: 120 },
+    { id: 'name', label: 'Name', width: 120 },
     { id: 'notes', label: 'Notes', width: 300 },
     { id: 'when', label: 'When', width: 100, show: false },
   ])

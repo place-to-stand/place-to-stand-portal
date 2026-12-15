@@ -100,10 +100,13 @@ test.describe('a saved layout', () => {
     // The table changes before anything is saved.
     await expect(headCell(page, 'Tags')).toHaveCount(0, { timeout: 500 })
     await expect(columnsButton(page)).toHaveAccessibleName('Columns, 3 hidden')
-    // The pinned first column can't be hidden.
+    // The first column hides and moves like the rest.
     await expect(
       page.getByRole('checkbox', { name: 'Company', exact: true })
-    ).toBeDisabled()
+    ).toBeEnabled()
+    await expect(
+      page.getByRole('button', { name: 'Move Company' })
+    ).toHaveCount(1)
     await page.keyboard.press('Escape')
     await settle(page)
 
@@ -298,6 +301,33 @@ test.describe('a saved layout', () => {
       .toBe(0)
   })
 
+  test('any column can move first, and the first one is frozen', async ({
+    page,
+  }) => {
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Move Tags' }).focus()
+    await page.keyboard.press('Space')
+    const status = page
+      .getByRole('status')
+      .filter({ hasText: /^Tags is at position/ })
+    await expect(status).toHaveCount(1)
+    for (let i = 0; i < 4; i++) {
+      if (/position 1 of/.test((await status.textContent()) ?? '')) break
+      await page.keyboard.press('ArrowUp')
+      await page.waitForTimeout(250)
+    }
+    await expect(status).toHaveText(/position 1 of/)
+    await page.keyboard.press('Space')
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await headLabels(page))[0]).toBe('Tags')
+    const sticky = async (label: string) =>
+      headCell(page, label).evaluate(el => getComputedStyle(el).position)
+    expect(await sticky('Tags')).toBe('sticky')
+    expect(await sticky('Company')).not.toBe('sticky')
+    await settle(page)
+    await resetList(page)
+  })
+
   test('moving a column in the menu reorders the table', async ({ page }) => {
     const start = await headLabels(page)
     expect(start.indexOf('Tags')).toBeLessThan(start.indexOf('People'))
@@ -312,18 +342,19 @@ test.describe('a saved layout', () => {
     await expect(
       page.getByRole('status').filter({ hasText: 'Tags is at position' })
     ).toHaveCount(1)
-    // Down until Tags is fourth (after Billing type, Hours and People);
+    // Down until Tags is fifth (after Company, Billing type, Hours and
+    // People);
     // a key pressed before the row has settled can be dropped, so press
     // again rather than count presses.
     const status = page
       .getByRole('status')
       .filter({ hasText: /^Tags is at position/ })
     for (let i = 0; i < 8; i++) {
-      if (/position 4 of/.test((await status.textContent()) ?? '')) break
+      if (/position 5 of/.test((await status.textContent()) ?? '')) break
       await page.keyboard.press('ArrowDown')
       await page.waitForTimeout(250)
     }
-    await expect(status).toHaveText(/position 4 of/)
+    await expect(status).toHaveText(/position 5 of/)
     await page.keyboard.press('Space')
     await expect
       .poll(async () => {
@@ -343,7 +374,7 @@ test.describe('a saved layout', () => {
   })
 })
 
-test('the pinned first column resizes and keeps its width', async ({
+test('a first column that does not stretch resizes and keeps its width', async ({
   page,
 }) => {
   await page.goto('/hour-blocks')
