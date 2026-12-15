@@ -22,10 +22,12 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { MetaLink } from '@/components/ui/meta-link'
 import { SearchableCombobox } from '@/components/ui/searchable-combobox'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useToast } from '@/components/ui/use-toast'
 import { useSheetFormControls } from '@/lib/hooks/use-sheet-form-controls'
+import { memoryFindingName } from '@/lib/managed-services/memory-applies-to'
 import {
   MS_MEMORY_KIND_LABELS,
   MS_MEMORY_KIND_VALUES,
@@ -252,7 +254,18 @@ function MemoryFormSheet({
                 {memory ? (
                   <p className='text-muted-foreground text-xs'>
                     Added by {memory.createdBy},{' '}
-                    {formatCalendarDate(memory.createdAt)}.
+                    {formatCalendarDate(memory.createdAt)}
+                    {memory.finding ? (
+                      <>
+                        , about{' '}
+                        <MetaLink
+                          sheet={{ entity: 'finding', id: memory.finding.id }}
+                        >
+                          {memoryFindingName(memory.finding.number)}
+                        </MetaLink>
+                      </>
+                    ) : null}
+                    .
                   </p>
                 ) : null}
 

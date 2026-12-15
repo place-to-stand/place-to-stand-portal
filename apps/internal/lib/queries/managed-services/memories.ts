@@ -28,6 +28,7 @@ const memoryFields = () => ({
   scope: managedServiceMemories.scope,
   body: managedServiceMemories.body,
   findingId: managedServiceFindings.id,
+  findingNumber: managedServiceFindings.number,
   findingTitle: managedServiceFindings.title,
   findingJob: managedServiceFindings.job,
   findingSeverity: managedServiceFindings.severity,
@@ -55,9 +56,10 @@ const toMemory = (row: MemoryRow): MsMemory => ({
   scope: row.scope as MsMemoryScope,
   body: row.body,
   finding:
-    row.findingId && row.findingTitle
+    row.findingId && row.findingNumber !== null && row.findingTitle
       ? {
           id: row.findingId,
+          number: row.findingNumber,
           title: row.findingTitle,
           job: row.findingJob as MsJob,
           severity: row.findingSeverity ?? '',
