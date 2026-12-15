@@ -7,9 +7,8 @@ import { archiveFromSheetMenu } from './helpers'
  * E2E_WRITES=1, against a throwaway database: the create test makes a task
  * and archives it again.
  *
- *   E2E_PLANNING_TASK_PATH  a task-sheet URL for a task on a project with a
- *                           linked GitHub repo (default: the seed's
- *                           "Gift card balance page")
+ *   E2E_TASK_PATH  a task-sheet URL for an existing task (default: the
+ *                  seed's "Gift card balance page")
  */
 test.skip(!process.env.E2E_WRITES, 'set E2E_WRITES=1 on a throwaway database')
 
@@ -30,38 +29,11 @@ function recordWrites(page: Page) {
   }
 }
 
-test('opening the planning panel writes nothing', async ({ page }) => {
-  const path =
-    process.env.E2E_PLANNING_TASK_PATH ??
-    '/projects/harbor-pine/online-store/tasks?task=e2e0e2e0-0000-4000-8000-000000000001'
-
-  await page.goto(path)
-  const sheet = page.getByRole('dialog')
-  await expect(sheet).toBeVisible()
-  await page.waitForLoadState('networkidle')
-
-  const writes = recordWrites(page)
-  const planningRead = page.waitForResponse(
-    response =>
-      /\/api\/tasks\/[0-9a-f-]{36}\/planning$/.test(
-        new URL(response.url()).pathname
-      ) && response.request().method() === 'GET'
-  )
-
-  await sheet.getByRole('button', { name: 'Planning' }).click()
-  // The panel loaded (a read), showing either the empty state or the plan.
-  expect((await planningRead).ok()).toBe(true)
-  await page.waitForLoadState('networkidle')
-  writes.stop()
-
-  expect(writes.posts.map(request => request.url())).toEqual([])
-})
-
 test('Activity sits below Comments, collapsed, and loads when opened', async ({
   page,
 }) => {
   const path =
-    process.env.E2E_PLANNING_TASK_PATH ??
+    process.env.E2E_TASK_PATH ??
     '/projects/harbor-pine/online-store/tasks?task=e2e0e2e0-0000-4000-8000-000000000001'
 
   const isFeedRead = (url: string) => {

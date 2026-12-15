@@ -187,7 +187,7 @@ begin
    (values (date '2026-09-01'), (date '2026-10-01')) v(m)
   where slug in ('harbor-pine', 'lumen-dental');
 
- -- The task sheet's Planning panel needs a project with a linked repo.
+  -- A project with a linked repo.
  insert into github_app_installations (company_id, installed_by_user_id, installation_id, account_login, account_id, account_type, repository_selection)
   select id, ada, 1001, 'harbor-pine-example', 1001, 'Organization', 'selected' from companies where slug = 'harbor-pine';
  insert into github_repo_links (project_id, github_app_installation_id, repo_owner, repo_name, repo_full_name, repo_id, linked_by)

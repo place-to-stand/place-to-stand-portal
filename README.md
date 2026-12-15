@@ -81,7 +81,7 @@ Required:
 | `RESEND_FROM_EMAIL`                                               | Sender address on your verified Resend domain                                                                    |
 | `NEXT_PUBLIC_POSTHOG_KEY`                                         | PostHog project key                                                                                              |
 | `NEXT_PUBLIC_POSTHOG_HOST`                                        | PostHog host, such as `https://us.i.posthog.com`                                                                 |
-| `AI_GATEWAY_API_KEY`                                              | Vercel AI Gateway key, for planning and the activity summary                                                     |
+| `AI_GATEWAY_API_KEY`                                              | Vercel AI Gateway key, for the activity summary                                                                  |
 | `OAUTH_TOKEN_ENCRYPTION_KEY`                                      | 32 random bytes in base64 (`openssl rand -base64 32`); encrypts saved Google, GitHub, Vercel and Supabase tokens |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google OAuth client (see [Google](#google))                                                                      |
 
