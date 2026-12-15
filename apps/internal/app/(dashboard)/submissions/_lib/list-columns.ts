@@ -33,6 +33,7 @@ export function submissionListColumns({
     { id: 'form', label: 'Form', sort: 'form', width: 112 },
     {
       id: 'contact',
+      stretch: true,
       // oxlint-disable-next-line pts/copy -- the visitor's contact details, not a person record
       label: 'Contact',
       sort: 'contact',

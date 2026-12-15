@@ -55,6 +55,12 @@ export type ListColumn<Id extends string = string> = {
   align?: ListColumnAlign
   /** The `?sort=` field its header sorts by. No field: the header doesn't sort. */
   sort?: string
+  /**
+   * Takes the row's spare room until the person resizes a column (one per
+   * list: its name, or what it reads most). The first drag freezes it at
+   * the width it shows, so only the dragged edge moves.
+   */
+  stretch?: boolean
   /** Always shown, always first: the column a phone row uses as its title. */
   pinned?: boolean
   /**

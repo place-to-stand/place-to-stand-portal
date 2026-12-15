@@ -259,7 +259,7 @@ test.describe('a saved layout', () => {
     await resetList(page)
   })
 
-  test('the first column takes the spare room until a drag freezes it', async ({
+  test('the name column takes the spare room until a drag freezes it', async ({
     page,
   }) => {
     const name = headCell(page, 'Company')

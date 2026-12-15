@@ -33,6 +33,7 @@ export function feedbackListColumns({
     // A phone row leads with it.
     {
       id: 'message',
+      stretch: true,
       sort: 'message',
       label: 'Message',
       width: 360,

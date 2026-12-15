@@ -383,7 +383,14 @@ type SampleColumnId = 'name' | 'company' | 'status' | 'people' | 'hours'
 
 /** The sample list's columns. */
 const SAMPLE_COLUMNS = listColumnsFor<SampleColumnId>([
-  { id: 'name', label: 'Project', sort: 'name', pinned: true, width: 240 },
+  {
+    id: 'name',
+    stretch: true,
+    label: 'Project',
+    sort: 'name',
+    pinned: true,
+    width: 240,
+  },
   { id: 'company', label: 'Company', sort: 'company', width: 176 },
   { id: 'status', label: 'Status', sort: 'status', width: 136 },
   { id: 'people', label: 'People', sort: 'people', width: 112 },

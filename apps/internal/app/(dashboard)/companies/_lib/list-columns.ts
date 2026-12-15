@@ -21,7 +21,14 @@ export function companyListColumns({ seesBilling }: { seesBilling: boolean }) {
   return listColumnsFor<CompanyColumnId>([
     // Takes the spare room until something is resized, so its default is
     // only its floor.
-    { id: 'name', label: 'Company', sort: 'name', pinned: true, width: 200 },
+    {
+      id: 'name',
+      stretch: true,
+      label: 'Company',
+      sort: 'name',
+      pinned: true,
+      width: 200,
+    },
     { id: 'tags', label: 'Tags', sort: 'tags', width: 160 },
     {
       id: 'billingType',

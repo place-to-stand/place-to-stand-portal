@@ -30,12 +30,16 @@ export type ListColumnsState<Id extends string = string> = {
   /** Whether anything differs from the page's defaults (Reset shows). */
   customized: boolean
   /**
-   * The column that takes the spare room while nothing is resized (the
-   * first shown), or null once anything is: then every column keeps its
+   * The column that takes the spare room while nothing shown is resized
+   * (its `stretch` column, if shown), or null: then every column keeps its
    * width and the spare room sits after the last one.
    */
   stretch: Id | null
-  /** New widths by column; null puts a column back to its default. */
+  /**
+   * New widths by column; null puts a column back to its default. A width
+   * equal to the default counts as no change, except for the stretching
+   * column, whose any width freezes it.
+   */
   setWidths: (widths: Partial<Record<Id, number | null>>) => void
   setVisible: (id: Id, visible: boolean) => void
   /** The non-pinned column ids in their new order. */
@@ -58,6 +62,9 @@ export function useListColumns<Id extends string>(
   const saved = settingsFor(view)
   const all = resolveListColumns(columns, saved)
   const visible = all.filter(column => column.visible)
+  const stretch = visible.some(column => column.resized)
+    ? null
+    : (visible.find(column => column.stretch)?.id ?? null)
 
   /**
    * Saves only what differs from the page's defaults, so a later change to
@@ -106,9 +113,7 @@ export function useListColumns<Id extends string>(
     span: visible.length + 1,
     minWidth: extra => listColumnsMinWidth(all, extra),
     customized: saved !== undefined && !isDefaultListView(columns, saved),
-    stretch: visible.some(column => column.resized)
-      ? null
-      : (visible[0]?.id ?? null),
+    stretch,
     setWidths: widths =>
       commit(
         all.map(column => {
@@ -124,10 +129,12 @@ export function useListColumns<Id extends string>(
               : {
                   ...column,
                   currentWidth: clampColumnWidth(column, width),
-                  // Dragged back to the default width is no change at all.
+                  // Dragged back to the default width is no change at all,
+                  // unless the column was stretching: then it is frozen.
                   resized:
+                    column.id === stretch ||
                     clampColumnWidth(column, width) !==
-                    clampColumnWidth(column, column.width),
+                      clampColumnWidth(column, column.width),
                 }
         })
       ),

@@ -20,12 +20,15 @@ import {
 } from '@/lib/list-columns/columns'
 import { cn } from '@/lib/utils'
 
+import { labelFloor } from './label-floor'
 import type { ListColumnsState } from './use-list-columns'
 
 /** The CSS variable the table's `md:min-w` reads (`listTableProps`). */
 const MIN_WIDTH_VAR = '--list-min-width'
 /** One arrow-key press on a resize handle. */
 const KEY_STEP = 16
+/** Pointer travel before a press on an edge counts as a drag. */
+const DRAG_THRESHOLD = 4
 
 type SortProps = {
   sort: string | undefined
@@ -53,7 +56,7 @@ export function ListColumnHeads<Id extends string>({
 } & Partial<SortProps>) {
   const { stretch } = columns
   const heads = columns.visible.map(column => {
-    // Until anything is resized, the first column takes the spare room
+    // Until anything is resized, the list's `stretch` column takes the spare room
     // (no width of its own; its default is still the table's floor).
     const stretches = stretch === column.id
     const style: CSSProperties | undefined = stretches
@@ -66,9 +69,11 @@ export function ListColumnHeads<Id extends string>({
         onCommit={(width, frozen) => {
           // A key at the limit, or a reset of a default width, changes
           // nothing, so it saves nothing.
+          // While a column stretches, any width freezes it, so it saves.
           if (
-            frozen === undefined &&
-            (width === null ? !column.resized : width === column.currentWidth)
+            width === null
+              ? !column.resized
+              : stretch === null && width === column.currentWidth
           )
             return
           const widths: Partial<Record<Id, number | null>> = {}
@@ -127,7 +132,7 @@ export function ListColumnHeads<Id extends string>({
       {heads}
       {/* Every column keeps its width; the spare room collects here, after
           the last one, so dragging an edge moves only that edge. Before
-          anything is resized it is 0 wide and the first column stretches
+          anything is resized it is 0 wide and the `stretch` column grows
           instead; the first drag freezes it where it is. Phones
           stack rows, so it isn't drawn there. */}
       <TableHead
@@ -165,42 +170,6 @@ export function listTableProps(
 }
 
 /**
- * Narrowest the column can go and still show its whole header label and
- * sort arrow: its width now, less the room the label row leaves empty and
- * the label's own share, plus the label's text.
- */
-function labelFloor(head: HTMLElement) {
-  const label = head.querySelector<HTMLElement>('[data-column-label]')
-  if (!label) return 0
-  const range = document.createRange()
-  range.selectNodeContents(label)
-  const text = range.getBoundingClientRect().width
-  const room = label.getBoundingClientRect().width
-  // Empty space in each box from the label out to the header cell: its
-  // content box less what its laid-out children (label, arrow, spacers, a
-  // ?) span. Overlays such as the resize edge are positioned, so they
-  // don't count.
-  let empty = 0
-  for (let box = label.parentElement; box; box = box.parentElement) {
-    const rect = box.getBoundingClientRect()
-    const style = getComputedStyle(box)
-    const inner =
-      rect.width -
-      Number.parseFloat(style.paddingLeft) -
-      Number.parseFloat(style.paddingRight)
-    const kids = [...box.children]
-      .filter(kid => getComputedStyle(kid).position !== 'absolute')
-      .map(kid => kid.getBoundingClientRect())
-    const used = kids.length
-      ? Math.max(...kids.map(r => r.right)) - Math.min(...kids.map(r => r.left))
-      : 0
-    empty += Math.max(0, inner - used)
-    if (box === head) break
-  }
-  return Math.ceil(head.getBoundingClientRect().width - empty - room + text)
-}
-
-/**
  * The grab edge. While dragging it writes the header cell's width (and the
  * table's floor) straight to the DOM, so rows don't re-render on every move;
  * the width is saved once, on release. A column never goes narrower than
@@ -232,11 +201,24 @@ function ColumnResizeHandle({
               .querySelector('thead [data-stretch-default]')
               ?.closest('th') ?? null)
           : null
+    // Frozen at what it shows (rounded down, so the row never overflows by
+    // a pixel), within the widest a column may be.
     const frozen = stretchHead
-      ? Math.round(stretchHead.getBoundingClientRect().width)
+      ? Math.min(
+          MAX_COLUMN_WIDTH,
+          Math.floor(stretchHead.getBoundingClientRect().width)
+        )
       : undefined
-    const start = stretchesWith === 'self' ? frozen! : column.currentWidth
-    const min = Math.max(clampColumnWidth(column, 0), labelFloor(head))
+    const start =
+      stretchesWith === 'self' && frozen !== undefined
+        ? frozen
+        : column.currentWidth
+    // Never narrower than the header's label and arrow; a column already
+    // narrower (saved before) may stay so, but not shrink further.
+    const min = Math.min(
+      start,
+      Math.max(clampColumnWidth(column, 0), labelFloor(head))
+    )
     const clamp = (width: number) =>
       clampColumnWidth(column, Math.max(min, width))
     return { head, table, stretchHead, frozen, start, min, clamp }
@@ -274,8 +256,14 @@ function ColumnResizeHandle({
     handle.setPointerCapture(event.pointerId)
     document.body.style.cursor = 'col-resize'
 
+    // A wobble of a few px while clicking isn't a drag, so it can't freeze
+    // the stretching column by accident.
+    let dragging = false
     const move = (moveEvent: globalThis.PointerEvent) => {
-      width = clamp(start + moveEvent.clientX - startX)
+      const dx = moveEvent.clientX - startX
+      if (!dragging && Math.abs(dx) < DRAG_THRESHOLD) return
+      dragging = true
+      width = clamp(start + dx)
       head.style.width = `${width}px`
       if (startFloor) {
         table.style.setProperty(MIN_WIDTH_VAR, `${floorBase + width - start}px`)
@@ -289,7 +277,7 @@ function ColumnResizeHandle({
       handle.removeEventListener('pointerup', end)
       handle.removeEventListener('pointercancel', end)
       document.body.style.cursor = ''
-      if (width !== start) {
+      if (dragging && width !== start) {
         onCommit(width, stretchesWith === 'other' ? frozen : undefined)
       } else if (stretchHead) {
         // A click without a move: back to stretching.
@@ -338,10 +326,14 @@ function ColumnResizeHandle({
       role='separator'
       aria-orientation='vertical'
       aria-label={`Resize ${column.label}`}
-      aria-valuenow={start}
+      aria-valuenow={stretchesWith === 'self' ? undefined : start}
       aria-valuemin={clampColumnWidth(column, 0)}
       aria-valuemax={MAX_COLUMN_WIDTH}
-      aria-valuetext={`${start} pixels wide`}
+      aria-valuetext={
+        stretchesWith === 'self'
+          ? 'Fills the spare room'
+          : `${start} pixels wide`
+      }
       // oxlint-disable-next-line jsx-a11y-js/no-noninteractive-tabindex -- the window splitter takes focus
       tabIndex={0}
       data-stretch-default={
