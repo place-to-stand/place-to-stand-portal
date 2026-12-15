@@ -16,7 +16,7 @@ import { roleCan } from '@/lib/auth/capabilities'
  * - ADMIN: every project.
  * - Everyone else on staff (SALES): only projects they were added to
  *   (`project_members`) and their own PERSONAL boards. Only the task board: time logs,
- *   archive, billing, GitHub and planning stay admin-only and keep
+ *   archive, billing and GitHub stay admin-only and keep
  *   using `ensureProjectAccess` / `ensureTaskAccess`, which still assert ADMIN.
  *
  * A task belongs to a project or to a lead, never both. Lead tasks have no

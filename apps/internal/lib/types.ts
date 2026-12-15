@@ -5,11 +5,9 @@ import {
   clientBillingType,
   projectType,
   taskAttachments,
-  taskDeployments,
   tasks,
   projects,
   userRole,
-  workerStatus,
 } from '@/lib/db/schema'
 
 export type UserRoleValue = (typeof userRole.enumValues)[number]
@@ -17,7 +15,6 @@ export type ActivitySourceValue = (typeof activitySource.enumValues)[number]
 export type ClientBillingTypeValue =
   (typeof clientBillingType.enumValues)[number]
 export type ProjectTypeValue = (typeof projectType.enumValues)[number]
-export type WorkerStatusValue = (typeof workerStatus.enumValues)[number]
 
 type SnakeCase<S extends string> = S extends `${infer Head}${infer Tail}`
   ? Head extends Lowercase<Head>
@@ -128,8 +125,6 @@ type DbTimeLog = {
   deleted_at: string | null
 }
 export type DbTaskAttachment = SnakeRow<typeof taskAttachments>
-
-export type DbTaskDeployment = SnakeRow<typeof taskDeployments>
 
 // A person who can see a project in the client portal: a current member with
 // portal access at the project's client company (`client_portal_access`).

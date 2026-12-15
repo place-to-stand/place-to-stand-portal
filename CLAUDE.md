@@ -130,7 +130,7 @@ Turbo v2 uses strict mode by default — only env vars listed in `turbo.json` ar
 ├── (public)/         # Publicly shared pages (e.g. share/invoices/[token])
 ├── api/              # API routes: v1/, cli/v1/, tasks/, task-comments/, my-tasks/,
 │                     #   projects/, contacts/, leads/, invoices/, dashboard/,
-│                     #   activity/, planning/, uploads/, storage/, public/, auth/,
+│                     #   activity/, uploads/, storage/, public/, auth/,
 │                     #   github/, google/,
 │                     #   integrations/ (audit-responses, contact-submissions, subscribe-submissions, stripe, github, google, ...)
 ├── auth/             # Supabase auth callback
@@ -183,10 +183,10 @@ Portal access is read from the `client_portal_access` view: a contact's membersh
 - `task_comments` - Task discussions
 - `task_attachments` - File attachments
 - `task_assignees` + `task_assignee_metadata` - Task assignments with custom sort order
-- `task_deployments` - Deployments linked to tasks
+- `task_deployments` - Unused since the pts-worker dispatch was removed (Dec 2026); kept for a later dispatch tool
 - `invoices` + `invoice_line_items` - Invoicing
 - `product_catalog_items` + `tax_rates` - Invoice line-item catalog and tax configuration
-- `planning_sessions` + `plan_threads` + `plan_revisions` + `plan_messages` - AI planning sessions
+- `planning_sessions` + `plan_threads` + `plan_revisions` + `plan_messages` - Unused since task planning was removed (Dec 2026); kept for a later dispatch tool
 - `form_submissions` - Website form submissions
 - `oauth_connections` - Google/GitHub OAuth connections
 - `github_app_installations` - GitHub App installs per client company
@@ -305,7 +305,7 @@ API responses follow `{ ok: boolean, data?: T, error?: string }` pattern.
 
 **Rules name their guard:** every house rule and component rule in `docs/design-system/` ends with what enforces it, `(guard: lint \`pts/…\`)`, `(guard: types)`, `(guard: scripts/<check>.mjs)`or`(guard: review)`, and `scripts/check-rule-guards.mjs`(in`npm run lint`) fails on one that doesn't. A new preference lands with its guard. Prefer, in order: a type on the shared component, a built-in lint setting (`no-restricted-imports`/`-properties`, or `no-restricted-syntax`, which runs as `pts/restricted-syntax`in`base.mjs`/`next.mjs`), a check added to an existing rule (`pts/class-names`for classes,`pts/copy`for text people read,`pts/sheets`for sheet links), and only then a new rule in`packages/lint-config/rules/`; the README's "Which check guards which rule" table lists them all.
 
-**Sheet save rule:** every sheet saves in one server action and one database transaction, and only when Save is clicked: controls inside a sheet change the form and nothing else. Instant actions are their own records or act outside the app (comments, lead updates, logging time, invoice send/void, submission acknowledge and spam / not spam, planning, password reset) and save on their own click. Create and edit show the same sheet: data that needs the new record's id is collected in the form and written in the same transaction. See `docs/design-system/components/sheet.md`.
+**Sheet save rule:** every sheet saves in one server action and one database transaction, and only when Save is clicked: controls inside a sheet change the form and nothing else. Instant actions are their own records or act outside the app (comments, lead updates, logging time, invoice send/void, submission acknowledge and spam / not spam, password reset) and save on their own click. Create and edit show the same sheet: data that needs the new record's id is collected in the form and written in the same transaction. See `docs/design-system/components/sheet.md`.
 
 **Component library:**
 
