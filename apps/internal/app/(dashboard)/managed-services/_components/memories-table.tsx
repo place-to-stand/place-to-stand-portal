@@ -14,6 +14,7 @@ import {
 } from '@placetostand/ui/table'
 
 import { EmptyValue } from '@/components/table/empty-value'
+import { MetaLink } from '@/components/ui/meta-link'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
@@ -30,6 +31,11 @@ import {
 } from '../_lib/memories-list-columns'
 import { ListColumnsMenu } from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
+import {
+  memoryAppliesTo as appliesTo,
+  memoryFindingName,
+  memoryScopeLine,
+} from '@/lib/managed-services/memory-applies-to'
 import {
   MS_MEMORY_KIND_LABELS,
   MS_MEMORY_KIND_VALUES,
@@ -55,10 +61,6 @@ const isSortValue = (v: string) => {
     (direction === 'asc' || direction === 'desc')
   )
 }
-
-/** What a memory applies to, in one line. */
-const appliesTo = (m: MsMemory) =>
-  [m.scope.repo, m.scope.path, m.finding?.title].filter(Boolean).join(' · ')
 
 /** One client's memories; a row opens the memory's sheet. */
 export function MemoriesTable({
@@ -203,8 +205,8 @@ const CELLS: ListCells<MsMemory, MemoryColumnId> = {
     </TableCell>
   ),
   scope: m => (
-    <TableCell className='text-muted-foreground truncate' label='Applies to'>
-      {appliesTo(m) || 'Any'}
+    <TableCell className='text-muted-foreground' label='Applies to'>
+      <AppliesTo memory={m} />
     </TableCell>
   ),
   by: m => (
@@ -217,4 +219,26 @@ const CELLS: ListCells<MsMemory, MemoryColumnId> = {
       {formatCalendarDate(m.createdAt) ?? <EmptyValue />}
     </TableCell>
   ),
+}
+
+/**
+ * The finding it's about first ("Finding 14" opens the finding's sheet over
+ * the list, its title on hover), then its repo and path.
+ */
+function AppliesTo({ memory: m }: { memory: MsMemory }) {
+  const scope = memoryScopeLine(m.scope)
+  if (!m.finding) {
+    return <span className='block truncate'>{scope || 'Any'}</span>
+  }
+  return (
+    <div className='flex min-w-0 items-center gap-1' title={m.finding.title}>
+      <MetaLink
+        sheet={{ entity: 'finding', id: m.finding.id }}
+        className='shrink-0'
+      >
+        {memoryFindingName(m.finding.number)}
+      </MetaLink>
+      {scope ? <span className='min-w-0 truncate'>· {scope}</span> : null}
+    </div>
+  )
 }

@@ -99,6 +99,7 @@ export const MS_SERVICES: Record<MsService, MsServiceMeta> = {
         value: 'Read only',
         chips: ['Project settings', 'Logs', 'Advisors'],
       },
+      { label: 'Expiration', value: `${MS_TOKEN_LIFETIME_DAYS} days` },
     ],
     note: 'Not a legacy token: those reach every organization and project you belong to.',
   },
@@ -113,6 +114,7 @@ export const MS_SERVICES: Record<MsService, MsServiceMeta> = {
         value: 'Only the PostHog projects set on this contract',
       },
       { label: 'Scopes', value: 'Read', chips: ['Project', 'Query'] },
+      { label: 'Expiration', value: `${MS_TOKEN_LIFETIME_DAYS} days` },
     ],
   },
 }

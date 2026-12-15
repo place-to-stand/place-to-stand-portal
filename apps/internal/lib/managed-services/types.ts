@@ -352,8 +352,14 @@ export type MsMemory = {
   title: string
   scope: MsMemoryScope
   body: string
-  /** The finding it was written about, if any. */
-  finding: { id: string; title: string; job: string; severity: string } | null
+  /** The finding it was written about, if any (gone findings read null). */
+  finding: {
+    id: string
+    number: number
+    title: string
+    job: string
+    severity: string
+  } | null
   pinned: boolean
   createdAt: string
   createdBy: string

@@ -1,5 +1,6 @@
 'use server'
 
+import { actionErrorMessage } from '@/lib/errors/action-error-message'
 import { revalidatePath } from 'next/cache'
 
 import { requireUser } from '@/lib/auth/session'
@@ -69,7 +70,7 @@ async function performSendInvoice(input: SendInput): Promise<SendResult> {
     console.error('Failed to send invoice', error)
 
     return {
-      error: error instanceof Error ? error.message : 'Unable to send invoice.',
+      error: actionErrorMessage(error, 'Unable to send invoice.'),
     }
   }
 }

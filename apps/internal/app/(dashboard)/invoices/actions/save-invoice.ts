@@ -1,4 +1,6 @@
 'use server'
+import { actionErrorMessage } from '@/lib/errors/action-error-message'
+import { BadRequestError } from '@/lib/errors/http'
 import { currentBillingTypeSql } from '@pts/db/terms'
 import { ensureClientCompany } from '@/lib/companies/billing/ensure-client-company'
 import { isClientCompany } from '@pts/db/client-state'
@@ -183,8 +185,7 @@ async function performSaveInvoice(input: InvoiceInput): Promise<ActionResult> {
       console.error('Failed to create invoice', error)
 
       return {
-        error:
-          error instanceof Error ? error.message : 'Unable to create invoice.',
+        error: actionErrorMessage(error, 'Unable to create invoice.'),
       }
     }
   } else {
@@ -274,7 +275,7 @@ async function performSaveInvoice(input: InvoiceInput): Promise<ActionResult> {
           )
           .returning({ id: invoices.id })
         if (updated.length === 0) {
-          throw new Error(
+          throw new BadRequestError(
             'This invoice changed while you were working on it. Refresh and try again.'
           )
         }
@@ -357,8 +358,7 @@ async function performSaveInvoice(input: InvoiceInput): Promise<ActionResult> {
       console.error('Failed to update invoice', error)
 
       return {
-        error:
-          error instanceof Error ? error.message : 'Unable to update invoice.',
+        error: actionErrorMessage(error, 'Unable to update invoice.'),
       }
     }
 

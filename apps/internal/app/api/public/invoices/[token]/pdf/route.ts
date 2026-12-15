@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 
 import { generateInvoicePdf } from '@pts/pdf'
 
+import { buildContentDispositionHeader } from '@/lib/http/content-disposition'
 import { getInvoiceByShareToken } from '@/lib/queries/invoices'
 import {
   getBusinessIdentity,
@@ -67,9 +68,10 @@ export async function GET(
   return new NextResponse(Uint8Array.from(pdf), {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `${
-        isDownload ? 'attachment' : 'inline'
-      }; filename="${filename}"`,
+      'Content-Disposition': buildContentDispositionHeader({
+        disposition: isDownload ? 'attachment' : 'inline',
+        filename,
+      }),
       'Cache-Control': 'private, no-store',
       'X-Robots-Tag': 'noindex, nofollow',
     },
