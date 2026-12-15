@@ -35,7 +35,7 @@ export type MsContractSetup = {
   connections: MsConnection[]
   /**
    * When each service's targets last changed: a project added to the
-   * contract, or a link (repo, Vercel, Supabase, PostHog) added to one. A
+   * contract, or a link (repo, Vercel, Supabase, PostHog, Resend) added to one. A
    * test from before then no longer speaks for every target.
    */
   targetsChangedAt: Partial<Record<MsService, string>>
@@ -57,6 +57,7 @@ export function msNeededServices(apps: readonly MsApp[]): MsService[] {
     VERCEL: apps.some(a => a.vercel.length),
     SUPABASE: apps.some(a => a.supabase.length),
     POSTHOG: apps.some(a => a.posthog.length),
+    RESEND: apps.some(a => a.resend.length),
   }
   return MS_SERVICE_VALUES.filter(s => has[s])
 }
@@ -94,10 +95,15 @@ type Stamped = { createdAt: string; updatedAt: string }
  * When each service's targets last changed, from the contract's live
  * project rows and their live links: a target counts from when both its
  * project joined the contract and the link was made (or restored). PostHog
- * projects live on the contract's project row, so its update counts.
+ * projects and Resend domains live on the contract's project row, so its
+ * update counts.
  */
 export function msTargetsChangedAt(
-  apps: readonly (Stamped & { projectId: string; posthog: unknown })[],
+  apps: readonly (Stamped & {
+    projectId: string
+    posthog: unknown
+    resend?: unknown
+  })[],
   repos: readonly (Stamped & { projectId: string })[],
   links: readonly (Stamped & { projectId: string; provider: string })[]
 ): Partial<Record<MsService, string>> {
@@ -112,6 +118,9 @@ export function msTargetsChangedAt(
   for (const a of apps) {
     if (Array.isArray(a.posthog) && a.posthog.length) {
       bump('POSTHOG', a.createdAt, a.updatedAt)
+    }
+    if (Array.isArray(a.resend) && a.resend.length) {
+      bump('RESEND', a.createdAt, a.updatedAt)
     }
   }
   const linked = (
@@ -164,7 +173,7 @@ export function msSetupSteps(setup: MsContractSetup): MsSetupStep[] {
       todo: !setup.apps.length
         ? 'Add the projects to monitor.'
         : !needed.length
-          ? 'Link a repo, Vercel, Supabase or PostHog project to one of them.'
+          ? 'Link a repo, Vercel, Supabase or PostHog project, or a Resend domain, to one of them.'
           : teams.length > 1
             ? 'The Vercel projects span more than one team; the runner reads one.'
             : null,

@@ -35,6 +35,7 @@ export function findingProjectId(apps: MsApp[], key: string): string | null {
       return a.supabase.some(s => slug(s.name) === entity)
     if (service === 'posthog')
       return a.posthog.some(p => slug(p.name) === entity)
+    if (service === 'resend') return a.resend.some(d => slug(d.name) === entity)
     return false
   })
   return hit?.projectId ?? (apps.length === 1 ? apps[0].projectId : null)
@@ -62,7 +63,7 @@ const GITHUB_REPO = /^[\w.-]+\/[\w.-]+$/
  * Where a finding was found, from the same key: the repo ("owner/repo") for
  * code scans and GitHub activity, else the service and its project name
  * ("Supabase: place-to-stand"). Links to the repo on GitHub or the project's
- * Vercel or Supabase dashboard when we have it; PostHog stays text. Null when
+ * Vercel or Supabase dashboard when we have it; PostHog and Resend stay text. Null when
  * the key names neither, or a Supabase ref no app on the contract has.
  */
 export function findingFoundIn(apps: MsApp[], key: string): MsFoundIn | null {
@@ -84,7 +85,12 @@ export function findingFoundIn(apps: MsApp[], key: string): MsFoundIn | null {
       ? { label: entity, href: `https://github.com/${entity}` }
       : { label: entity }
   }
-  if (service !== 'vercel' && service !== 'supabase' && service !== 'posthog')
+  if (
+    service !== 'vercel' &&
+    service !== 'supabase' &&
+    service !== 'posthog' &&
+    service !== 'resend'
+  )
     return null
   const project = apps
     .flatMap((a): { name: string; url?: string }[] => a[service])

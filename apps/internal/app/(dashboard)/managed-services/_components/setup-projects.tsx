@@ -28,6 +28,7 @@ import type { MsApp } from '@/lib/managed-services/types'
 import { saveContractProjects } from '../actions/contracts'
 import { PosthogProjectsDialog } from './posthog-projects-dialog'
 import { ProjectChecklist } from './project-checklist'
+import { ResendDomainsDialog } from './resend-domains-dialog'
 
 /** A cell's names on one line, clipped to the column; all of them on hover when cut off. */
 const list = (items: string[]) =>
@@ -39,10 +40,23 @@ const list = (items: string[]) =>
     <span className='text-muted-foreground'>None</span>
   )
 
+/** A cell set here, not on the project: its names, or Add, open its dialog. */
+const editable = (items: string[], onClick: () => void) => (
+  <TruncationTooltip content={items.join(', ')}>
+    <button
+      type='button'
+      className='truncate-link block max-w-full text-left hover:underline'
+      onClick={onClick}
+    >
+      {items.length ? items.join(', ') : 'Add'}
+    </button>
+  </TruncationTooltip>
+)
+
 /**
  * The monitored projects and what each links: repos, Vercel and Supabase
  * projects come from the project itself (link them there); PostHog
- * projects are set here.
+ * projects and Resend domains are set here.
  */
 export function SetupProjects({
   contractId,
@@ -57,6 +71,7 @@ export function SetupProjects({
   const [editing, setEditing] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
   const [posthogFor, setPosthogFor] = useState<MsApp | null>(null)
+  const [resendFor, setResendFor] = useState<MsApp | null>(null)
   const [pending, startTransition] = useTransition()
 
   const save = () =>
@@ -96,11 +111,12 @@ export function SetupProjects({
         <Table density='compact' layout='fixed' stack>
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              <TableHead className='w-[18%]'>Project</TableHead>
+              <TableHead className='w-[16%]'>Project</TableHead>
               <TableHead>Repos</TableHead>
-              <TableHead className='w-[20%]'>Vercel</TableHead>
-              <TableHead className='w-[14%]'>Supabase</TableHead>
-              <TableHead className='w-[18%]'>PostHog</TableHead>
+              <TableHead className='w-[16%]'>Vercel</TableHead>
+              <TableHead className='w-[12%]'>Supabase</TableHead>
+              <TableHead className='w-[14%]'>PostHog</TableHead>
+              <TableHead className='w-[14%]'>Resend</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -116,25 +132,22 @@ export function SetupProjects({
                   <TableCell>{list(app.vercel.map(v => v.name))}</TableCell>
                   <TableCell>{list(app.supabase.map(s => s.name))}</TableCell>
                   <TableCell>
-                    <TruncationTooltip
-                      content={app.posthog.map(p => p.name).join(', ')}
-                    >
-                      <button
-                        type='button'
-                        className='truncate-link block max-w-full text-left hover:underline'
-                        onClick={() => setPosthogFor(app)}
-                      >
-                        {app.posthog.length
-                          ? app.posthog.map(p => p.name).join(', ')
-                          : 'Add'}
-                      </button>
-                    </TruncationTooltip>
+                    {editable(
+                      app.posthog.map(p => p.name),
+                      () => setPosthogFor(app)
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {editable(
+                      app.resend.map(d => d.name),
+                      () => setResendFor(app)
+                    )}
                   </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={5} className='text-muted-foreground'>
+                <TableCell colSpan={6} className='text-muted-foreground'>
                   No projects yet.
                 </TableCell>
               </TableRow>
@@ -182,6 +195,14 @@ export function SetupProjects({
           project={posthogFor}
           open
           onOpenChange={next => !next && setPosthogFor(null)}
+        />
+      ) : null}
+      {resendFor ? (
+        <ResendDomainsDialog
+          contractId={contractId}
+          project={resendFor}
+          open
+          onOpenChange={next => !next && setResendFor(null)}
         />
       ) : null}
     </section>

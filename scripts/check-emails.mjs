@@ -98,9 +98,14 @@ const RULES = [
     'Send with `sendEmail` (apps/internal/lib/email/send.ts).',
   ],
   [
-    // Resend's REST API: only its domains list (read-only) outside transport.
+    // Resend's REST API: only its domains list (read-only) outside transport,
+    // and managed services' read-only client for contract keys, which can't
+    // send (GET on an allowlist of read paths only; its tests prove it).
     /api\.resend\.com(?!\/domains\b)/,
-    ['packages/email/src/transport.ts'],
+    [
+      'packages/email/src/transport.ts',
+      'apps/internal/lib/managed-services/resend-client.ts',
+    ],
     'Send with `sendEmail` from @pts/email.',
   ],
   [

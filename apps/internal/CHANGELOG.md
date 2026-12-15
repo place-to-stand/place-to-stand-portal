@@ -22,6 +22,7 @@ says `Changelog: none`.
 
 ## Week of December 14, 2026
 
+- **Managed services:** Connect Resend and set each project's sending domains; health reports then flag failed or bounced emails, failing domains, spam complaints and delays.
 - **Managed services:** Claude can now make tasks from findings, or link findings to a task it already made, so they leave To review like the Make tasks button.
 - **Managed services:** Claude can decide findings for you, one or several at once (false positive, accepted risk, fixed in production, reopen) with a reason; the finding shows it was via Claude.
 

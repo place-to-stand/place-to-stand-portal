@@ -22,6 +22,7 @@ export {
   markBaseline,
   setContractProjects,
   setPosthogProjects,
+  setResendDomains,
   setAcceptedRiskDays,
   setReviewPolicy,
 } from './contracts'

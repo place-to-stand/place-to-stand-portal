@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { msServiceState, msTargetsChangedAt } from './setup.ts'
+import {
+  msNeededServices,
+  msServiceState,
+  msTargetsChangedAt,
+} from './setup.ts'
+import type { MsApp } from './types.ts'
 
 const passed = {
   service: 'GITHUB' as const,
@@ -48,6 +53,7 @@ test('targets change when a project joins or a link is made', () => {
       createdAt: '2026-12-10T00:00:00Z',
       updatedAt: '2026-12-11T00:00:00Z',
       posthog: [{ id: '1', name: 'Web' }],
+      resend: [{ name: 'mail.example.com' }],
     },
   ]
   const repos = [
@@ -82,5 +88,23 @@ test('targets change when a project joins or a link is made', () => {
     // Relinked (restored) Nov 15.
     VERCEL: '2026-11-15T00:00:00Z',
     POSTHOG: '2026-12-11T00:00:00Z',
+    RESEND: '2026-12-11T00:00:00Z',
   })
+})
+
+test('Resend is needed once a project names a sending domain', () => {
+  const app: MsApp = {
+    projectId: 'p',
+    name: 'P',
+    repos: ['acme/web'],
+    vercel: [],
+    supabase: [],
+    posthog: [],
+    resend: [],
+  }
+  assert.deepEqual(msNeededServices([app]), ['GITHUB'])
+  assert.deepEqual(
+    msNeededServices([{ ...app, resend: [{ name: 'mail.example.com' }] }]),
+    ['GITHUB', 'RESEND']
+  )
 })

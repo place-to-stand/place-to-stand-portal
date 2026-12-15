@@ -50,6 +50,10 @@ function profileOf(
     apps.flatMap(a => a.posthog),
     p => p.id
   )
+  const resend = unique(
+    apps.flatMap(a => a.resend),
+    d => d.name.toLowerCase()
+  )
   const repos = [...new Set(apps.flatMap(a => a.repos))]
   return {
     name,
@@ -63,6 +67,7 @@ function profileOf(
       ? { refs: supabase.map(s => ({ name: s.name, ref: s.ref })) }
       : null,
     posthog: posthog.length ? { projects: posthog } : null,
+    resend: resend.length ? { domains: resend } : null,
     knownNoise: Array.isArray(config.knownNoise)
       ? (config.knownNoise as string[])
       : [],
@@ -80,6 +85,7 @@ function profileOf(
       vercel: a.vercel.map(v => v.name),
       supabase: a.supabase.map(s => s.name),
       posthog: a.posthog.map(p => p.name),
+      resend: a.resend.map(d => d.name),
     })),
   }
 }

@@ -26,6 +26,7 @@ async function liveApps(contractId: string) {
       createdAt: managedServiceApps.createdAt,
       updatedAt: managedServiceApps.updatedAt,
       posthog: managedServiceApps.posthogProjects,
+      resend: managedServiceApps.resendDomains,
     })
     .from(managedServiceApps)
     .where(

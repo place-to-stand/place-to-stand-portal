@@ -77,7 +77,7 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'get_managed_contract',
     title: 'Get managed-services contract',
     description:
-      'One contract in full: its setup checklist (what is left before it can be activated), each service’s state and when its token must be replaced (tokens last 90 days; tokens themselves are never returned), the projects it monitors with their repos and Vercel, Supabase and PostHog projects, its schedules and next runs.',
+      'One contract in full: its setup checklist (what is left before it can be activated), each service’s state and when its token must be replaced (tokens last 90 days; tokens themselves are never returned), the projects it monitors with their repos, Vercel, Supabase and PostHog projects and Resend domains, its schedules and next runs.',
     effect: 'read',
     input: { contract: contractSlug },
     run: async ({ contract }, { user }) => {
@@ -135,7 +135,7 @@ export function registerManagedServiceTools(server: McpServer) {
     name: 'list_managed_findings',
     title: 'List managed-services findings',
     description:
-      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), source (scan, status for GitHub activity, vercel, supabase, posthog), severity, status, its task (status and assignee) if one was made, and toReview. status defaults to OPEN. toReview: true lists what still waits for a decision, as the portal’s To review: Open with no task, or with its task Done (to be marked Fixed in production); a finding whose task is underway is being fixed, not to review. totalCount counts every finding matching the filters, not just the ones returned; when hasMore is true, raise limit or narrow the filters. get_managed_finding returns the evidence, suggested fix and history. To decide findings (false positive, accepted risk, fixed in production, reopen), use decide_managed_finding, or decide_managed_findings for several with one reason. To make tasks from findings, or link findings to a task made without the link, use make_finding_tasks (create_task makes no link, so the finding stays in To review).',
+      'A contract’s findings, most recently seen first: each issue the runs raised, tracked across runs, with its area (code, intrusion, health), source (scan, status for GitHub activity, vercel, supabase, posthog, resend), severity, status, its task (status and assignee) if one was made, and toReview. status defaults to OPEN. toReview: true lists what still waits for a decision, as the portal’s To review: Open with no task, or with its task Done (to be marked Fixed in production); a finding whose task is underway is being fixed, not to review. totalCount counts every finding matching the filters, not just the ones returned; when hasMore is true, raise limit or narrow the filters. get_managed_finding returns the evidence, suggested fix and history. To decide findings (false positive, accepted risk, fixed in production, reopen), use decide_managed_finding, or decide_managed_findings for several with one reason. To make tasks from findings, or link findings to a task made without the link, use make_finding_tasks (create_task makes no link, so the finding stays in To review).',
     effect: 'read',
     input: {
       contract: contractSlug,

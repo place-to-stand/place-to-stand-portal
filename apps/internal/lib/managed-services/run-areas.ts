@@ -101,13 +101,20 @@ export function msRunKindLabel(kind: string, codeScan?: string | null) {
 }
 
 /** What found a finding: the system its key names. */
-export type MsSource = 'scan' | 'status' | 'vercel' | 'supabase' | 'posthog'
+export type MsSource =
+  | 'scan'
+  | 'status'
+  | 'vercel'
+  | 'supabase'
+  | 'posthog'
+  | 'resend'
 export const MS_SOURCE_VALUES: readonly MsSource[] = [
   'scan',
   'status',
   'vercel',
   'supabase',
   'posthog',
+  'resend',
 ]
 export const MS_SOURCE_LABELS: Record<MsSource, string> = {
   scan: 'Code scan',
@@ -115,6 +122,7 @@ export const MS_SOURCE_LABELS: Record<MsSource, string> = {
   vercel: 'Vercel',
   supabase: 'Supabase',
   posthog: 'PostHog',
+  resend: 'Resend',
 }
 
 const isSource = (v: string): v is MsSource =>

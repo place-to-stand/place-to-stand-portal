@@ -1,11 +1,11 @@
 /**
  * The services a contract connects, each with one token. What each one
  * monitors comes from the monitored projects' own links (GitHub repos,
- * Vercel and Supabase projects) and, for PostHog, the projects set on the
- * contract. Adding a service means an entry here, a test in
- * service-tests.ts and a collector in the runner.
+ * Vercel and Supabase projects) and, for PostHog and Resend, the projects
+ * and sending domains set on the contract. Adding a service means an entry
+ * here, a test in service-tests.ts and a collector in the runner.
  */
-export type MsService = 'VERCEL' | 'SUPABASE' | 'POSTHOG' | 'GITHUB'
+export type MsService = 'VERCEL' | 'SUPABASE' | 'POSTHOG' | 'GITHUB' | 'RESEND'
 
 /**
  * How long a token lives: they're replaced every 90 days, as part of the
@@ -18,6 +18,7 @@ export const MS_SERVICE_VALUES: readonly MsService[] = [
   'VERCEL',
   'SUPABASE',
   'POSTHOG',
+  'RESEND',
 ]
 
 /** One setting on the service's token form, as the form names it. */
@@ -116,6 +117,27 @@ export const MS_SERVICES: Record<MsService, MsServiceMeta> = {
       { label: 'Scopes', value: 'Read', chips: ['Project', 'Query'] },
       { label: 'Expiration', value: `${MS_TOKEN_LIFETIME_DAYS} days` },
     ],
+  },
+  RESEND: {
+    label: 'Resend',
+    monitors:
+      'Failed and bounced emails, sending domains, spam complaints and delays',
+    token: 'An API key with Full access.',
+    createUrl: 'https://resend.com/api-keys',
+    settings: [
+      {
+        label: 'Permission',
+        value:
+          'Full access: Sending access can’t read emails or domains. The portal and the runner only ever read with it.',
+        chips: ['Full access'],
+      },
+      { label: 'Domain', value: 'All domains (only Sending access has one)' },
+      {
+        label: 'Expiration',
+        value: `Resend keys don’t expire: replace it every ${MS_TOKEN_LIFETIME_DAYS} days`,
+      },
+    ],
+    note: 'The portal and the runner send every Resend call through a client that allows only reads (GET on emails and domains) and refuses anything else before it reaches Resend. The domains to watch are set on each project.',
   },
 }
 
