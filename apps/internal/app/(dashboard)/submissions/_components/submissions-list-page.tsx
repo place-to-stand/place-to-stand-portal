@@ -95,6 +95,7 @@ export async function SubmissionsListPage({
           activeContact={hasContact}
           activeState={state}
           basePath={view.basePath}
+          mode={mode}
         />
         <SubmissionsTable
           submissions={items}

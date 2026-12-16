@@ -287,6 +287,11 @@ begin
   select id, 'CLIENT', '2026-01-01' from users where role = 'CLIENT';
  update contacts c set user_id = u.id from users u
   where u.role = 'CLIENT' and c.email = u.email;
+ -- Harbor & Pine has a managed services contract, so its pages (Reports,
+ -- Findings, Runs, Memory) open in the browser tests.
+ insert into managed_service_configs (company_id, name, slug, enabled)
+  select id, 'Harbor & Pine Coffee', 'harbor-pine', true
+  from companies where slug = 'harbor-pine';
 end $$;
 
 commit;

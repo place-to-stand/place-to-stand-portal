@@ -430,3 +430,25 @@ test('sales can’t edit or archive someone else’s lead update', async ({
     await adminContext.close()
   }
 })
+
+// table.md "Columns": columns a role may not see are never offered, so a
+// saved layout can't bring them back. Read-only.
+test('sales gets no billing columns to choose on companies', async ({
+  page,
+}) => {
+  await page.goto('/companies')
+  await page.waitForLoadState('networkidle')
+  await page.locator('[data-slot=list-columns-button]').first().click()
+  await expect(page.getByRole('button', { name: 'Reset' })).toBeVisible()
+  for (const label of ['Billing type', 'Hours', 'Origination', 'Closer']) {
+    await expect(
+      page.getByRole('checkbox', { name: label, exact: true })
+    ).toHaveCount(0)
+    await expect(
+      page.locator('thead th', { hasText: new RegExp(`^${label}`) })
+    ).toHaveCount(0)
+  }
+  await expect(
+    page.getByRole('checkbox', { name: 'Tags', exact: true })
+  ).toHaveCount(1)
+})

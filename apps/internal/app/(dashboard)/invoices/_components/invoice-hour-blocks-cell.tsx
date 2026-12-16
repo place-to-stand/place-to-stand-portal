@@ -13,7 +13,7 @@ type InvoiceHourBlocksCellProps = {
 }
 
 const TRIGGER_CLASS =
-  'text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm hover:underline'
+  'text-muted-foreground hover:text-foreground inline-flex max-w-full items-center gap-1.5 text-sm hover:underline'
 
 /**
  * Hours an invoice bought once paid. One block opens its sheet over the list;
@@ -36,7 +36,7 @@ export function InvoiceHourBlocksCell({
       <ENTITY_ICONS.hourBlock
         className={cn(ENTITY_ACCENTS.hourBlock.icon, 'h-4 w-4 shrink-0')}
       />
-      {formatHours(totalHours)}
+      <span className='min-w-0 truncate'>{formatHours(totalHours)}</span>
     </>
   )
 

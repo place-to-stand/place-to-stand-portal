@@ -3,8 +3,6 @@
 import { useMemo } from 'react'
 import { usePathname } from 'next/navigation'
 
-import { Badge } from '@placetostand/ui/badge'
-import { formatRelativeTime } from '@placetostand/ui/dates'
 import { EmptyState } from '@placetostand/ui/empty-state'
 import {
   Table,
@@ -14,7 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from '@placetostand/ui/table'
-import { EmptyValue } from '@/components/table/empty-value'
 import {
   RecordRowAction,
   RecordRowActions,
@@ -30,7 +27,15 @@ import {
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+} from '@/components/table/list-columns'
+import { archivedTaskListColumns } from './list-columns'
+import { archivedTaskCells } from './archived-task-cells'
+import { ListColumnsMenu } from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { BOARD_COLUMNS } from '@/lib/projects/board/board-constants'
 import {
@@ -49,7 +54,6 @@ import type { TaskWithRelations } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 import type { RenderAssigneeFn } from '../../../../../../lib/projects/board/board-selectors'
-import { formatDueDate, summarizeAssignees } from './archive-tab-helpers'
 
 type ArchivedTasksSectionProps = {
   tasks: TaskWithRelations[]
@@ -104,6 +108,11 @@ export function ArchivedTasksSection({
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
   const sort = parseSortParam(sortParam, SORT_FIELDS, DEFAULT_SORT)
+  const columns = useListColumns(
+    'project-archived-tasks',
+    archivedTaskListColumns()
+  )
+  const cells = archivedTaskCells(renderAssignees)
 
   // Only the statuses the archive holds: a task keeps its last status.
   const statusOptions = useMemo(() => {
@@ -147,18 +156,6 @@ export function ArchivedTasksSection({
     visibleTasks.length
   )
 
-  const sortHead = (field: string, label: string, className: string) => (
-    <SortableTableHead
-      field={field}
-      sort={sortParam}
-      defaultSort='archived:desc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-    >
-      {label}
-    </SortableTableHead>
-  )
-
   const emptyMessage =
     tasks.length === 0
       ? 'No archived tasks.'
@@ -177,6 +174,12 @@ export function ArchivedTasksSection({
         activeFilterCount={statusFilter ? 1 : 0}
         showReset={hasActiveFilters}
         onReset={reset}
+        columns={
+          <ListColumnsMenu
+            view='project-archived-tasks'
+            columns={archivedTaskListColumns()}
+          />
+        }
       >
         <FilterSelect
           value={statusFilter}
@@ -191,16 +194,17 @@ export function ArchivedTasksSection({
             density='compact'
             layout='fixed'
             stack
-            className='md:min-w-[48rem]'
+            {...listTableProps(columns, 32 + 64)}
           >
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                {sortHead('task', 'Task', '')}
-                {sortHead('assignees', 'Assigned', 'w-[20%]')}
-                {sortHead('status', 'Last status', 'w-[16%]')}
-                {sortHead('due', 'Due', 'w-[13%]')}
-                {sortHead('archived', 'Archived', 'w-[13%]')}
+                <ListColumnHeads
+                  columns={columns}
+                  sort={sortParam}
+                  defaultSort='archived:desc'
+                  onSortChange={next => update({ sort: next })}
+                />
                 <TableHead className='w-16 text-right'>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -211,7 +215,6 @@ export function ArchivedTasksSection({
                   restoringTaskId !== null && !isRestoring
                     ? 'Please wait for the current task update to finish.'
                     : null
-                const assigned = summarizeAssignees(task, renderAssignees)
 
                 return (
                   <RecordContextMenu
@@ -230,52 +233,11 @@ export function ArchivedTasksSection({
                       className={cn(CLICKABLE_ROW_CLASS, ARCHIVED_ROW_CLASS)}
                     >
                       <SelectRowCell id={task.id} label={task.title} />
-                      <TableCell
-                        className='truncate font-medium'
-                        title={task.title}
-                      >
-                        {task.title}
-                      </TableCell>
-                      <TableCell
-                        label='Assigned'
-                        className={cn('truncate', !assigned && 'max-md:hidden')}
-                        title={assigned ?? undefined}
-                      >
-                        {assigned ? (
-                          <span className='text-muted-foreground text-sm'>
-                            {assigned}
-                          </span>
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </TableCell>
-                      <TableCell label='Last status'>
-                        <Badge
-                          variant='outline'
-                          className={getTaskStatusToken(task.status)}
-                        >
-                          {getTaskStatusLabel(task.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell
-                        label='Due'
-                        className={cn(!task.due_on && 'max-md:hidden')}
-                      >
-                        {task.due_on ? (
-                          <span className='text-muted-foreground text-sm'>
-                            {formatDueDate(task.due_on)}
-                          </span>
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </TableCell>
-                      <TableCell label='Archived'>
-                        <span className='text-muted-foreground text-sm'>
-                          {formatRelativeTime(
-                            task.deleted_at ?? task.updated_at
-                          )}
-                        </span>
-                      </TableCell>
+                      <ListColumnCells
+                        columns={columns}
+                        cells={cells}
+                        row={task}
+                      />
                       <TableCell className='text-right max-md:ml-auto'>
                         <RecordRowActions>
                           <RecordRowAction
@@ -294,7 +256,7 @@ export function ArchivedTasksSection({
               })}
               {visibleTasks.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className='p-4'>
+                  <TableCell colSpan={columns.span + 2} className='p-4'>
                     <EmptyState message={emptyMessage} />
                   </TableCell>
                 </TableRow>

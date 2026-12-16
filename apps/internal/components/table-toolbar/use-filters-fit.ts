@@ -36,7 +36,12 @@ function inlineWidth(bar: HTMLElement): number {
     (sum, item) => sum + item.getBoundingClientRect().width,
     0
   )
-  const reserved = RESET_ROOM_PX + SPINNER_ROOM_PX
+  // Beside a Columns button the spinner's room is that button's own padding
+  // (filter-bar.tsx), already in its width.
+  const spinner = bar.querySelector('[data-slot="filter-bar-columns"]')
+    ? 0
+    : SPINNER_ROOM_PX
+  const reserved = RESET_ROOM_PX + spinner
   return widths + reserved + gap * (items.length + 1)
 }
 

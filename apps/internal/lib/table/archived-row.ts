@@ -9,7 +9,9 @@
  * row never carries this class, so `td:last-child` is unambiguous.
  */
 export const ARCHIVED_ROW_CLASS =
-  '[&>td]:opacity-60 [&>td:last-child]:opacity-100 [&>td[data-slot=table-select-cell]]:opacity-100'
+  // `archived-row` lets a frozen first cell (styles/list-table.css) dim its
+  // content instead of going see-through.
+  'archived-row [&>td]:opacity-60 [&>td:last-child]:opacity-100 [&>td[data-slot=table-select-cell]]:opacity-100'
 
 /**
  * Dimming for an archived record's card in a sheet list (`SheetRecordRow`'s

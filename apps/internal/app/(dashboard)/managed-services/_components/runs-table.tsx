@@ -19,7 +19,15 @@ import { EmptyValue } from '@/components/table/empty-value'
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
+import { runListColumns, type RunColumnId } from '../_lib/runs-list-columns'
+import { ListColumnsMenu } from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import {
   MS_RATING_LABELS,
@@ -98,6 +106,7 @@ export function RunsTable({
   const rawSort = getParam('sort')
   const sortParam = rawSort && isSortValue(rawSort) ? rawSort : undefined
   const sort = parseSortParam(sortParam, SORT_FIELDS, DEFAULT_SORT)
+  const columns = useListColumns('managed-runs', runListColumns())
 
   const rows = useMemo(() => {
     const filtered = runs.filter(
@@ -133,24 +142,6 @@ export function RunsTable({
     )
   }, [kind, q, rating, runs, sort.direction, sort.field])
 
-  const sortHead = (
-    field: (typeof SORT_FIELDS)[number],
-    label: string,
-    className: string,
-    align?: 'right'
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sortParam}
-      defaultSort='started:desc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-      align={align}
-    >
-      {label}
-    </SortableTableHead>
-  )
-
   return (
     <>
       <FilterBar
@@ -164,6 +155,9 @@ export function RunsTable({
         activeFilterCount={[kind, rating].filter(Boolean).length}
         showReset={hasActiveFilters}
         onReset={reset}
+        columns={
+          <ListColumnsMenu view='managed-runs' columns={runListColumns()} />
+        }
       >
         <FilterSelect
           value={kind}
@@ -190,17 +184,16 @@ export function RunsTable({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[52rem]'
+          {...listTableProps(columns, 0)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
-              {sortHead('kind', 'Run', '')}
-              {sortHead('started', 'Started', 'w-[20%]')}
-              {sortHead('rating', 'Rating', 'w-[11%]')}
-              {sortHead('items', 'Findings', 'w-[11%]', 'right')}
-              {sortHead('new', 'New', 'w-[8%]', 'right')}
-              {sortHead('took', 'Took', 'w-[10%]', 'right')}
-              {sortHead('cost', 'Cost', 'w-[10%]', 'right')}
+              <ListColumnHeads
+                columns={columns}
+                sort={sortParam}
+                defaultSort='started:desc'
+                onSortChange={next => update({ sort: next })}
+              />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -210,51 +203,12 @@ export function RunsTable({
                 {...getClickableRowProps(() => open('run', r.id))}
                 className={CLICKABLE_ROW_CLASS}
               >
-                <TableCell
-                  className='truncate font-medium'
-                  title={r.reason ?? undefined}
-                >
-                  {msRunKindLabel(r.kind, r.codeScan)}
-                </TableCell>
-                <TableCell className='text-muted-foreground' label='Started'>
-                  {formatCalendarDate(r.startedAt, MS_TIMESTAMP_STYLE)}
-                </TableCell>
-                <TableCell>
-                  {r.rating ? (
-                    <MsRatingBadge rating={r.rating} />
-                  ) : r.status === 'RUNNING' ? (
-                    <RunProgressLine
-                      startedAt={r.startedAt}
-                      expectedMs={r.expectedMs}
-                      progress={r.progress}
-                    />
-                  ) : r.status === 'FAILED' ? (
-                    <span className='text-muted-foreground'>Failed</span>
-                  ) : (
-                    <EmptyValue />
-                  )}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Findings'>
-                  {r.items}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='New'>
-                  {r.newItems}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Took'>
-                  {msDuration(r.startedAt, r.completedAt) ?? <EmptyValue />}
-                </TableCell>
-                <TableCell className='text-right tabular-nums' label='Cost'>
-                  {r.costUsd === null ? (
-                    <EmptyValue />
-                  ) : (
-                    formatCurrency(r.costUsd)
-                  )}
-                </TableCell>
+                <ListColumnCells columns={columns} cells={CELLS} row={r} />
               </TableRow>
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className='p-4'>
+                <TableCell colSpan={columns.span} className='p-4'>
                   <EmptyState
                     message={
                       runs.length === 0
@@ -270,4 +224,55 @@ export function RunsTable({
       </div>
     </>
   )
+}
+
+/** One cell per column, keyed by column id. */
+const CELLS: ListCells<MsRunRow, RunColumnId> = {
+  kind: r => (
+    <TableCell className='truncate font-medium' title={r.reason ?? undefined}>
+      {msRunKindLabel(r.kind, r.codeScan)}
+    </TableCell>
+  ),
+  started: r => (
+    <TableCell className='text-muted-foreground' label='Started'>
+      {formatCalendarDate(r.startedAt, MS_TIMESTAMP_STYLE)}
+    </TableCell>
+  ),
+  rating: r => (
+    <TableCell>
+      {r.rating ? (
+        <MsRatingBadge rating={r.rating} />
+      ) : r.status === 'RUNNING' ? (
+        <RunProgressLine
+          startedAt={r.startedAt}
+          expectedMs={r.expectedMs}
+          progress={r.progress}
+        />
+      ) : r.status === 'FAILED' ? (
+        <span className='text-muted-foreground'>Failed</span>
+      ) : (
+        <EmptyValue />
+      )}
+    </TableCell>
+  ),
+  items: r => (
+    <TableCell className='text-right tabular-nums' label='Findings'>
+      {r.items}
+    </TableCell>
+  ),
+  new: r => (
+    <TableCell className='text-right tabular-nums' label='New'>
+      {r.newItems}
+    </TableCell>
+  ),
+  took: r => (
+    <TableCell className='text-right tabular-nums' label='Took'>
+      {msDuration(r.startedAt, r.completedAt) ?? <EmptyValue />}
+    </TableCell>
+  ),
+  cost: r => (
+    <TableCell className='text-right tabular-nums' label='Cost'>
+      {r.costUsd === null ? <EmptyValue /> : formatCurrency(r.costUsd)}
+    </TableCell>
+  ),
 }

@@ -1,6 +1,8 @@
 'use client'
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { submissionListColumns, submissionListView } from '../_lib/list-columns'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { useListParams } from '@/hooks/use-list-params'
@@ -59,6 +61,7 @@ type SubmissionsFiltersProps = {
   activeState?: SubmissionRowState
   /** Base path to push filter changes to — '/submissions' or '/submissions/archive'. */
   basePath: string
+  mode: 'active' | 'archive'
 }
 
 export function SubmissionsFilters({
@@ -68,6 +71,7 @@ export function SubmissionsFilters({
   activeContact,
   activeState,
   basePath,
+  mode,
 }: SubmissionsFiltersProps) {
   // Filters reset to page 1 — staying on page 7 of a smaller result set
   // would render an empty table (offset pagination).
@@ -85,6 +89,12 @@ export function SubmissionsFilters({
 
   return (
     <FilterBar
+      columns={
+        <ListColumnsMenu
+          view={submissionListView(mode)}
+          columns={submissionListColumns({ mode })}
+        />
+      }
       search={
         <SearchInput
           value={search}

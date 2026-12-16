@@ -1,5 +1,11 @@
 'use client'
 
+import {
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+} from '@/components/table/list-columns'
+import { feedbackListColumns, feedbackListView } from '../_lib/list-columns'
 import { useArchivedToast } from '@/components/table/use-archived-toast'
 
 import { useCallback, useState, useTransition } from 'react'
@@ -37,7 +43,7 @@ import {
 import { archiveFeedback, restoreFeedback } from '../actions'
 import { bulkCloseFeedback } from '../actions/bulk-close'
 import { FeedbackSheet } from './feedback-sheet'
-import { useFeedbackSortHead } from './feedback-sort-head'
+import { useFeedbackSort } from './feedback-sort-head'
 import { FeedbackTableRow } from './feedback-table-row'
 
 type FeedbackTableProps = {
@@ -177,9 +183,12 @@ export function FeedbackTable({
     : mode === 'archive'
       ? 'No archived reports.'
       : 'No feedback yet.'
-  const columnCount = (showProject ? 7 : 6) + (mode === 'archive' ? 2 : 0)
+  const columns = useListColumns(
+    feedbackListView({ mode, showProject }),
+    feedbackListColumns({ mode, showProject })
+  )
 
-  const sortHead = useFeedbackSortHead(basePath)
+  const sortProps = useFeedbackSort(basePath)
 
   return (
     <div className='space-y-4'>
@@ -187,33 +196,18 @@ export function FeedbackTable({
         <DeepLinkNotFoundNotice entity='report' onDismiss={clear} />
       ) : null}
       <div className='overflow-hidden rounded-lg border'>
-        {/* Fixed layout: the short columns get widths, Message takes the
-            rest. On a phone the rows stack, led by the message. */}
+        {/* On a phone the rows stack, led by the message. */}
         <RowSelectionProvider selection={selection} entity='feedback'>
           <Table
             density='compact'
             layout='fixed'
             stack
-            className='md:min-w-[48rem]'
+            {...listTableProps(columns, mode === 'archive' ? 32 + 80 : 32)}
           >
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                {sortHead('received', 'Received', 'w-[13%]')}
-                {sortHead('type', 'Type', 'w-24')}
-                {sortHead('message', 'Message')}
-                {showProject
-                  ? sortHead(
-                      'project',
-                      'Project',
-                      'hidden w-[16%] lg:table-cell'
-                    )
-                  : null}
-                {sortHead('from', 'From', 'w-[15%]')}
-                {sortHead('state', 'State', 'w-28')}
-                {mode === 'archive'
-                  ? sortHead('archived', 'Archived', 'w-[12%]')
-                  : null}
+                <ListColumnHeads columns={columns} {...sortProps} />
                 {mode === 'archive' ? (
                   <TableHead className='w-20 text-right'>Actions</TableHead>
                 ) : null}
@@ -222,7 +216,10 @@ export function FeedbackTable({
             <TableBody>
               {reports.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columnCount} className='p-4'>
+                  <TableCell
+                    colSpan={columns.span + (mode === 'archive' ? 2 : 1)}
+                    className='p-4'
+                  >
                     <EmptyState message={emptyMessage} />
                   </TableCell>
                 </TableRow>
@@ -233,7 +230,7 @@ export function FeedbackTable({
                       key={report.id}
                       report={report}
                       mode={mode}
-                      showProject={showProject}
+                      columns={columns}
                       pending={pendingId === report.id}
                       onOpen={() => select(report.id)}
                       onArchive={() =>

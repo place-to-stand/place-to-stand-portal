@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
 
 import { TableHead } from '@placetostand/ui/table'
@@ -27,6 +27,11 @@ type SortableTableHeadProps = {
    * the sort button so clicking it doesn't sort.
    */
   help?: { label: string; content: ReactNode }
+  style?: CSSProperties
+  /** Drawn after the sort button inside the cell (a column resize handle). */
+  after?: ReactNode
+  /** A resizable column: a narrow width shortens the label, never the arrow. */
+  truncate?: boolean
 }
 
 function parseSort(value: string | undefined, fallback: SortValue) {
@@ -52,6 +57,9 @@ export function SortableTableHead({
   className,
   align = 'left',
   help,
+  style,
+  after,
+  truncate = false,
 }: SortableTableHeadProps) {
   const current = parseSort(sort, defaultSort)
   const isActive = current.field === field
@@ -96,6 +104,9 @@ export function SortableTableHead({
         'hover:text-foreground flex h-full cursor-pointer',
         'w-full',
         'items-center gap-1 px-2 py-2 font-medium',
+        // Room for the ? (and, centred, the same on the left), so a narrow
+        // column shortens the label instead of sliding the arrow under it.
+        help && (align === 'center' ? 'px-7' : 'pr-7'),
         align === 'center'
           ? 'justify-center text-center'
           : align === 'right'
@@ -111,7 +122,14 @@ export function SortableTableHead({
       {align === 'center' ? (
         <span aria-hidden className='size-3.5 shrink-0' />
       ) : null}
-      <span>{children}</span>
+      {/* In a resizable column a narrow width shortens the label, never
+          the arrow, so the arrow stays clear of the column edge. */}
+      <span
+        data-column-label={truncate ? '' : undefined}
+        className={cn(truncate && 'min-w-0 truncate')}
+      >
+        {children}
+      </span>
       {showAsSorted ? (
         current.direction === 'asc' ? (
           <ArrowUp className='size-3.5 shrink-0' />
@@ -136,19 +154,22 @@ export function SortableTableHead({
           : undefined
       }
       className={cn('group/head p-0', className)}
+      style={style}
     >
       {help ? (
         // The ? sits outside the button, over its right padding, so the
         // label keeps the column's alignment and clicking the ? doesn't sort.
         <div className='relative h-full'>
           {button}
-          <span className='absolute top-1/2 right-1 -translate-y-1/2'>
+          {/* Clear of a column's resize edge (its right 8px). */}
+          <span className='absolute top-1/2 right-2.5 z-20 flex -translate-y-1/2'>
             <HelpTip label={help.label}>{help.content}</HelpTip>
           </span>
         </div>
       ) : (
         button
       )}
+      {after}
     </TableHead>
   )
 }

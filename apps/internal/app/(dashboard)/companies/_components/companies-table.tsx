@@ -22,11 +22,18 @@ import { RecordContextMenu } from '@/components/table/record-context-menu'
 import { EmptyValue } from '@/components/table/empty-value'
 import { LinkedRecordsHoverCell } from '@/components/ui/linked-records-hover-cell'
 import { LeadStatusBadge } from '@/components/leads/lead-status-badge'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnCells,
+  ListColumnHeads,
+  listTableProps,
+  useListColumns,
+  type ListCells,
+} from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import { toastLink, useToast } from '@/components/ui/use-toast'
 import type { CompanyListItem } from '@/lib/companies/types'
 import { archiveCompanyExtra } from '../_lib/archive-copy'
+import { companyListColumns, type CompanyColumnId } from '../_lib/list-columns'
 import { useArchiveConfirm } from '@/components/table/use-archive-confirm'
 import { archiveCompany, restoreCompany } from '../actions'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
@@ -146,24 +153,11 @@ export function CompaniesTable({
     matchingCount
   )
   const { update } = useListParams({ basePath, resetKeys: ['page'] })
-  const sortHead = (
-    field: string,
-    label: string,
-    className: string,
-    align?: 'center'
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sort}
-      defaultSort='name:asc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-      align={align}
-    >
-      {label}
-    </SortableTableHead>
+  const columns = useListColumns(
+    'companies',
+    companyListColumns({ seesBilling })
   )
-
+  const cells = companyCells({ seesBilling })
   return (
     <div className='overflow-hidden rounded-lg border'>
       <RowSelectionProvider selection={selection} entity='company'>
@@ -171,29 +165,17 @@ export function CompaniesTable({
           density='compact'
           layout='fixed'
           stack
-          className='md:min-w-[72rem]'
+          {...listTableProps(columns, mode === 'archive' ? 32 + 64 : 32)}
         >
           <TableHeader>
             <TableRow className='bg-muted/40'>
               <SelectAllHead />
-              {/* Unsized on purpose: in a fixed layout the one auto column absorbs the
-              slack, so the select and Actions columns keep their widths. */}
-              {sortHead('name', 'Company', '')}
-              {/* Narrower beside the billing columns, so the name keeps room. */}
-              {sortHead('tags', 'Tags', seesBilling ? 'w-[12%]' : 'w-[20%]')}
-              {seesBilling ? sortHead('client', 'Billing type', 'w-28') : null}
-              {seesBilling ? sortHead('hours', 'Hours', 'w-40') : null}
-              {/* The count and person columns hold a few characters: fixed
-                  widths, so a wide screen gives its room to the name. */}
-              {sortHead('people', 'People', 'w-20', 'center')}
-              {sortHead('leads', 'Leads', 'w-20', 'center')}
-              {sortHead('projects', 'Projects', 'w-20', 'center')}
-              {seesBilling ? (
-                <>
-                  {sortHead('origination', 'Origination', 'w-24', 'center')}
-                  {sortHead('closer', 'Closer', 'w-20', 'center')}
-                </>
-              ) : null}
+              <ListColumnHeads
+                columns={columns}
+                sort={sort}
+                defaultSort='name:asc'
+                onSortChange={next => update({ sort: next })}
+              />
               {/* Archive is in the right-click menu and the bulk bar; only the
                   Archive tab keeps a row button (Restore). */}
               {mode === 'archive' ? (
@@ -233,184 +215,11 @@ export function CompaniesTable({
                     )}
                   >
                     <SelectRowCell id={company.id} label={company.name} />
-                    <TableCell>
-                      <div className='flex min-w-0 items-center gap-2'>
-                        {/* Billed now: the company icon wears the client dot. */}
-                        <CompanyIcon isClient={Boolean(company.companyId)} />
-                        <span
-                          className='truncate font-medium'
-                          title={company.name}
-                        >
-                          {company.name}
-                        </span>
-                        {/* Billed now: the Client badge, for everyone (billing
-                        details stay admin-only). */}
-                        {company.companyId ? (
-                          <ClientBadge className='shrink-0' />
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell label='Tags'>
-                      {company.tags.length ? (
-                        <TagList
-                          names={company.tags}
-                          max={seesBilling ? 1 : 2}
-                        />
-                      ) : (
-                        <EmptyValue />
-                      )}
-                    </TableCell>
-                    {seesBilling ? (
-                      <TableCell label='Billing type'>
-                        {/* Billed now: Prepaid / Net 30. Not billed: the dash. */}
-                        {company.companyId && company.billingType ? (
-                          <BillingTypeBadge billingType={company.billingType} />
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </TableCell>
-                    ) : null}
-                    {seesBilling ? (
-                      <TableCell label='Hours' className='text-sm tabular-nums'>
-                        {company.hours ? (
-                          <span className='flex w-fit items-center gap-1.5 whitespace-nowrap'>
-                            <ENTITY_ICONS.timeLog
-                              className={cn(
-                                ENTITY_ACCENTS.timeLog.icon,
-                                'size-4 shrink-0'
-                              )}
-                              aria-hidden
-                            />
-                            <span
-                              className={cn(
-                                'font-medium',
-                                BALANCE_TONE_CLASS[
-                                  balanceTone(company.hours.remaining)
-                                ]
-                              )}
-                            >
-                              {formatHours(company.hours.remaining)} left
-                            </span>
-                            <span className='text-muted-foreground'>
-                              ({formatHours(company.hours.purchased)} total)
-                            </span>
-                          </span>
-                        ) : (
-                          <EmptyValue />
-                        )}
-                      </TableCell>
-                    ) : null}
-                    <TableCell
-                      label='People'
-                      className='text-sm tabular-nums md:text-center'
-                    >
-                      <LinkedRecordsHoverCell
-                        count={company.contactCount}
-                        withIcon
-                        icon={ENTITY_ICONS.contact}
-                        iconClassName={ENTITY_ACCENTS.contact.icon}
-                        ariaLabel={`${company.contactCount} ${company.contactCount === 1 ? 'person' : 'people'}`}
-                        items={company.people.map(person => ({
-                          id: person.id,
-                          label: person.name,
-                          sublabel: person.jobTitle ?? person.email,
-                          sheet: { entity: 'contact', id: person.id },
-                          // The primary contact, starred as on the company sheet.
-                          trailing: person.isPrimary ? (
-                            <Star
-                              className='text-warning size-3.5 shrink-0 fill-current'
-                              aria-label='Primary contact'
-                            />
-                          ) : null,
-                        }))}
-                      />
-                    </TableCell>
-                    <TableCell
-                      label='Leads'
-                      className='text-sm tabular-nums md:text-center'
-                    >
-                      <LinkedRecordsHoverCell
-                        count={company.leadCount}
-                        withIcon
-                        icon={ENTITY_ICONS.lead}
-                        iconClassName={ENTITY_ACCENTS.lead.icon}
-                        ariaLabel={`${company.leadCount} ${company.leadCount === 1 ? 'lead' : 'leads'}`}
-                        contentClassName='min-w-72'
-                        items={company.leads.map(lead => ({
-                          id: lead.id,
-                          label: lead.contactName,
-                          sheet: { entity: 'lead', id: lead.id },
-                          trailing: <LeadStatusBadge status={lead.status} />,
-                        }))}
-                      />
-                    </TableCell>
-                    <TableCell
-                      label='Projects'
-                      className='text-sm tabular-nums md:text-center'
-                    >
-                      <LinkedRecordsHoverCell
-                        count={company.projects.length}
-                        withIcon
-                        icon={ENTITY_ICONS.project}
-                        iconClassName={ENTITY_ACCENTS.project.icon}
-                        ariaLabel={`${company.projects.length} ${company.projects.length === 1 ? 'project' : 'projects'}`}
-                        items={company.projects.map(project => ({
-                          id: project.id,
-                          label: project.name,
-                          // A project opens its board, not its sheet.
-                          href:
-                            company.slug && project.slug
-                              ? projectBoardHref(company.slug, project.slug)
-                              : undefined,
-                        }))}
-                      />
-                    </TableCell>
-                    {seesBilling ? (
-                      <>
-                        <TableCell
-                          label='Origination'
-                          className='md:text-center'
-                        >
-                          {company.origination ? (
-                            <PersonAvatar
-                              name={company.origination.name}
-                              userId={company.origination.userId ?? undefined}
-                              contactId={
-                                company.origination.contactId ?? undefined
-                              }
-                              ariaLabel={`Originated by ${company.origination.name}`}
-                            />
-                          ) : (
-                            <EmptyValue />
-                          )}
-                        </TableCell>
-                        <TableCell label='Closer' className='md:text-center'>
-                          {company.closers.length ? (
-                            <PersonAvatarStack>
-                              {company.closers.map(closer => (
-                                <PersonAvatar
-                                  key={`${closer.kind}:${closer.id}`}
-                                  name={closer.name}
-                                  userId={
-                                    closer.kind === 'user'
-                                      ? closer.id
-                                      : undefined
-                                  }
-                                  contactId={
-                                    closer.kind === 'contact'
-                                      ? closer.id
-                                      : undefined
-                                  }
-                                  ariaLabel={`Closed by ${closer.name}`}
-                                />
-                              ))}
-                            </PersonAvatarStack>
-                          ) : (
-                            <EmptyValue />
-                          )}
-                        </TableCell>
-                      </>
-                    ) : null}
+                    <ListColumnCells
+                      columns={columns}
+                      cells={cells}
+                      row={company}
+                    />
                     {mode === 'archive' ? (
                       <TableCell className='text-right max-md:ml-auto'>
                         <RecordRowActions>
@@ -433,7 +242,10 @@ export function CompaniesTable({
             })}
             {companies.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={13} className='p-4'>
+                <TableCell
+                  colSpan={columns.span + (mode === 'archive' ? 2 : 1)}
+                  className='p-4'
+                >
                   <EmptyState message={emptyMessage} />
                 </TableCell>
               </TableRow>
@@ -459,4 +271,173 @@ export function CompaniesTable({
       />
     </div>
   )
+}
+
+/** One cell per column, keyed by column id (`companyListColumns`). */
+function companyCells({
+  seesBilling,
+}: {
+  seesBilling: boolean
+}): ListCells<CompanyListItem, CompanyColumnId> {
+  return {
+    name: company => (
+      <TableCell>
+        <div className='flex min-w-0 items-center gap-2'>
+          {/* Billed now: the company icon wears the client dot. */}
+          <CompanyIcon isClient={Boolean(company.companyId)} />
+          <span className='truncate font-medium' title={company.name}>
+            {company.name}
+          </span>
+          {/* Billed now: the Client badge, for everyone (billing details
+              stay admin-only). */}
+          {company.companyId ? <ClientBadge className='shrink-0' /> : null}
+        </div>
+      </TableCell>
+    ),
+    tags: company => (
+      <TableCell label='Tags'>
+        {company.tags.length ? (
+          <TagList names={company.tags} max={seesBilling ? 1 : 2} />
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+    billingType: company => (
+      <TableCell label='Billing type'>
+        {/* Billed now: Prepaid / Net 30. Not billed: the dash. */}
+        {company.companyId && company.billingType ? (
+          <BillingTypeBadge billingType={company.billingType} />
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+    hours: company => (
+      <TableCell label='Hours' className='text-sm tabular-nums'>
+        {company.hours ? (
+          <span className='flex w-fit max-w-full items-center gap-1.5 whitespace-nowrap'>
+            <ENTITY_ICONS.timeLog
+              className={cn(ENTITY_ACCENTS.timeLog.icon, 'size-4 shrink-0')}
+              aria-hidden
+            />
+            {/* One line of text, so a narrow column ends it in "…". */}
+            <span className='min-w-0 truncate'>
+              <span
+                className={cn(
+                  'font-medium',
+                  BALANCE_TONE_CLASS[balanceTone(company.hours.remaining)]
+                )}
+              >
+                {formatHours(company.hours.remaining)} left
+              </span>{' '}
+              <span className='text-muted-foreground'>
+                ({formatHours(company.hours.purchased)} total)
+              </span>
+            </span>
+          </span>
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+    people: company => (
+      <TableCell label='People' className='text-sm tabular-nums md:text-center'>
+        <LinkedRecordsHoverCell
+          count={company.contactCount}
+          withIcon
+          icon={ENTITY_ICONS.contact}
+          iconClassName={ENTITY_ACCENTS.contact.icon}
+          ariaLabel={`${company.contactCount} ${company.contactCount === 1 ? 'person' : 'people'}`}
+          items={company.people.map(person => ({
+            id: person.id,
+            label: person.name,
+            sublabel: person.jobTitle ?? person.email,
+            sheet: { entity: 'contact', id: person.id },
+            // The primary contact, starred as on the company sheet.
+            trailing: person.isPrimary ? (
+              <Star
+                className='text-warning size-3.5 shrink-0 fill-current'
+                aria-label='Primary contact'
+              />
+            ) : null,
+          }))}
+        />
+      </TableCell>
+    ),
+    leads: company => (
+      <TableCell label='Leads' className='text-sm tabular-nums md:text-center'>
+        <LinkedRecordsHoverCell
+          count={company.leadCount}
+          withIcon
+          icon={ENTITY_ICONS.lead}
+          iconClassName={ENTITY_ACCENTS.lead.icon}
+          ariaLabel={`${company.leadCount} ${company.leadCount === 1 ? 'lead' : 'leads'}`}
+          contentClassName='min-w-72'
+          items={company.leads.map(lead => ({
+            id: lead.id,
+            label: lead.contactName,
+            sheet: { entity: 'lead', id: lead.id },
+            trailing: <LeadStatusBadge status={lead.status} />,
+          }))}
+        />
+      </TableCell>
+    ),
+    projects: company => (
+      <TableCell
+        label='Projects'
+        className='text-sm tabular-nums md:text-center'
+      >
+        <LinkedRecordsHoverCell
+          count={company.projects.length}
+          withIcon
+          icon={ENTITY_ICONS.project}
+          iconClassName={ENTITY_ACCENTS.project.icon}
+          ariaLabel={`${company.projects.length} ${company.projects.length === 1 ? 'project' : 'projects'}`}
+          items={company.projects.map(project => ({
+            id: project.id,
+            label: project.name,
+            // A project opens its board, not its sheet.
+            href:
+              company.slug && project.slug
+                ? projectBoardHref(company.slug, project.slug)
+                : undefined,
+          }))}
+        />
+      </TableCell>
+    ),
+    origination: company => (
+      <TableCell label='Origination' className='md:text-center'>
+        {company.origination ? (
+          <PersonAvatar
+            name={company.origination.name}
+            userId={company.origination.userId ?? undefined}
+            contactId={company.origination.contactId ?? undefined}
+            ariaLabel={`Originated by ${company.origination.name}`}
+          />
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+    closer: company => (
+      <TableCell label='Closer' className='md:text-center'>
+        {company.closers.length ? (
+          <PersonAvatarStack>
+            {company.closers.map(closer => (
+              <PersonAvatar
+                key={`${closer.kind}:${closer.id}`}
+                name={closer.name}
+                userId={closer.kind === 'user' ? closer.id : undefined}
+                contactId={closer.kind === 'contact' ? closer.id : undefined}
+                ariaLabel={`Closed by ${closer.name}`}
+              />
+            ))}
+          </PersonAvatarStack>
+        ) : (
+          <EmptyValue />
+        )}
+      </TableCell>
+    ),
+  }
 }

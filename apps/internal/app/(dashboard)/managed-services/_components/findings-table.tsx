@@ -17,7 +17,12 @@ import {
   SelectAllHead,
   useRowSelection,
 } from '@/components/table/bulk-select'
-import { SortableTableHead } from '@/components/table-toolbar/sortable-table-head'
+import {
+  ListColumnHeads,
+  ListColumnsMenu,
+  listTableProps,
+  useListColumns,
+} from '@/components/table/list-columns'
 import { useListParams } from '@/hooks/use-list-params'
 import {
   MS_AREA_VALUES,
@@ -45,6 +50,7 @@ import { parseSortParam } from '@/lib/pagination/sort'
 import { useSheetParams } from '@/lib/sheets/use-sheet-params'
 import { sortRows } from '@/lib/table/sort-rows'
 
+import { findingListColumns } from '../_lib/findings-list-columns'
 import { FindingsFilters, isTaskFilter } from './findings-filters'
 import { FindingsTableRow } from './findings-table-row'
 
@@ -181,23 +187,7 @@ export function FindingsTable({
     rows.length
   )
 
-  const sortHead = (
-    field: (typeof SORT_FIELDS)[number],
-    label: string,
-    className: string,
-    align?: 'right'
-  ) => (
-    <SortableTableHead
-      field={field}
-      sort={sortParam}
-      defaultSort='status:asc'
-      onSortChange={next => update({ sort: next })}
-      className={className}
-      align={align}
-    >
-      {label}
-    </SortableTableHead>
-  )
+  const columns = useListColumns('managed-findings', findingListColumns())
 
   return (
     <>
@@ -207,6 +197,12 @@ export function FindingsTable({
         update={update}
         showReset={hasActiveFilters}
         onReset={reset}
+        columns={
+          <ListColumnsMenu
+            view='managed-findings'
+            columns={findingListColumns()}
+          />
+        }
       />
       <RowSelectionProvider selection={selection} entity='finding'>
         <div className='overflow-hidden rounded-lg border'>
@@ -214,19 +210,17 @@ export function FindingsTable({
             density='compact'
             layout='fixed'
             stack
-            className='md:min-w-[64rem]'
+            {...listTableProps(columns, 32)}
           >
             <TableHeader>
               <TableRow className='bg-muted/40'>
                 <SelectAllHead />
-                {sortHead('title', 'Finding', '')}
-                {sortHead('source', 'Source', 'w-[13%]')}
-                {sortHead('severity', 'Severity', 'w-[10%]')}
-                {sortHead('result', 'Result', 'w-[10%]')}
-                {sortHead('status', 'Status', 'w-[12%]')}
-                {sortHead('task', 'Task', 'w-[16%]')}
-                {sortHead('seen', 'Runs', 'w-[6%]', 'right')}
-                {sortHead('last', 'Last seen', 'w-[11%]')}
+                <ListColumnHeads
+                  columns={columns}
+                  sort={sortParam}
+                  defaultSort='status:asc'
+                  onSortChange={next => update({ sort: next })}
+                />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -234,13 +228,14 @@ export function FindingsTable({
                 <FindingsTableRow
                   key={f.id}
                   finding={f}
+                  columns={columns}
                   selected={selection.isSelected(f.id)}
                   onOpen={() => open('finding', f.id)}
                 />
               ))}
               {rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className='p-4'>
+                  <TableCell colSpan={columns.span + 1} className='p-4'>
                     <EmptyState
                       message={
                         findings.length === 0

@@ -1,6 +1,8 @@
 'use client'
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { hourBlockListColumns } from '../_lib/list-columns'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
@@ -60,6 +62,9 @@ export function HourBlocksFilters({
 
   return (
     <FilterBar
+      columns={
+        <ListColumnsMenu view='hour-blocks' columns={hourBlockListColumns()} />
+      }
       search={
         <SearchInput
           value={search}

@@ -7,6 +7,9 @@ import { useListParams } from '@/hooks/use-list-params'
 import { TagBadge } from '@/components/tags/tag-badge'
 import { useTagOptions } from '@/components/tags/use-tag-options'
 import { tagKey } from '@/lib/tags/names'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { useViewerAccess } from '@/components/providers/viewer-access-provider'
+import { companyListColumns } from '../_lib/list-columns'
 import {
   COMPANY_LEADS_LABELS,
   COMPANY_LEADS_VALUES,
@@ -45,6 +48,7 @@ export function CompaniesFilters({
 }) {
   // The Clients page lists clients only, so it has no Client filter.
   const onClientsTab = mode === 'clients'
+  const { isAdmin: seesBilling } = useViewerAccess()
   const { update, hasActiveFilters, reset } = useListParams({
     basePath,
     resetKeys: ['page'],
@@ -95,6 +99,12 @@ export function CompaniesFilters({
       }
       showReset={hasActiveFilters}
       onReset={reset}
+      columns={
+        <ListColumnsMenu
+          view='companies'
+          columns={companyListColumns({ seesBilling })}
+        />
+      }
     >
       {onClientsTab ? null : (
         <FilterSelect

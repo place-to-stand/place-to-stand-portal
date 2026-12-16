@@ -1,6 +1,8 @@
 'use client'
 
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
+import { ListColumnsMenu } from '@/components/table/list-columns'
+import { feedbackListColumns, feedbackListView } from '../_lib/list-columns'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
 import { useListParams } from '@/hooks/use-list-params'
@@ -34,12 +36,17 @@ export function FeedbackFilters({
   activeType,
   activeState,
   basePath,
+  mode = 'active',
+  showProject = true,
 }: {
   search?: string
   activeType?: FeedbackType
   activeState?: FeedbackState
   /** Where filter changes go: the list, its archive or a project's tab. */
   basePath: string
+  mode?: 'active' | 'archive'
+  /** False on a project's tab, whose list has no Project column. */
+  showProject?: boolean
 }) {
   const { update, hasActiveFilters, reset } = useListParams({
     basePath,
@@ -53,6 +60,12 @@ export function FeedbackFilters({
 
   return (
     <FilterBar
+      columns={
+        <ListColumnsMenu
+          view={feedbackListView({ mode, showProject })}
+          columns={feedbackListColumns({ mode, showProject })}
+        />
+      }
       search={
         <SearchInput
           value={search}

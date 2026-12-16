@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import { FilterBar } from '@/components/table-toolbar/filter-bar'
 import { FilterSelect } from '@/components/table-toolbar/filter-select'
 import { SearchInput } from '@/components/table-toolbar/search-input'
@@ -43,6 +45,7 @@ export function FindingsFilters({
   update,
   showReset,
   onReset,
+  columns,
 }: {
   values: {
     status?: MsFindingStatus
@@ -55,6 +58,8 @@ export function FindingsFilters({
   update: (next: Record<string, string | undefined>) => void
   showReset: boolean
   onReset: () => void
+  /** The Columns button, at the end of the bar. */
+  columns?: ReactNode
 }) {
   return (
     <FilterBar
@@ -70,6 +75,7 @@ export function FindingsFilters({
       }
       showReset={showReset}
       onReset={onReset}
+      columns={columns}
     >
       <FilterSelect
         value={status}
