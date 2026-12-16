@@ -30,6 +30,13 @@
   background-color: transparent;
 }
 
+/* A wide list scrolls sideways inside its panel: no rubber-band bounce
+   past either end (macOS trackpads), which would pull the frozen columns
+   off the panel's edge and open an empty gap beside them. */
+[data-slot='table-container']:has(> [data-list-table]) {
+  overscroll-behavior-x: none;
+}
+
 @media (width >= 48rem) {
   [data-list-table] {
     /* Frozen cells layer only inside the table, never over the page. */
