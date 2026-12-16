@@ -123,6 +123,7 @@ export function ListColumnHeads<Id extends string>({
         ref={trackScroll}
         aria-hidden
         data-spare-column
+        data-empty={stretch === null ? undefined : ''}
         style={stretch === null ? undefined : { width: 0 }}
         className='p-0 max-md:hidden'
       />
@@ -147,12 +148,13 @@ export function listTableProps(
     // A column dragged narrower than its content ends its text in "…"
     // instead of painting over the next column; the margin keeps focus
     // rings whole. Text inside a cell's own row of icon and text truncates
-    // through `truncate` on that span; badges may shrink and end in "…".
+    // through `truncate` on that span. A badge never shrinks while text
+    // beside it can (flex would squeeze both): the text goes first, and only
+    // a cell narrower than the badge itself cuts it to "…" (its max-w-full).
     className: cn(
       'md:min-w-(--list-min-width)',
       'md:[&_td,&_th]:overflow-clip md:[&_td,&_th]:[overflow-clip-margin:4px]',
-      'md:[&_td]:text-ellipsis md:[&_td]:whitespace-nowrap md:[&_td>*]:max-w-full',
-      'md:[&_td_[data-slot=badge]]:shrink'
+      'md:[&_td]:text-ellipsis md:[&_td]:whitespace-nowrap md:[&_td>*]:max-w-full'
     ),
   }
 }
