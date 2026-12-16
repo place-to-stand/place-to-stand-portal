@@ -9,8 +9,8 @@
  * Frozen: the select box, the cell after it, or (a list without one) the
  * first cell. A full-width row (group heading, empty state) is one cell
  * and isn't frozen. Frozen cells are opaque, in the list's own colour,
- * with the row's tint, divider and focus ring drawn on them, since the
- * row's own are painted underneath.
+ * with the row's tint and focus ring drawn on them, since the row's own
+ * are painted underneath (its divider, a collapsed border, still shows).
  */
 @media (width >= 48rem) {
   [data-list-table] {
@@ -35,7 +35,6 @@
       var(--list-row-tint, transparent)
     );
     box-shadow:
-      var(--list-frozen-line, 0 0 transparent),
       var(--list-frozen-focus, 0 0 transparent),
       var(--list-frozen-edge, 0 0 transparent);
   }
@@ -43,12 +42,6 @@
   /* After the select column (`w-8`). */
   [data-list-table][data-freeze] tr > [data-slot^='table-select'] + * {
     left: 2rem;
-  }
-
-  /* The row divider (every row but the last). */
-  [data-list-table] thead tr,
-  [data-list-table] tbody tr:not(:last-child) {
-    --list-frozen-line: inset 0 -1px 0 var(--color-border);
   }
 
   /* The row's tint: header, hovered (pointer devices), selected. */
@@ -102,17 +95,30 @@
     }
   }
 
-  /* Once scrolled, a line and a soft shadow mark where the frozen
-     columns end. */
+  /* Once scrolled, a 1px line marks where the frozen columns end, and the
+     columns sliding under them fade out over 24px instead of being cut. */
   [data-list-table][data-freeze][data-scrolled]
     tr
     > :is(
       [data-slot^='table-select'] + *,
       :first-child:not([data-slot^='table-select'], :only-child)
     ) {
-    --list-frozen-edge:
-      inset -1px 0 0 var(--color-border),
-      6px 0 8px -6px
-        color-mix(in oklab, var(--color-foreground) 30%, transparent);
+    --list-frozen-edge: inset -1px 0 0 var(--color-border);
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 100%;
+      width: 1.5rem;
+      pointer-events: none;
+      background-image:
+        linear-gradient(
+          to right,
+          var(--list-row-tint, transparent),
+          transparent
+        ),
+        linear-gradient(to right, var(--color-background), transparent);
+    }
   }
 }
