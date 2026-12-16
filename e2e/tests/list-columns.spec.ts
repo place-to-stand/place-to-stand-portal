@@ -418,6 +418,7 @@ test('the select box and first column stay put when a list scrolls sideways', as
     row: (await firstRowName.boundingBox())!.x,
     tags: (await tags.boundingBox())!.x,
   }
+  await expect(table).toHaveAttribute('data-freeze', '')
   await expect(table).not.toHaveAttribute('data-scrolled')
   await box.evaluate(el => el.scrollTo({ left: 200 }))
   await expect(table).toHaveAttribute('data-scrolled', '')
@@ -438,6 +439,18 @@ test('the select box and first column stay put when a list scrolls sideways', as
   ).not.toBe('rgba(0, 0, 0, 0)')
   await box.evaluate(el => el.scrollTo({ left: 0 }))
   await expect(table).not.toHaveAttribute('data-scrolled')
+
+  // A first column wider than half the list isn't frozen, so it can't
+  // hide the rest.
+  await name.locator('[role=separator]').focus()
+  await page.keyboard.press('End')
+  await expect(table).not.toHaveAttribute('data-freeze')
+  expect(await name.evaluate(el => getComputedStyle(el).position)).not.toBe(
+    'sticky'
+  )
+  await settle(page)
+  await resetList(page)
+  await expect(table).toHaveAttribute('data-freeze', '')
 })
 
 test('a narrow header keeps its ? clear of the arrow and the edge', async ({

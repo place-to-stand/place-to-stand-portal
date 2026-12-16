@@ -26,7 +26,6 @@ export function companyListColumns({ seesBilling }: { seesBilling: boolean }) {
       stretch: true,
       label: 'Company',
       sort: 'name',
-
       width: 200,
     },
     { id: 'tags', label: 'Tags', sort: 'tags', width: 160 },

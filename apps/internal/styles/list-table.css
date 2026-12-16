@@ -1,70 +1,116 @@
 /*
  * List tables (`listTableProps`): when a wide list scrolls sideways, the
  * select box and the first column stay put and the rest slides under them,
- * so you always see which row you are ticking. From `md` up only: phones
- * stack rows as cards. Frozen cells are opaque so scrolled cells don't show
- * through; a row's tint (header, hover, selected) is laid over that.
+ * so you always see which row you are ticking. From `md` up only (phones
+ * stack rows as cards), and only while the two take at most half the
+ * list's width (`data-freeze`, set by `trackScroll` in list-column-heads),
+ * so a wide first column never hides the rest.
  *
  * Frozen: the select box, the cell after it, or (a list without one) the
- * first cell. Full-width rows (group headings, empty states) aren't.
+ * first cell. A full-width row (group heading, empty state) is one cell
+ * and isn't frozen. Frozen cells are opaque, in the list's own colour,
+ * with the row's tint, divider and focus ring drawn on them, since the
+ * row's own are painted underneath.
  */
 @media (width >= 48rem) {
+  [data-list-table] {
+    /* Frozen cells layer only inside the table, never over the page. */
+    isolation: isolate;
+  }
+
   /* :where keeps this rule weak, so the offset below (one attribute) wins. */
-  [data-list-table]
+  [data-list-table][data-freeze]
     tr
     > :where(
       [data-slot^='table-select'],
       [data-slot^='table-select'] + *,
-      :first-child:not([colspan])
+      :first-child:not(:only-child)
     ) {
     position: sticky;
     left: 0;
     z-index: 30;
-    background-color: var(--color-card);
+    background-color: var(--color-background);
     background-image: linear-gradient(
       var(--list-row-tint, transparent),
       var(--list-row-tint, transparent)
     );
+    box-shadow:
+      var(--list-frozen-line, 0 0 transparent),
+      var(--list-frozen-focus, 0 0 transparent),
+      var(--list-frozen-edge, 0 0 transparent);
   }
 
   /* After the select column (`w-8`). */
-  [data-list-table] tr > [data-slot^='table-select'] + * {
+  [data-list-table][data-freeze] tr > [data-slot^='table-select'] + * {
     left: 2rem;
   }
 
+  /* The row divider (every row but the last). */
+  [data-list-table] thead tr,
+  [data-list-table] tbody tr:not(:last-child) {
+    --list-frozen-line: inset 0 -1px 0 var(--color-border);
+  }
+
+  /* The row's tint: header, hovered (pointer devices), selected. */
   [data-list-table] thead tr {
     --list-row-tint: color-mix(in oklab, var(--color-muted) 40%, transparent);
   }
-  [data-list-table] tbody tr:hover {
-    --list-row-tint: color-mix(in oklab, var(--color-muted) 50%, transparent);
+  @media (hover: hover) {
+    [data-list-table] tr:hover {
+      --list-row-tint: color-mix(in oklab, var(--color-muted) 50%, transparent);
+    }
   }
   [data-list-table] tbody tr[data-selected] {
     --list-row-tint: var(--color-muted);
   }
 
-  /* An archived row dims its cells; a frozen one can't go see-through, so
-     it dims what is inside it instead. */
-  [data-list-table]
+  /* A focused row's ring (CLICKABLE_ROW_CLASS), on its frozen cells. */
+  [data-list-table] tbody tr:focus-visible {
+    --list-frozen-focus:
+      inset 0 3px 0 color-mix(in oklab, var(--color-ring) 50%, transparent),
+      inset 0 -3px 0 color-mix(in oklab, var(--color-ring) 50%, transparent);
+  }
+  [data-list-table] tbody tr:focus-visible > :first-child {
+    --list-frozen-focus:
+      inset 3px 0 0 color-mix(in oklab, var(--color-ring) 50%, transparent),
+      inset 0 3px 0 color-mix(in oklab, var(--color-ring) 50%, transparent),
+      inset 0 -3px 0 color-mix(in oklab, var(--color-ring) 50%, transparent);
+  }
+
+  /* An archived row dims its cells, but a frozen cell can't go
+     see-through: it stays opaque and a veil of its own colour dims it. */
+  [data-list-table][data-freeze]
     tr.archived-row
     > :is(
-      [data-slot^='table-select'] + td,
-      td:first-child:not([data-slot^='table-select'], [colspan])
+      [data-slot='table-select-cell'] + td,
+      td:first-child:not([data-slot='table-select-cell'], :only-child)
     ) {
     opacity: 1;
-    & > * {
-      opacity: 0.6;
+    &::after {
+      /* The cell's own colour and tint at 40% over its content, so the
+         content dims to 60% and the cell keeps its colour. */
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.4;
+      background-color: var(--color-background);
+      background-image: linear-gradient(
+        var(--list-row-tint, transparent),
+        var(--list-row-tint, transparent)
+      );
     }
   }
 
   /* Once scrolled, a line and a soft shadow mark where the frozen
      columns end. */
-  [data-list-table][data-scrolled]
+  [data-list-table][data-freeze][data-scrolled]
     tr
     > :is(
       [data-slot^='table-select'] + *,
-      :first-child:not([data-slot^='table-select'], [colspan])
+      :first-child:not([data-slot^='table-select'], :only-child)
     ) {
-    box-shadow:
+    --list-frozen-edge:
       inset -1px 0 0 var(--color-border),
       6px 0 8px -6px
         color-mix(in oklab, var(--color-foreground) 30%, transparent);

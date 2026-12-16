@@ -18,7 +18,6 @@ export function findingListColumns() {
       stretch: true,
       label: 'Finding',
       sort: 'title',
-
       width: 360,
     },
     { id: 'source', label: 'Source', sort: 'source', width: 160 },

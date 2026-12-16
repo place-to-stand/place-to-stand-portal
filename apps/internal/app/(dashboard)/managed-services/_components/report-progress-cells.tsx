@@ -27,10 +27,14 @@ export function progressCells(
   cells: ListCells<MsRunRow, ReportColumnId>,
   shownIds: readonly ReportColumnId[]
 ): ListCells<MsRunRow, ReportColumnId> {
-  const start = shownIds.findIndex(isCount)
+  let start = shownIds.findIndex(isCount)
   if (start < 0) return cells
   let end = start
   while (end < shownIds.length && isCount(shownIds[end])) end++
+  // The first shown column stays put when the list scrolls sideways, and a
+  // spanning cell can't: start the line one column later (the first count
+  // shows a dash), unless it is the only count.
+  if (start === 0 && end > 1) start = 1
   const [host, ...covered] = shownIds.slice(start, end)
   const next = { ...cells }
   for (const id of REPORT_COUNT_COLUMNS) {
@@ -42,7 +46,10 @@ export function progressCells(
   }
   for (const id of covered) next[id] = () => null
   next[host] = r => (
-    <TableCell colSpan={end - start} className='text-muted-foreground'>
+    <TableCell
+      colSpan={end - start > 1 ? end - start : undefined}
+      className='text-muted-foreground'
+    >
       {r.status === 'RUNNING' ? (
         <RunProgressLine
           startedAt={r.startedAt}
