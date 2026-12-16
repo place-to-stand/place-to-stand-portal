@@ -126,10 +126,10 @@
   /* Once scrolled, a 1px line marks where the frozen columns end, and the
      columns sliding under them sink into a 16px shadow, eased so it has no
      hard band, which fades in as the list starts to scroll. */
-  [data-list-table] {
+  :root {
     --list-frozen-shadow: 0.1;
   }
-  .dark [data-list-table] {
+  .dark {
     --list-frozen-shadow: 0.5;
   }
   [data-list-table][data-freeze]
@@ -166,6 +166,11 @@
       :first-child:not([data-slot^='table-select'], :only-child)
     )::before {
     bottom: 0;
+  }
+  /* Columns off the right edge: the cut-off column fades out over the
+     last 2rem of the list, instead of stopping hard at the frame. */
+  [data-slot='table-container']:has(> [data-list-table][data-more-right]) {
+    mask-image: linear-gradient(to left, transparent, black 2rem);
   }
   @media (prefers-reduced-motion: reduce) {
     [data-list-table][data-freeze] tr > *::before {
