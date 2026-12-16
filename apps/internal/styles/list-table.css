@@ -12,6 +12,24 @@
  * with the row's tint and focus ring drawn on them, since the row's own
  * are painted underneath (its divider, a collapsed border, still shows).
  */
+/* The row tint is a registered colour so the frozen cells, which paint it
+   themselves, can fade it with the row's own `transition-colors`. */
+@property --list-row-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* While a column stretches, the spare column is empty and the last
+   column's edge is the list's own edge: no resize line drawn against the
+   panel's border (the edge still shows when hovered or grabbed). */
+[data-list-table]
+  thead
+  th:has(+ [data-spare-column][data-empty]:last-child)
+  > [role='separator']:not(:hover, :focus-visible, :active)::after {
+  background-color: transparent;
+}
+
 @media (width >= 48rem) {
   [data-list-table] {
     /* Frozen cells layer only inside the table, never over the page. */
@@ -34,6 +52,9 @@
       var(--list-row-tint, transparent),
       var(--list-row-tint, transparent)
     );
+    transition-property: --list-row-tint;
+    transition-duration: var(--default-transition-duration);
+    transition-timing-function: var(--default-transition-timing-function);
     box-shadow:
       var(--list-frozen-focus, 0 0 transparent),
       var(--list-frozen-edge, 0 0 transparent);
@@ -113,6 +134,8 @@
     content: '';
     position: absolute;
     top: 0;
+    /* Down over the row's divider; the last row stops at its own edge,
+       or the list would grow 1px and scroll on its own. */
     bottom: -1px;
     left: 100%;
     width: 1rem;
@@ -128,6 +151,14 @@
       rgb(0 0 0 / calc(var(--list-frozen-shadow) * 0.05)) 80%,
       transparent
     );
+  }
+  [data-list-table][data-freeze]
+    tr:last-child
+    > :is(
+      [data-slot^='table-select'] + *,
+      :first-child:not([data-slot^='table-select'], :only-child)
+    )::before {
+    bottom: 0;
   }
   @media (prefers-reduced-motion: reduce) {
     [data-list-table][data-freeze] tr > *::before {
