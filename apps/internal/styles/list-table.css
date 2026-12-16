@@ -96,29 +96,34 @@
   }
 
   /* Once scrolled, a 1px line marks where the frozen columns end, and the
-     columns sliding under them fade out over 24px instead of being cut. */
+     columns sliding under them sink into a 12px shadow. */
+  [data-list-table] {
+    --list-frozen-shadow: rgb(0 0 0 / 0.12);
+  }
+  .dark [data-list-table] {
+    --list-frozen-shadow: rgb(0 0 0 / 0.6);
+  }
   [data-list-table][data-freeze][data-scrolled]
     tr
     > :is(
       [data-slot^='table-select'] + *,
       :first-child:not([data-slot^='table-select'], :only-child)
     ) {
-    --list-frozen-edge: inset -1px 0 0 var(--color-border);
+    --list-frozen-edge: inset -1px 0 0
+      color-mix(in oklab, var(--foreground) 16%, transparent);
     &::before {
       content: '';
       position: absolute;
       top: 0;
-      bottom: 0;
+      bottom: -1px;
       left: 100%;
-      width: 1.5rem;
+      width: 0.75rem;
       pointer-events: none;
-      background-image:
-        linear-gradient(
-          to right,
-          var(--list-row-tint, transparent),
-          transparent
-        ),
-        linear-gradient(to right, var(--color-background), transparent);
+      background-image: linear-gradient(
+        to right,
+        var(--list-frozen-shadow),
+        transparent
+      );
     }
   }
 }
