@@ -84,6 +84,26 @@ const PITCH_SIGNALS: RegExp[] = [
   // this time" works'.
   /["“']yes,? (i'?m |we'?re )?interested["”']|["“']not (interested|at this time|right now)["”']/,
   /\b(first page|top) of google\b/,
+  // The rest are aimed at us, never a client describing their own business
+  // (an accelerator that charges a fee, a recruiter that needs a careers
+  // page, an agency hiring a white-label developer must all pass).
+  //
+  // Paid "features" and awards: 'has been selected for our January
+  // edition', 'free for shortlisted technology companies'.
+  /\b(selected|shortlisted|nominated|chosen|featured) (for|in) (our|the) [^.\n]{0,40}\b(edition|issue|list|ranking|spotlight|roundup)\b|\byou'?ve been (selected|shortlisted|nominated|chosen|featured)\b|\bfor shortlisted (companies|businesses|agencies|brands|technology|tech|software)\b/,
+  // What the feature costs: 'a one-time participation fee', 'your
+  // interview page is ready', 'the feature normally costs $499'.
+  /\bone[- ]time (participation|listing|publication|sponsorship|inclusion|production) (fee|contribution)\b|\byour interview page\b|\bnormally costs \$|\b(entry|placement|award) fee\b|\bclaim your (badge|award|feature)\b/,
+  // Agencies reselling to us: 'present it as your own work', 'resell it
+  // under your brand'. A bare "white-label" is a client's word too.
+  /\bpresent (it|them|this) as your own\b|\b(resell|rebrand)\b[^.\n]{0,40}\bunder your (own )?(brand|name)\b|\b(white|private)[- ]label (seo|ppc|marketing|fulfil?ment|link building) (services|agency|partner)\b/,
+  // 'a free SEO audit of your site', 'who should we audit first?'
+  /\bfree (seo|website|site|ai|marketing|visibility|ux)\b[^.\n]{0,40}\b(audit|analysis|review)\b[^.\n]{0,20}\b(of|for|on) your\b|\b(i|we) (ran|did|performed) (a|an) [^.\n]{0,30}\baudit (of|on) your\b|\bwho should we audit\b/,
+  // Job seekers, three ways: no careers address; a CV on offer; asking for
+  // a job.
+  /\b(couldn'?t|could not|didn'?t|did not) find (a|an|your|any) (careers?|jobs?|hiring|hr) (address|email|page|contact)\b/,
+  /\b(cv|resume|résumé)\b[^.\n]{0,20}\bavailable on request\b|\b(any|have any) (job )?(openings|vacancies)\b/,
+  /\b(i'?m|i am) (open to|looking for|seeking) (a |an )?(new )?(remote |freelance )?(role|position|job|employment)\b|\bi('?d| would) (love|like) to join your team\b/,
 ]
 
 /** How many different signals a message needs before it counts. */

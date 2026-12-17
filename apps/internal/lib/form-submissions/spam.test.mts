@@ -39,6 +39,23 @@ We also offer website development and SEO/marketing services to help strengthen 
 
 A quick reply with “Yes, interested” or “Not at this time” works perfectly.`,
   seo: `Hello dear, I noticed your website is not on the first page of Google. We offer SEO and link building services at low prices.`,
+  paidAward: `Hi Team,
+
+I'm Pat from Example Tech Review. Your agency has been selected for our spring edition, "Top Software Builders to Watch".
+
+We'd love to showcase your work through dedicated editorial coverage and global promotion, with a one-time participation fee.`,
+  paidProfile: `Hi team,
+
+We'd like to publish an editorial profile about why you built your agency. Your interview page is ready here and you can answer at your own pace.
+
+It's free: the feature normally costs $499 but we are running it for free for shortlisted technology companies.`,
+  whiteLabel: `Hi,
+Here's an easy way to win more SEO work: send me any prospect, and Example Pixel will build a free SEO and AI visibility audit under your name within 48 hours.
+
+Present it as your own work and use it to close the deal. If they sign, we handle delivery white-label.
+
+Who should we audit first?`,
+  jobSeeker: `Hi team, sorry to use the contact form; I couldn't find a careers address. I'm a Senior QA Engineer (8+ years) and I'd love to help you ship with fewer bugs as a remote contractor, part-time or full-time. Could you pass this to the right person? My CV is available on request.`,
 }
 
 // Made-up messages shaped like real enquiries, including cold-email
@@ -56,6 +73,20 @@ const ENQUIRIES: Record<string, string> = {
   question: 'Do you build mobile apps as well as websites?',
   ambassador:
     'Hey! Looking to get in touch with one of the founders about a meetup we are planning. Would love to chat.',
+  whiteLabelClient:
+    "We're a design agency looking for a white-label development partner. We hand over Figma files and need someone to build them in Next.js. Please pass this to the right person.",
+  accelerator:
+    "We've been selected for an accelerator and need an MVP of our booking app in eight weeks. We have $40,000. Can you help?",
+  pressSite:
+    'We run a trade magazine and need a new site where readers can browse each edition and editors can publish interviews. Our current CMS is painful.',
+  hiringClient:
+    'We are hiring our first engineer and want a careers page on our site, plus a way to post jobs. Could you quote that?',
+  contractorClient:
+    'I was hired as a remote contractor to run ops for a nonprofit. They need a volunteer scheduling app. My resume is attached if you want background, but mainly I want a quote.',
+  resellerClient:
+    "We sell SEO services white-label to other agencies and need a client dashboard built. We've shortlisted three dev shops and you're one.",
+  auditFollowUp:
+    'I took your free website audit last week and the results matched what we see. Can we book a call about rebuilding our ordering system?',
 }
 
 for (const [name, message] of Object.entries(PITCHES)) {
