@@ -3,7 +3,8 @@
  * `data-freeze` while the select box and first column take at most half
  * of the list's width, so a wide first column never hides the rest, and
  * `data-scrolled` while the list is scrolled sideways, which draws their
- * edge. The container's scroll padding keeps a focused cell from tabbing in
+ * edge, and `data-more-right` while columns sit off its right edge, which
+ * fades that edge. The container's scroll padding keeps a focused cell from tabbing in
  * under them. A ref callback on a head: it runs when the table mounts and
  * cleans up when it goes.
  */
@@ -26,6 +27,10 @@ export function trackScroll(head: HTMLTableCellElement | null) {
     const freeze = width > 0 && width <= box.clientWidth / 2
     table.toggleAttribute('data-freeze', freeze)
     table.toggleAttribute('data-scrolled', freeze && box.scrollLeft > 0)
+    table.toggleAttribute(
+      'data-more-right',
+      box.scrollLeft + box.clientWidth < box.scrollWidth - 1
+    )
     box.style.scrollPaddingInlineStart = freeze ? `${Math.ceil(width)}px` : ''
   }
   update()
