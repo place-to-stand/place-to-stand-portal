@@ -53,8 +53,8 @@ Note: the live grade uses every Open and Fixed in production finding on the cont
 ### Live grade
 
 - Per area (Code, Intrusion, Health), as `msAreaSummaries` (`lib/managed-services/areas.ts`) does today, but skipping findings whose current status is Accepted risk, False positive, Not reproduced or Resolved. Fixed in production still counts.
-- Stale reports take each area's own rating from the runner (runs before areas: the scan and status job ratings count toward code). Live, an area that couldn't reach a service is Yellow.
-- Applies to the latest report only. Stale reports use the stored grade.
+- One severity rule (`msSeverityRating`): red, critical and high are Red, low is Green, anything else Yellow. An area that couldn't reach a service is Yellow.
+- Applies to the latest report's page and the landing page. Each report saves its grade per area when its results land (`managed_service_runs.area_grades`, `lib/queries/managed-services/run-grades.ts`): the live grade at that moment, the findings that counted, and the runner's own rating for reference. The reports list and stale reports show the saved grade and never regrade; reports from before it were backfilled by `apps/internal/scripts/backfill-ms-area-grades.ts`.
 
 ### Remediation
 

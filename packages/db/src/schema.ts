@@ -3043,6 +3043,11 @@ export const managedServiceRuns = pgTable(
     }),
     overallRating: managedServiceRating('overall_rating'),
     overallReason: text('overall_reason'),
+    // Each area's grade, saved when the results landed and never recomputed
+    // (so later decisions don't regrade an old report): { source, gradedAt,
+    // areas: [{ area, rating, findingIds, runnerRating, unreachable }] }.
+    // findingIds are the findings that counted. Null: not graded (failed).
+    areaGrades: jsonb('area_grades'),
     reportMarkdown: text('report_markdown'),
     // What needs attention, most severe first: [{ job, text }].
     attention: jsonb().default([]).notNull(),

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
 
 import { db } from '@/lib/db'
 import {
@@ -10,7 +10,6 @@ import {
   managedServiceRuns,
 } from '@/lib/db/schema'
 import type {
-  MsOccurrenceKind,
   MsRunDetail,
   MsRunJob,
   MsRunKind,
@@ -18,7 +17,7 @@ import type {
   MsRunRow,
 } from '@/lib/managed-services/types'
 import { msReportAreas } from '@/lib/managed-services/areas'
-import { MS_GRADED_STATUSES } from '@/lib/managed-services/constants'
+import { msSavedGrades, msWithSavedGrades } from '@/lib/managed-services/grades'
 import { msAwaitsReview } from '@/lib/managed-services/finding-tasked'
 import {
   msLatestReportId,
@@ -35,9 +34,10 @@ import {
 
 import { listAreaItems, listLiveAreaItems } from './area-items'
 import { listResolvedAt, resolvedPerReport } from './resolved-counts'
-import { findingLatestKind, findingLiveTask } from './finding-fields'
+import { findingLiveTask } from './finding-fields'
 import { listReviewCounts } from './review-counts'
 import { withReviewProjects } from './review-projects'
+import { listReviewQueue } from './review-queue'
 import { getRunTrace } from './run-trace'
 
 /** How many recent runs of a kind the running estimate looks at. */
@@ -92,6 +92,7 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
       completedAt: managedServiceRuns.completedAt,
       costUsd: managedServiceRuns.costUsd,
       jobs: managedServiceRuns.jobs,
+      areaGrades: managedServiceRuns.areaGrades,
       progress: managedServiceRuns.progress,
       runHealth: managedServiceRuns.runHealth,
       items: sql<number>`(select count(*)::int from ${managedServiceRunFindings} rf where rf.run_id = managed_service_runs.id)`,
@@ -113,33 +114,41 @@ export async function listRuns(contractId: string): Promise<MsRunRow[]> {
     (await listLiveAreaItems([contractId])).get(contractId) ?? []
   const latestId = msLatestReportId(rows)
   const { toReview, lastDecidedAt } = counts.get(contractId)!
-  return rows.map(({ runAreas, reviewStartedAt, runHealth, ...r }) => ({
-    ...r,
-    covers: msRunAreas({ kind: r.kind, areas: runAreas }),
-    codeScan: r.codeScan as MsCodeScan | null,
-    progress:
-      r.status === 'RUNNING' ? (r.progress as MsRunProgress | null) : null,
-    expectedMs: r.status === 'RUNNING' ? (expected.get(r.kind) ?? null) : null,
-    kind: r.kind as MsRunKind,
-    jobs: r.jobs as MsRunJob[],
-    areas: msReportAreas(
-      r.jobs as MsRunJob[],
-      areaItems.get(r.id) ?? [],
-      r.id === latestId ? liveItems : null
-    ),
-    toReview: r.id === latestId ? toReview : null,
-    resolvedItems: resolved.get(r.id) ?? 0,
-    gaps: msRunGaps(r.jobs, runHealth),
-    state:
-      r.kind === 'full_report'
-        ? msReportState(
-            r,
-            latestId,
-            toReview,
-            msReviewStarted({ ...r, reviewStartedAt }, lastDecidedAt)
-          )
-        : null,
-  }))
+  return rows.map(
+    ({ runAreas, reviewStartedAt, runHealth, areaGrades, ...r }) => ({
+      ...r,
+      covers: msRunAreas({ kind: r.kind, areas: runAreas }),
+      codeScan: r.codeScan as MsCodeScan | null,
+      progress:
+        r.status === 'RUNNING' ? (r.progress as MsRunProgress | null) : null,
+      expectedMs:
+        r.status === 'RUNNING' ? (expected.get(r.kind) ?? null) : null,
+      kind: r.kind as MsRunKind,
+      jobs: r.jobs as MsRunJob[],
+      // Every report, the latest too, shows the grade it saved when it landed,
+      // so the list never regrades a report; counts are live on the latest.
+      areas: msWithSavedGrades(
+        msReportAreas(
+          r.jobs as MsRunJob[],
+          areaItems.get(r.id) ?? [],
+          r.id === latestId ? liveItems : null
+        ),
+        msSavedGrades(areaGrades)
+      ),
+      toReview: r.id === latestId ? toReview : null,
+      resolvedItems: resolved.get(r.id) ?? 0,
+      gaps: msRunGaps(r.jobs, runHealth),
+      state:
+        r.kind === 'full_report'
+          ? msReportState(
+              r,
+              latestId,
+              toReview,
+              msReviewStarted({ ...r, reviewStartedAt }, lastDecidedAt)
+            )
+          : null,
+    })
+  )
 }
 
 type CostDetail = {
@@ -247,7 +256,14 @@ export async function getRunDetail(id: string): Promise<MsRunDetail | null> {
           )
         : null,
     live,
-    areas: msReportAreas(r.jobs as MsRunJob[], items, live ? liveItems : null),
+    // The latest report grades live (decisions show at once); an older one
+    // shows the grade it saved when it landed.
+    areas: live
+      ? msReportAreas(r.jobs as MsRunJob[], items, liveItems)
+      : msWithSavedGrades(
+          msReportAreas(r.jobs as MsRunJob[], items, null),
+          msSavedGrades(r.areaGrades)
+        ),
     review: review.map(f => ({ ...f, inRun: inRun.has(f.id) })),
   }
 }
@@ -267,39 +283,4 @@ async function latestReportId(contractId: string) {
     .orderBy(desc(managedServiceRuns.startedAt))
     .limit(1)
   return row?.id ?? null
-}
-
-/**
- * Every finding on the contract that still counts toward the grade, most
- * recently seen first: undecided (Open) ones, and Fixed in production ones
- * waiting for a report to confirm the fix. So whatever colours an area is
- * listed.
- */
-async function listReviewQueue(contractId: string) {
-  const f = managedServiceFindings
-  const rows = await db
-    .select({
-      id: f.id,
-      number: f.number,
-      title: f.title,
-      key: f.key,
-      job: f.job,
-      area: f.area,
-      severity: f.severity,
-      status: f.status,
-      latestKind: findingLatestKind(),
-      liveTask: findingLiveTask(),
-    })
-    .from(f)
-    .where(
-      and(
-        eq(f.configId, contractId),
-        inArray(f.status, [...MS_GRADED_STATUSES])
-      )
-    )
-    .orderBy(desc(f.updatedAt))
-  return rows.map(row => ({
-    ...row,
-    latestKind: row.latestKind as MsOccurrenceKind,
-  }))
 }

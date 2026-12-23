@@ -117,7 +117,11 @@ export type MsRunRow = {
   completedAt: string | null
   costUsd: string | null
   jobs: MsRunJob[]
-  /** Its areas' results (full reports); live on the latest report. */
+  /**
+   * Its areas' results (full reports): each rated as the report saved it
+   * when it landed (null: none saved, e.g. failed); the latest report's
+   * counts are live.
+   */
   areas: MsAreaSummary[]
   /** A full report's review state; null for single-job runs. */
   state: MsReportState | null
@@ -310,7 +314,7 @@ export type MsRunDetail = {
   state: MsReportState | null
   /** The latest report: graded live from findings' current statuses. */
   live: boolean
-  /** Each area's grade: live on the latest report, else as it ran. */
+  /** Each area's grade: live on the latest report, else the one it saved. */
   areas: MsAreaSummary[]
   /**
    * The latest report's review queue: every finding on the contract still
