@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 
 import type { DbTx } from '@/lib/db'
 import {
@@ -9,18 +9,15 @@ import {
   managedServiceRunFindings,
   managedServiceRuns,
 } from '@/lib/db/schema'
-import { isMsArea, msFindingArea, msRating } from '@/lib/managed-services/areas'
-import {
-  msCoversFinding,
-  msRunCoverage,
-} from '@/lib/managed-services/run-areas'
+import { isMsArea, msRating } from '@/lib/managed-services/areas'
 import type { RunnerItem, RunnerRun } from '@/lib/managed-services/runner'
 import type { MsOccurrenceKind } from '@/lib/managed-services/types'
 import { msKeyLabel } from '@/lib/managed-services/finding-key'
 
 import { reopenNote, reopenReason } from '@/lib/managed-services/finding-reopen'
 
-import { closeGoneFindings } from './finding-carry'
+import { markMissedFindings } from './finding-carry'
+import { saveRunGrades } from './run-grades'
 import { runJobsOf } from './run-jobs'
 
 type Item = RunnerItem & { job: string; kind: MsOccurrenceKind }
@@ -115,7 +112,8 @@ async function previousKind(tx: DbTx, findingId: string) {
  * when they're computed in code or were only ever flagged; confirmed scan
  * findings wait for a person. A dismissal is recorded as history only.
  * Machine updates keep `updated_at` unless they change the status, so they
- * don't look like edits to someone's open sheet.
+ * don't look like edits to someone's open sheet. Last, it saves the run's
+ * grade per area as it stands then (run-grades.ts).
  */
 export async function ingestRunnerRun(
   tx: DbTx,
@@ -288,45 +286,6 @@ export async function ingestRunnerRun(
       .onConflictDoNothing()
   }
 
-  // Open and fixed-in-production findings this run covered (its areas, the
-  // sources it read) that it didn't report.
-  const coverage = msRunCoverage(jobs)
-  if (!coverage.length) return
-  const f = managedServiceFindings
-  const rf = managedServiceRunFindings
-  const candidates = await tx
-    .select({
-      id: f.id,
-      key: f.key,
-      job: f.job,
-      area: f.area,
-      // Every occurrence was a fact (an advisory, a check), not a judgment.
-      scanFact: sql<boolean>`not exists (select 1 from ${rf} where ${rf.findingId} = ${f.id} and ${rf.verified} is distinct from 'fact')`,
-    })
-    .from(f)
-    .where(
-      and(
-        eq(f.configId, run.contractId),
-        inArray(f.status, ['OPEN', 'FIXED_IN_PRODUCTION'])
-      )
-    )
-  const covered = candidates.filter(c =>
-    msCoversFinding(coverage, {
-      area: msFindingArea(c),
-      key: c.key,
-      scanFact: c.scanFact,
-    })
-  )
-  const missed = covered.filter(c => !seen.has(c.key)).map(c => c.id)
-  if (missed.length) {
-    await tx
-      .update(f)
-      .set({ missedRuns: sql`${f.missedRuns} + 1` })
-      .where(inArray(f.id, missed))
-  }
-  await closeGoneFindings(
-    tx,
-    covered.map(c => c.id),
-    now
-  )
+  await markMissedFindings(tx, run.contractId, jobs, seen, now)
+  await saveRunGrades(tx, run, jobs, now)
 }

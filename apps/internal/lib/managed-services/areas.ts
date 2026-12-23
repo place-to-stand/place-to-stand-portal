@@ -65,9 +65,18 @@ export function msRating(raw: string | null | undefined): MsRating | null {
     : null
 }
 
-/** A confirmed finding's severity as a rating, as the runner rates jobs. */
-const severityRating = (severity: string): MsRating =>
-  /^(red|critical|high)$/i.test(severity) ? 'RED' : 'YELLOW'
+/**
+ * A confirmed finding's severity as a rating: the one mapping, for the live
+ * grade and the grade a report saves. As the runner rates: red, critical and
+ * high are Red, low is Green, anything else (medium, yellow, needs review)
+ * Yellow.
+ */
+export const msSeverityRating = (severity: string): MsRating =>
+  /^(red|critical|high)$/i.test(severity)
+    ? 'RED'
+    : /^low$/i.test(severity)
+      ? 'GREEN'
+      : 'YELLOW'
 
 const worst = (ratings: MsRating[]) =>
   MS_RATING_VALUES.find(r => ratings.includes(r)) ?? null
@@ -78,6 +87,10 @@ export type MsAreaSummary = {
   ran: boolean
   /** Whether any of them completed (a rating is only from those that did). */
   ok: boolean
+  /**
+   * Live: graded now. Otherwise the grade the report saved when it landed;
+   * null when it saved none or the area didn't complete.
+   */
   rating: MsRating | null
   findings: number
   flagged: number
@@ -102,76 +115,86 @@ export type MsAreaItem = {
   area: string | null
   kind: MsOccurrenceKind
   severity: string
+  /** The finding (to record which findings a saved grade counted). */
+  id?: string
   /** The finding's current status (for the live grade). */
   status?: MsFindingStatus
   /** It has a live task: being fixed, so not to review. */
   tasked?: boolean
 }
 
-/** A severity as a rating, by the runner's rules (low is Green). */
-const liveSeverityRating = (severity: string): MsRating =>
-  /^(red|critical|high)$/i.test(severity)
-    ? 'RED'
-    : /^low$/i.test(severity)
-      ? 'GREEN'
-      : 'YELLOW'
+/** A run's per-area results, as stored in its `jobs`. */
+export type MsAreaJob = {
+  job: string
+  ok: boolean
+  rating?: string | null
+  unreachable?: string[]
+}
+
+/** Whether a finding still counts toward a grade: Open or Fixed in production. */
+export const msInGrade = (i: Pick<MsAreaItem, 'status'>) =>
+  !i.status || MS_GRADED_STATUSES.includes(i.status)
+
+/**
+ * One area's grade, the one rule for the live grade and the grade a report
+ * saves when it lands: the worst of its confirmed findings (`items`, already
+ * the area's and still in the grade), each by msSeverityRating, and Yellow
+ * when the area couldn't reach a service. Green with neither; null when no
+ * job reporting on it completed. The runner's own rating for the area is
+ * kept beside it (`runnerRating`), not graded: it only knows what this run
+ * reported, and a changed-files scan doesn't report unchanged files again.
+ */
+export function msGradeArea(
+  area: MsArea,
+  jobs: readonly MsAreaJob[],
+  items: readonly MsAreaItem[]
+) {
+  const done = jobs.filter(j => AREA_JOBS[area].includes(j.job) && j.ok)
+  // The area's own job (before areas, code's scan and status jobs).
+  const rated = done.filter(j =>
+    isMsArea(j.job) ? j.job === area : area === 'code' && j.job !== 'log_trace'
+  )
+  const unreachable = [...new Set(rated.flatMap(j => j.unreachable ?? []))]
+  const counted = items.filter(i => i.kind === 'FINDING')
+  const ratings: MsRating[] = [
+    ...(unreachable.length ? (['YELLOW'] as const) : []),
+    ...counted.map(i => msSeverityRating(i.severity)),
+  ]
+  return {
+    rating: done.length ? (worst(ratings) ?? 'GREEN') : null,
+    counted,
+    unreachable,
+    runnerRating: worst(rated.flatMap(j => msRating(j.rating) ?? [])),
+  }
+}
 
 /**
  * A report's three areas, from its jobs' results and its findings.
  *
- * Live (the latest report): graded from findings' current statuses, so a
- * decision changes it at once. Only Open and Fixed in production findings
- * count, each rated by the runner's rules; an area that couldn't reach a
- * service is still Yellow. Otherwise (a stale report) as the run rated it.
- * Runs before areas rated jobs, not areas: their scan and status ratings
- * count toward code, and log signals are rated from their findings.
+ * Live (the latest report): graded now (msGradeArea) from findings' current
+ * statuses, so a decision changes it at once. Otherwise `items` are what the
+ * run found and the rating is left null: an older report shows the grade it
+ * saved when it landed (msWithSavedGrades), never one worked out again.
  */
 export function msAreaSummaries(
-  jobs: readonly {
-    job: string
-    ok: boolean
-    rating?: string | null
-    unreachable?: string[]
-  }[],
+  jobs: readonly MsAreaJob[],
   items: readonly MsAreaItem[],
   { live = false }: { live?: boolean } = {}
 ): MsAreaSummary[] {
   return MS_AREA_VALUES.map(area => {
     const mine = jobs.filter(j => AREA_JOBS[area].includes(j.job))
-    const done = mine.filter(j => j.ok)
     const inArea = items.filter(
-      i =>
-        msFindingArea(i) === area &&
-        (!live || !i.status || MS_GRADED_STATUSES.includes(i.status))
+      i => msFindingArea(i) === area && (!live || msInGrade(i))
     )
-    const confirmed = inArea.filter(i => i.kind === 'FINDING')
-    // The ratings that stand beside the findings: the area's own (before
-    // areas, code's scan and status jobs). Live, only what they couldn't
-    // reach.
-    const rated = done.filter(j =>
-      isMsArea(j.job)
-        ? j.job === area
-        : area === 'code' && j.job !== 'log_trace'
-    )
-    const unreachable = [...new Set(rated.flatMap(j => j.unreachable ?? []))]
-    const jobRatings: MsRating[] = live
-      ? unreachable.length
-        ? ['YELLOW']
-        : []
-      : rated.flatMap(j => msRating(j.rating) ?? [])
-    const rate = live ? liveSeverityRating : severityRating
-    const rating = done.length
-      ? (worst([...jobRatings, ...confirmed.map(i => rate(i.severity))]) ??
-        'GREEN')
-      : null
+    const grade = msGradeArea(area, jobs, inArea)
     return {
       area,
       ran: mine.length > 0,
-      ok: done.length > 0,
-      rating,
-      findings: confirmed.length,
+      ok: mine.some(j => j.ok),
+      rating: live ? grade.rating : null,
+      findings: inArea.filter(i => i.kind === 'FINDING').length,
       flagged: inArea.filter(i => i.kind === 'FLAGGED').length,
-      unreachable,
+      unreachable: grade.unreachable,
       ...(live
         ? {
             toReview: inArea.filter(
@@ -187,10 +210,11 @@ export function msAreaSummaries(
 
 /**
  * A report's areas: live (graded and counted from what's open now) for the
- * latest report, with its own counts kept in `inRun`; otherwise as it ran.
+ * latest report, with its own counts kept in `inRun`; otherwise what it found,
+ * unrated (add its saved grade with msWithSavedGrades).
  */
 export function msReportAreas(
-  jobs: Parameters<typeof msAreaSummaries>[0],
+  jobs: readonly MsAreaJob[],
   own: readonly MsAreaItem[],
   liveItems: readonly MsAreaItem[] | null
 ): MsAreaSummary[] {

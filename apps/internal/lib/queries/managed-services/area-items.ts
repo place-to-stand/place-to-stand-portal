@@ -2,7 +2,7 @@ import 'server-only'
 
 import { and, eq, inArray, sql } from 'drizzle-orm'
 
-import { db } from '@/lib/db'
+import { db, type DbTx } from '@/lib/db'
 import {
   managedServiceFindings,
   managedServiceRunFindings,
@@ -49,18 +49,21 @@ export async function listAreaItems(
 
 /**
  * Each contract's findings still in the grade (Open and Fixed in production),
- * as their latest report said, for the live grade. Not just the latest
+ * as their latest report said, for the live grade and the grade a report
+ * saves when it lands (`q`: that ingest's transaction). Not just the latest
  * report's: an incremental scan doesn't report unchanged files again.
  */
 export async function listLiveAreaItems(
-  contractIds: string[]
+  contractIds: string[],
+  q: DbTx | typeof db = db
 ): Promise<Map<string, MsAreaItem[]>> {
   const byContract = new Map<string, MsAreaItem[]>()
   if (!contractIds.length) return byContract
   const f = managedServiceFindings
-  const rows = await db
+  const rows = await q
     .select({
       contractId: f.configId,
+      id: f.id,
       job: f.job,
       key: f.key,
       area: f.area,
