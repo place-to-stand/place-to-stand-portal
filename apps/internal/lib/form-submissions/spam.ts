@@ -99,11 +99,15 @@ const PITCH_SIGNALS: RegExp[] = [
   /\bpresent (it|them|this) as your own\b|\b(resell|rebrand)\b[^.\n]{0,40}\bunder your (own )?(brand|name)\b|\b(white|private)[- ]label (seo|ppc|marketing|fulfil?ment|link building) (services|agency|partner)\b/,
   // 'a free SEO audit of your site', 'who should we audit first?'
   /\bfree (seo|website|site|ai|marketing|visibility|ux)\b[^.\n]{0,40}\b(audit|analysis|review)\b[^.\n]{0,20}\b(of|for|on) your\b|\b(i|we) (ran|did|performed) (a|an) [^.\n]{0,30}\baudit (of|on) your\b|\bwho should we audit\b/,
-  // Job seekers, three ways: no careers address; a CV on offer; asking for
-  // a job.
-  /\b(couldn'?t|could not|didn'?t|did not) find (a|an|your|any) (careers?|jobs?|hiring|hr) (address|email|page|contact)\b/,
-  /\b(cv|resume|résumé)\b[^.\n]{0,20}\bavailable on request\b|\b(any|have any) (job )?(openings|vacancies)\b/,
-  /\b(i'?m|i am) (open to|looking for|seeking) (a |an )?(new )?(remote |freelance )?(role|position|job|employment)\b|\bi('?d| would) (love|like) to join your team\b/,
+  // Free tools pushed at us: 'funnel ideas for your clients', 'I thought
+  // you'd find this valuable (this is not a paid service)'.
+  /\b(ideas|inspiration|templates) for (your|the) clients you\b|\b(ideas|inspiration|templates) for your clients\b/,
+  /\bthis is not a paid (service|offer)\b|\bthought you'?d find this (incredibly |really |very |super )?(valuable|useful|helpful)\b/,
+  // Job seekers, three ways: no careers address or 'are you hiring?'; a CV
+  // on offer; asking for a job.
+  /\b(couldn'?t|could not|didn'?t|did not) find (a|an|your|any) (careers?|jobs?|hiring|hr) (address|email|page|contact)\b|\bare you (currently |still )?hiring\b|\bopen to (bringing on|hiring) (another|an?|one more)\b/,
+  /\b(cv|resume|résumé)\b[^.\n]{0,20}\bavailable on request\b|\b(any|have any) (job )?(openings|vacancies)\b|\bsend (you )?(my |a )?(resume|cv|résumé)\b|^job inquiry\b/,
+  /\b(i'?m|i am) (open to|looking for|seeking) (a |an )?(new )?(remote |freelance )?(role|position|job|employment)\b|\bi('?d| would) (love|like) to join your team\b|\b(i'?m|i am) interested in working (at|for) (a|an|your)\b/,
 ]
 
 /** How many different signals a message needs before it counts. */
