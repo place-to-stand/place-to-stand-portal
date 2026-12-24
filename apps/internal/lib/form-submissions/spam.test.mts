@@ -129,13 +129,14 @@ test('the subject counts too', () => {
   )
 })
 
-test('a "Job inquiry" subject counts', () => {
+test('a "Job inquiry" subject alone is not a pitch', () => {
   assert.equal(
     looksLikeSalesPitch({
       subject: 'Job inquiry',
-      message: 'Are you hiring? I build internal tools and would like to help.',
+      message:
+        'Our HR app needs a job inquiry form where people can click "Not interested". Can you build it?',
     }),
-    true
+    false
   )
 })
 
