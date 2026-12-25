@@ -90,7 +90,7 @@ const PITCH_SIGNALS: RegExp[] = [
   //
   // Paid "features" and awards: 'has been selected for our January
   // edition', 'free for shortlisted technology companies'.
-  /\b(selected|shortlisted|nominated|chosen|featured) (for|in) (our|the) [^.\n]{0,40}\b(edition|issue|list|ranking|spotlight|roundup)\b|\byou'?ve been (selected|shortlisted|nominated|chosen|featured)\b|\bfor shortlisted (companies|businesses|agencies|brands|technology|tech|software)\b/,
+  /\b(selected|shortlisted|nominated|chosen) (for|in) (our|the) [^.\n]{0,40}\b(edition|issue|list|ranking|spotlight|roundup)\b|\byou'?ve been (selected|shortlisted|nominated|chosen|featured)\b|\bfor shortlisted (companies|businesses|agencies|brands|technology|tech|software)\b/,
   // What the feature costs: 'a one-time participation fee', 'your
   // interview page is ready', 'the feature normally costs $499'.
   /\bone[- ]time (participation|listing|publication|sponsorship|inclusion|production) (fee|contribution)\b|\byour interview page\b|\bnormally costs \$|\b(entry|placement|award) fee\b|\bclaim your (badge|award|feature)\b/,
@@ -99,11 +99,18 @@ const PITCH_SIGNALS: RegExp[] = [
   /\bpresent (it|them|this) as your own\b|\b(resell|rebrand)\b[^.\n]{0,40}\bunder your (own )?(brand|name)\b|\b(white|private)[- ]label (seo|ppc|marketing|fulfil?ment|link building) (services|agency|partner)\b/,
   // 'a free SEO audit of your site', 'who should we audit first?'
   /\bfree (seo|website|site|ai|marketing|visibility|ux)\b[^.\n]{0,40}\b(audit|analysis|review)\b[^.\n]{0,20}\b(of|for|on) your\b|\b(i|we) (ran|did|performed) (a|an) [^.\n]{0,30}\baudit (of|on) your\b|\bwho should we audit\b/,
-  // Job seekers, three ways: no careers address; a CV on offer; asking for
-  // a job.
+  // Free tools pushed at us: 'funnel ideas for your clients', 'I thought
+  // you'd find this valuable (this is not a paid service)'.
+  /\b(funnel|campaign|marketing|ad|content) (ideas|inspiration|templates) for your clients\b/,
+  /\bnot a paid (service|offer|product)\b|\byou('?d| would) find this (incredibly |really |very |super )?(valuable|useful|helpful),? (that'?s why|so) i'?m reaching out\b/,
+  // Job seekers, four ways: no careers address; asking whether we hire; a
+  // CV on offer; asking for a job. Each needs a person's own words ("happy
+  // to send my resume", "are you hiring?"), because a recruiting or job-board
+  // client writes about resumes and hiring too.
   /\b(couldn'?t|could not|didn'?t|did not) find (a|an|your|any) (careers?|jobs?|hiring|hr) (address|email|page|contact)\b/,
-  /\b(cv|resume|résumé)\b[^.\n]{0,20}\bavailable on request\b|\b(any|have any) (job )?(openings|vacancies)\b/,
-  /\b(i'?m|i am) (open to|looking for|seeking) (a |an )?(new )?(remote |freelance )?(role|position|job|employment)\b|\bi('?d| would) (love|like) to join your team\b/,
+  /(?<![\"“'])\bare you (guys |all )?(currently |still )?hiring\s*[?,]|\bopen to (bringing on|hiring) (another|one more) (developer|designer|engineer|freelancer|contractor|tester)\b/,
+  /\b(cv|resume|r[eé]sum[eé])(?![a-zà-ÿ])[^.\n]{0,20}\bavailable on request\b|\b(do|does) (you|your (team|company|agency)) have any (job )?(openings|vacancies)\b|\b(happy|glad) to send (you )?(my |a )?(cv|resume|r[eé]sum[eé])(?![a-zà-ÿ])|\bsend (you )?my (cv|resume|r[eé]sum[eé])(?![a-zà-ÿ])/,
+  /\b(i'?m|i am) (open to|looking for|seeking) (a |an )?(new )?(remote |freelance )?(role|position|job|employment)\b|\bi('?d| would) (love|like) to join your team\b|\b(i'?m|i am) interested in working (at|for) (your|a small)\b/,
 ]
 
 /** How many different signals a message needs before it counts. */

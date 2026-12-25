@@ -55,6 +55,13 @@ Here's an easy way to win more SEO work: send me any prospect, and Example Pixel
 Present it as your own work and use it to close the deal. If they sign, we handle delivery white-label.
 
 Who should we audit first?`,
+  jobAsk: `Hi, I'm Sam, a senior software engineer from a big cloud company. I'm interested in working at a small agency like yours, building tools for clients end to end. Are you hiring, or open to bringing on another engineer? Happy to send resume / short call.`,
+  freeTool: `Hi team!
+
+You might be looking for inspiration for the campaigns you run for clients. This site is like Instagram for marketers, you can get funnel ideas for your clients: https://example.com
+
+I thought you'd find this INCREDIBLY valuable, that's why I'm reaching out.
+(this is not a paid service)`,
   jobSeeker: `Hi team, sorry to use the contact form; I couldn't find a careers address. I'm a Senior QA Engineer (8+ years) and I'd love to help you ship with fewer bugs as a remote contractor, part-time or full-time. Could you pass this to the right person? My CV is available on request.`,
 }
 
@@ -85,6 +92,10 @@ const ENQUIRIES: Record<string, string> = {
     'I was hired as a remote contractor to run ops for a nonprofit. They need a volunteer scheduling app. My resume is attached if you want background, but mainly I want a quote.',
   resellerClient:
     "We sell SEO services white-label to other agencies and need a client dashboard built. We've shortlisted three dev shops and you're one.",
+  agencyIdeas:
+    "We're a small marketing agency. We need a dashboard where we can save campaign ideas for our clients and share them. Are you hiring out for this kind of build?",
+  staffingQuote:
+    'We are a staffing agency. Candidates send their resume through email today; we want an upload form and a job board. Can you send a quote?',
   auditFollowUp:
     'I took your free website audit last week and the results matched what we see. Can we book a call about rebuilding our ordering system?',
 }
@@ -115,6 +126,17 @@ test('the subject counts too', () => {
         'Our Example report provides a checklist for your team.\n\nAdvertisement. To stop marketing from us, reply stop.',
     }),
     true
+  )
+})
+
+test('a "Job inquiry" subject alone is not a pitch', () => {
+  assert.equal(
+    looksLikeSalesPitch({
+      subject: 'Job inquiry',
+      message:
+        'Our HR app needs a job inquiry form where people can click "Not interested". Can you build it?',
+    }),
+    false
   )
 })
 
