@@ -1,6 +1,6 @@
 {
   "name": "@placetostand/feedback",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A feedback widget for websites: people send a bug, request or question with a marked-up screenshot, and it lands in the Place To Stand portal.",
   "license": "MIT",
   "author": "Place To Stand Agency LLC",
@@ -34,7 +34,7 @@
     "prepublishOnly": "node -e \"console.error('Publish from dist with npm run release (scripts/publish-packages.mjs), not from here.'); process.exit(1)\""
   },
   "dependencies": {
-    "@placetostand/ui": "0.1.2",
+    "@placetostand/ui": "0.2.0",
     "lucide-react": "^1.84.0",
     "modern-screenshot": "4.7.0"
   },
