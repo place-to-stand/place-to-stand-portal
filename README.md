@@ -1,6 +1,6 @@
 # place-to-stand-portal
 
-The portal an agency runs on: companies and people, leads, projects and task boards, time logs, prepaid hour blocks, invoices with Stripe payment, and a monthly close that works out payroll and commission. A second app, the client portal, lets clients see their projects and link GitHub.
+The portal an agency runs on: companies and people, leads, projects and task boards, time logs, prepaid hour blocks, invoices with Stripe payment, and a monthly close that works out payroll and commission. A second app, the client portal, lets clients see their projects and link GitHub. A built-in MCP server lets Claude, ChatGPT or another agent work in the internal portal (see [Connect an AI agent](#connect-an-ai-agent-mcp)).
 
 ![Home](docs/screenshots/home.png)
 
@@ -52,6 +52,7 @@ The browser tests run on that data, against the internal portal on port 3003 and
    The `/auth/**` pattern matters: without it, invite and sign-in links that carry a query string fall back to the Site URL and fail.
 
 3. Apply the migrations to the new database: `DATABASE_URL=<connection string> npm run db:migrate` from `packages/db`.
+4. To connect AI agents, turn on the OAuth server (see [Turn it on](#turn-it-on)).
 
 ### 2. Vercel
 
@@ -171,6 +172,89 @@ select person.id, staff.id from person, staff;
 
 - After the first sign-in, an admin fills in **Settings → Business**: name, address, phone, inbox email, sending email, booking link and time zone. If you use the partner profit share on the monthly close, set it on **Settings → Billing**, beside the invoice products and tax rates. A new install starts blank, and a banner asks for these until they are saved. Emails, invoices and the client portal read them from there.
 - Replies to portal email go to the **inbox email**, or to the sending address when it is blank.
+
+## Connect an AI agent (MCP)
+
+The internal portal has a built-in [MCP](https://modelcontextprotocol.io) server, so Claude, ChatGPT or another agent can read and update the portal for you. It lives at `/api/mcp` on the internal portal's host, such as `https://portal.example.com/api/mcp`, and speaks Streamable HTTP.
+
+The main things an agent can do:
+
+- **Read and write** leads and lead updates, companies, people, tasks and task comments. It can archive and restore these records (but not updates or comments), and it can't delete anything for good.
+- **Read only**: projects, client billing, invoices, hour blocks, time logs, the monthly close, form submissions, feedback reports and activity.
+
+The agent acts as the person who connected it, with that person's role. Admins get every tool. Sales users get leads, companies, people and their activity, and tasks on projects they belong to; other tools refuse the call. Client users can't connect. What an agent changes is marked "via" its name in the activity history. The tools are registered in `apps/internal/lib/mcp/server.ts`, and the role each one needs is in `apps/internal/lib/mcp/tool-capabilities.ts`.
+
+### Turn it on
+
+Sign-in is OAuth, with Supabase Auth as the authorization server. Locally, `supabase/config.toml` already turns it on. On a hosted Supabase project:
+
+1. Under Authentication → OAuth Server, turn on the OAuth server, set **Authorization Path** to `/oauth/consent`, and allow dynamic client registration (agents register themselves).
+2. Check that **Site URL** is the internal portal's URL. Supabase adds the authorization path to it to find the consent page.
+3. Turn on authenticator app (TOTP) sign-in under Authentication → Multi-Factor. Outside local development, staff must set up two-factor sign-in before they can use the portal or connect an agent.
+4. Use an asymmetric JWT signing key (RS256 or ES256). Supabase [needs one](https://supabase.com/docs/guides/auth/oauth-server/getting-started) for any client that asks for the `openid` scope.
+
+The portal needs no extra environment variables for this.
+
+### Connect
+
+- **Claude**: go to Customize → Connectors, click **Add custom connector** and enter the endpoint URL. On Team and Enterprise plans an Owner adds it first, under Organization settings → Connectors ([Claude's guide](https://claude.com/docs/connectors/custom/remote-mcp)).
+- **Claude Code**: run `claude mcp add --transport http portal https://portal.example.com/api/mcp`, then `/mcp` inside Claude Code to sign in. This also works against `http://localhost:3000/api/mcp`.
+- **ChatGPT**: on the web, go to Plugins, select the plus button, then **Add custom MCP server**, and enter the endpoint URL with OAuth. Your plan decides who can add a server and whether it can use tools that write ([OpenAI's guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)).
+
+Claude and ChatGPT on the web need an endpoint they can reach from the internet, so they can't connect to a portal on localhost.
+
+The agent opens the portal in your browser. Sign in, check the app's name and where it returns to, and click **Connect app**.
+
+To see or revoke what you connected, open **Account → Integrations → Connected apps** from the user menu. A revoked app loses access right away.
+
+### Other agents
+
+The portal sends an authorization code only to these callback addresses (`apps/internal/lib/mcp/redirects.ts`). Any other app sees "App not allowed" on the consent page.
+
+| Callback                                                                                            | Used by                                      |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `https://claude.ai/...`, `https://claude.com/...`                                                   | Claude                                       |
+| `https://chatgpt.com/connector/oauth/<id>`, `https://chatgpt.com/connector_platform_oauth_redirect` | ChatGPT                                      |
+| `localhost`, `127.0.0.1` or `[::1]`, over http or https, any port and path                          | Claude Code and other agents on your machine |
+
+**Works with no code change:** an agent that supports remote MCP servers with OAuth and signs in through a callback on your own machine. If it can't register itself, add it by hand in Supabase under Authentication → OAuth Apps, with its exact callback URL.
+
+**Needs a code change:** an agent hosted elsewhere, or a desktop app that uses its own link scheme (such as `cursor://`).
+
+Take care with this list. The access token an agent gets is a full Supabase session for the person who approved it: it can change their password, not just call MCP tools. Anyone can register a client with any name and callback, so this list is what stops a fake app from getting a token when someone clicks **Connect app**. Allow the exact callback path, never a whole host where other people can control a path.
+
+1. Add the agent's callback to `apps/internal/lib/mcp/redirects.ts`:
+
+   ```ts
+   /** Exact callbacks: scheme, host and path. */
+   const EXACT_CALLBACKS = new Set([
+     'https://agent.example.com/mcp/oauth/callback',
+   ])
+
+   // In isAllowedRedirect, before the loopback check:
+   if (
+     EXACT_CALLBACKS.has(`${url.protocol}//${url.host}${url.pathname}`) &&
+     !url.username &&
+     !url.password &&
+     !url.hash &&
+     [...url.searchParams.keys()].every(
+       key => key === 'code' || key === 'state'
+     )
+   ) {
+     return true
+   }
+   ```
+
+   Allow `code` and `state`: when someone has approved the app before, the consent page checks the finished redirect, which carries both.
+
+2. Update the text that names the allowed apps: "App not allowed" in `apps/internal/app/(auth)/oauth/consent/page.tsx`, and the card description in `apps/internal/components/integrations/connected-apps-card.tsx`.
+3. Add a unit test for the callbacks you allow and for near misses (another path, host or port). There is none for this list yet. `redirects.ts` imports `server-only`, so move the pure check to a `redirects-utils.ts` file first, as `two-factor-approvals-utils.ts` does. `apps/internal/scripts/test-mcp.ts` checks sign-in and the tools end to end, but it approves without the consent page, so it doesn't test this list.
+
+The consent page and its action (`actions.ts`) both call `isAllowedRedirect`, so they need no other change. Neither does `apps/internal/proxy.ts`, unless you add a new public route. The "via" name comes from the name the client registered with.
+
+**Link schemes** such as `cursor://` fit the same set, as `cursor://<host>/<path>`. Two more things to do: show the whole callback on the consent page, which shows only the host today, and test the return to the app in a real browser. Any app on a computer can claim a link scheme, so prefer a localhost callback when the agent offers one.
+
+**Agents that can't do OAuth** can't connect today. There are no API keys for MCP, and `verifyMcpToken` in `apps/internal/lib/mcp/auth.ts` refuses any token without an OAuth client, `pts` CLI tokens included. Supporting one means adding a second kind of token there that still resolves to one active user and an agent name, keeps the role and two-factor rules, and can expire and be revoked.
 
 ## Sending email (Resend)
 
